@@ -1,0 +1,198 @@
+export type ProductStatus = 'draft' | 'published' | 'archived';
+
+export type GameType = 'pokemon' | 'onepiece' | 'accessories' | 'other';
+
+export type TcgCategory =
+  | 'booster_box'
+  | 'etb'
+  | 'singles'
+  | 'packs'
+  | 'accessories'
+  | 'special_collection'
+  | 'preorder';
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  game: GameType;
+  description?: string;
+  imageUrl?: string;
+  sortOrder: number;
+}
+
+export interface ProductVariant {
+  id: string;
+  productId: string;
+  sku: string;
+  title: string;
+  condition?: string;
+  language?: string;
+  priceUsd: number;
+  compareAtPriceUsd?: number;
+  stock: number;
+  isDefault?: boolean;
+}
+
+export interface ProductImage {
+  id: string;
+  url: string;
+  altText: string;
+  sortOrder: number;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  game: GameType;
+  tcgCategory: TcgCategory;
+  expansion: string;
+  cardRarity?: string;
+  cardNumber?: string;
+  language: 'Japonés' | 'Inglés' | 'Español' | 'Multi';
+  condition: 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)';
+  tagline: string;
+  description: string;
+  status: ProductStatus;
+  images: ProductImage[];
+  variants: ProductVariant[];
+  priceUsd: number;
+  compareAtPriceUsd?: number;
+  stock: number;
+  isFeatured?: boolean;
+  isNewArrival?: boolean;
+  isBestSeller?: boolean;
+  isPreorder?: boolean;
+  releaseDate?: string;
+  rating: number;
+  reviewCount: number;
+  features?: string[];
+  specs?: Record<string, string>;
+}
+
+export interface CartItem {
+  id: string;
+  productId: string;
+  productName: string;
+  productSlug: string;
+  variantId: string;
+  variantTitle: string;
+  language?: string;
+  condition?: string;
+  game: GameType;
+  priceUsd: number;
+  unitPriceArs: number;
+  compareAtPriceUsd?: number;
+  imageUrl: string;
+  quantity: number;
+  maxStock: number;
+}
+
+export interface CustomerShippingAddress {
+  fullName: string;
+  email: string;
+  phone: string;
+  dni: string;
+  deliveryMethod: 'shipping' | 'pickup';
+  shippingZone?: 'caba' | 'gba' | 'interior';
+  shippingZoneName?: string;
+  street: string;
+  number: string;
+  apartment?: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  deliveryNotes?: string;
+}
+
+export type PaymentStatus = 'pending' | 'approved' | 'rejected' | 'refunded' | 'cancelled';
+export type FulfillmentStatus = 'unfulfilled' | 'preparing' | 'ready_for_pickup' | 'shipped' | 'delivered' | 'cancelled';
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  productId: string;
+  productName: string;
+  variantId: string;
+  variantTitle: string;
+  sku: string;
+  unitPriceUsd: number;
+  unitPriceArs: number;
+  quantity: number;
+  totalPriceArs: number;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  createdAt: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  customerDni: string;
+  deliveryMethod: 'shipping' | 'pickup';
+  shippingAddress?: CustomerShippingAddress;
+  items: OrderItem[];
+  subtotalUsd: number;
+  subtotalArs: number;
+  shippingFeeArs: number;
+  discountArs: number;
+  totalArs: number;
+  totalUsd: number;
+  exchangeRateUsed: number;
+  paymentStatus: PaymentStatus;
+  fulfillmentStatus: FulfillmentStatus;
+  paymentMethod: 'mercadopago' | 'transferencia' | 'efectivo_retiro';
+  mercadopagoPaymentId?: string;
+  trackingNumber?: string;
+  shippingCarrier?: string;
+  notes?: string;
+}
+
+export interface ExchangeRateSettings {
+  blueRate: number;
+  isAuto: boolean;
+  spreadPercent: number;
+  lastUpdated: string;
+  officialRate?: number;
+}
+
+export interface HeroSlide {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  secondaryText?: string;
+  secondaryLink?: string;
+  imageUrl: string;
+  accentColor?: string;
+}
+
+export interface StoreSettings {
+  storeName: string;
+  legalName: string;
+  supportPhone: string;
+  supportPhoneRaw: string;
+  supportEmail: string;
+  instagram: string;
+  instagramHandle: string;
+  hoursDescription: string;
+  pickupAddress: string;
+  freeShippingThresholdArs: number;
+  flatShippingRateArs: number;
+  transferDiscountPercent: number;
+  installmentsCount: number;
+  bankAlias: string;
+  bankCbu: string;
+  bankHolder: string;
+  topBannerText: string;
+  heroSlides: HeroSlide[];
+  sealedSectionTitle: string;
+  singlesSectionTitle: string;
+  accessoriesSectionTitle: string;
+  developerCredit?: string;
+  exchangeRate: ExchangeRateSettings;
+}

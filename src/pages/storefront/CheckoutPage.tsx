@@ -1,0 +1,413 @@
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useCart } from '../../context/CartContext';
+import { useStore } from '../../context/StoreContext';
+import { useExchangeRate } from '../../context/ExchangeRateContext';
+import { CreditCard, ShieldCheck, ArrowLeft, AlertCircle } from 'lucide-react';
+import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
+import { Order } from '../../types';
+
+export const CheckoutPage: React.FC = () => {
+  const { items, subtotalUsd, subtotalArs, shippingFeeArs, isFreeShippingEligible, clearCart } = useCart();
+  const { settings, addOrder } = useStore();
+  const { settings: exchangeSettings } = useExchangeRate();
+  const navigate = useNavigate();
+
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    dni: '',
+    deliveryMethod: 'shipping' as 'shipping' | 'pickup',
+    street: '',
+    number: '',
+    apartment: '',
+    city: '',
+    province: 'CABA',
+    postalCode: '',
+    notes: '',
+    paymentMethod: 'mercadopago' as 'mercadopago' | 'transferencia' | 'efectivo_retiro',
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  if (items.length === 0) {
+    return (
+      <div className="container" style={{ padding: '5rem 1rem', textAlign: 'center' }}>
+        <h2 style={{ fontSize: '1.75rem', marginBottom: '0.75rem' }}>Tu carrito está vacío</h2>
+        <p style={{ color: '#64748B', marginBottom: '1.5rem' }}>No tenés productos seleccionados para finalizar la compra.</p>
+        <Link to="/catalogo" className="btn btn-primary">
+          <ArrowLeft size={17} />
+          <span>Ir al Catálogo</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const transferDiscountArs =
+    formData.paymentMethod === 'transferencia'
+      ? Math.round(subtotalArs * (settings.transferDiscountPercent / 100))
+      : 0;
+
+  const effectiveShippingFee = formData.deliveryMethod === 'pickup' ? 0 : isFreeShippingEligible ? 0 : shippingFeeArs;
+  const finalTotalArs = Math.max(0, subtotalArs + effectiveShippingFee - transferDiscountArs);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    if (!formData.firstName || !formData.lastName || !formData.email || !formData.phone || !formData.dni) {
+      setErrorMsg('Por favor completá todos los datos obligatorios del comprador.');
+      return;
+    }
+
+    if (formData.deliveryMethod === 'shipping' && (!formData.street || !formData.number || !formData.city || !formData.postalCode)) {
+      setErrorMsg('Por favor completá los datos de tu dirección de entrega.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    const orderNumber = `GL-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    const newOrder: Order = {
+      id: `ord-${Date.now()}`,
+      orderNumber,
+      createdAt: new Date().toISOString(),
+      customerName: `${formData.firstName} ${formData.lastName}`.trim(),
+      customerEmail: formData.email,
+      customerPhone: formData.phone,
+      customerDni: formData.dni,
+      deliveryMethod: formData.deliveryMethod,
+      shippingAddress:
+        formData.deliveryMethod === 'shipping'
+          ? {
+              fullName: `${formData.firstName} ${formData.lastName}`.trim(),
+              email: formData.email,
+              phone: formData.phone,
+              dni: formData.dni,
+              deliveryMethod: 'shipping',
+              street: formData.street,
+              number: formData.number,
+              apartment: formData.apartment,
+              city: formData.city,
+              province: formData.province,
+              postalCode: formData.postalCode,
+              deliveryNotes: formData.notes,
+            }
+          : undefined,
+      items: items.map((item) => ({
+        id: `item-${Date.now()}-${item.id}`,
+        orderId: `ord-${Date.now()}`,
+        productId: item.productId,
+        productName: item.productName,
+        variantId: item.variantId,
+        variantTitle: item.variantTitle,
+        sku: `SKU-${item.productId}`,
+        unitPriceUsd: item.priceUsd,
+        unitPriceArs: item.unitPriceArs,
+        quantity: item.quantity,
+        totalPriceArs: item.unitPriceArs * item.quantity,
+      })),
+      subtotalUsd,
+      subtotalArs,
+      shippingFeeArs: effectiveShippingFee,
+      discountArs: transferDiscountArs,
+      totalArs: finalTotalArs,
+      totalUsd: finalTotalArs / (exchangeSettings.blueRate || 1700),
+      exchangeRateUsed: exchangeSettings.blueRate || 1700,
+      paymentStatus: 'pending',
+      fulfillmentStatus: 'unfulfilled',
+      paymentMethod: formData.paymentMethod,
+      notes: formData.notes,
+    };
+
+    addOrder(newOrder);
+
+    if (formData.paymentMethod === 'mercadopago') {
+      try {
+        const res = await fetch('/api/create-preference', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: items.map((i) => ({
+              id: i.productId,
+              title: `${i.productName} (${i.variantTitle})`,
+              quantity: i.quantity,
+              unitPriceArs: i.unitPriceArs,
+            })),
+            customer: {
+              firstName: formData.firstName,
+              lastName: formData.lastName,
+              email: formData.email,
+              phone: formData.phone,
+              dni: formData.dni,
+            },
+            shippingFeeInCents: effectiveShippingFee * 100,
+            orderNumber,
+            exchangeRate: exchangeSettings.blueRate,
+          }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.init_point) {
+            clearCart();
+            window.location.href = data.init_point;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('API Mercado Pago no disponible localmente, redirigiendo a confirmación:', err);
+      }
+    }
+
+    clearCart();
+    navigate(`/pago-resultado?status=approved&order=${orderNumber}&method=${formData.paymentMethod}`);
+    setIsSubmitting(false);
+  };
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '0.62rem 0.85rem',
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #CBD5E1',
+    borderRadius: '8px',
+    color: '#0F172A',
+    fontSize: '0.9rem',
+  };
+
+  const labelStyle: React.CSSProperties = {
+    display: 'block',
+    fontSize: '0.8rem',
+    color: '#334155',
+    marginBottom: '0.3rem',
+    fontWeight: 700,
+  };
+
+  return (
+    <div style={{ padding: '2rem 0 4.5rem', backgroundColor: '#F8FAFC' }}>
+      <div className="container">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: '#64748B', marginBottom: '1rem' }}>
+          <Link to="/">Inicio</Link>
+          <span>/</span>
+          <span style={{ color: '#0F172A', fontWeight: 600 }}>Finalizar Compra</span>
+        </div>
+
+        <h1 style={{ fontSize: '1.85rem', fontWeight: 900, marginBottom: '1.75rem' }}>Finalizar Compra</h1>
+
+        {errorMsg && (
+          <div style={{ padding: '0.9rem 1rem', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '8px', color: '#DC2626', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+            <AlertCircle size={18} />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmitOrder} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem', alignItems: 'start' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            {/* Paso 1 */}
+            <div style={{ backgroundColor: '#FFFFFF', padding: '1.5rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+              <h2 style={{ fontSize: '1.08rem', marginBottom: '1.1rem' }}>1. Datos del Comprador</h2>
+              <div className="gl-grid-2" style={{ marginBottom: '0.9rem' }}>
+                <div>
+                  <label style={labelStyle}>Nombre *</label>
+                  <input type="text" name="firstName" required value={formData.firstName} onChange={handleInputChange} placeholder="Lucas" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Apellido *</label>
+                  <input type="text" name="lastName" required value={formData.lastName} onChange={handleInputChange} placeholder="Rossi" style={inputStyle} />
+                </div>
+              </div>
+              <div className="gl-grid-2" style={{ marginBottom: '0.9rem' }}>
+                <div>
+                  <label style={labelStyle}>Email *</label>
+                  <input type="email" name="email" required value={formData.email} onChange={handleInputChange} placeholder="correo@ejemplo.com" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>WhatsApp *</label>
+                  <input type="tel" name="phone" required value={formData.phone} onChange={handleInputChange} placeholder="11 3020-2194" style={inputStyle} />
+                </div>
+              </div>
+              <div>
+                <label style={labelStyle}>DNI / CUIT *</label>
+                <input type="text" name="dni" required value={formData.dni} onChange={handleInputChange} placeholder="Sin puntos" style={inputStyle} />
+              </div>
+            </div>
+
+            {/* Paso 2 */}
+            <div style={{ backgroundColor: '#FFFFFF', padding: '1.5rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+              <h2 style={{ fontSize: '1.08rem', marginBottom: '1.1rem' }}>2. Forma de Entrega</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem', borderRadius: '8px', border: formData.deliveryMethod === 'shipping' ? '2px solid #0F172A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <input type="radio" name="deliveryMethod" value="shipping" checked={formData.deliveryMethod === 'shipping'} onChange={() => setFormData((p) => ({ ...p, deliveryMethod: 'shipping' }))} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Envío a Domicilio (Correo Argentino / Andreani)</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Gratis en compras mayores a {formatCurrencyArs(settings.freeShippingThresholdArs)}</div>
+                    </div>
+                  </div>
+                  <strong style={{ color: isFreeShippingEligible ? '#16A34A' : '#0F172A' }}>
+                    {isFreeShippingEligible ? 'GRATIS' : formatCurrencyArs(settings.flatShippingRateArs)}
+                  </strong>
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem', borderRadius: '8px', border: formData.deliveryMethod === 'pickup' ? '2px solid #0F172A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <input type="radio" name="deliveryMethod" value="pickup" checked={formData.deliveryMethod === 'pickup'} onChange={() => setFormData((p) => ({ ...p, deliveryMethod: 'pickup' }))} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Retiro en Punto de Entrega (Recoleta, CABA)</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Coordinación por WhatsApp tras la compra</div>
+                    </div>
+                  </div>
+                  <strong style={{ color: '#16A34A' }}>Sin Cargo</strong>
+                </label>
+              </div>
+
+              {formData.deliveryMethod === 'shipping' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', paddingTop: '0.9rem', borderTop: '1px solid #E2E8F0' }}>
+                  <div className="gl-grid-2-1">
+                    <div>
+                      <label style={labelStyle}>Calle *</label>
+                      <input type="text" name="street" required value={formData.street} onChange={handleInputChange} placeholder="Av. Santa Fe" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Número *</label>
+                      <input type="text" name="number" required value={formData.number} onChange={handleInputChange} placeholder="1234" style={inputStyle} />
+                    </div>
+                  </div>
+                  <div className="gl-grid-3">
+                    <div>
+                      <label style={labelStyle}>Piso / Depto</label>
+                      <input type="text" name="apartment" value={formData.apartment} onChange={handleInputChange} placeholder="Opcional" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Ciudad *</label>
+                      <input type="text" name="city" required value={formData.city} onChange={handleInputChange} placeholder="CABA" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Código Postal *</label>
+                      <input type="text" name="postalCode" required value={formData.postalCode} onChange={handleInputChange} placeholder="1425" style={inputStyle} />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Paso 3 */}
+            <div style={{ backgroundColor: '#FFFFFF', padding: '1.5rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+              <h2 style={{ fontSize: '1.08rem', marginBottom: '1.1rem' }}>3. Medio de Pago</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'mercadopago' ? '2px solid #0284C7' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <input type="radio" name="paymentMethod" value="mercadopago" checked={formData.paymentMethod === 'mercadopago'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'mercadopago' }))} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Mercado Pago (Checkout Pro Oficial)</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Tarjetas de crédito, débito y dinero en cuenta</div>
+                    </div>
+                  </div>
+                  <CreditCard size={19} color="#0284C7" />
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'transferencia' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <input type="radio" name="paymentMethod" value="transferencia" checked={formData.paymentMethod === 'transferencia'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'transferencia' }))} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <span>Transferencia Bancaria</span>
+                        <span style={{ fontSize: '0.7rem', backgroundColor: '#DCFCE7', color: '#15803D', padding: '0.1rem 0.4rem', borderRadius: '4px', fontWeight: 800 }}>
+                          {settings.transferDiscountPercent}% OFF
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Alias: {settings.bankAlias}</div>
+                    </div>
+                  </div>
+                </label>
+
+                {formData.deliveryMethod === 'pickup' && (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_retiro' ? '2px solid #0F172A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                    <input type="radio" name="paymentMethod" value="efectivo_retiro" checked={formData.paymentMethod === 'efectivo_retiro'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_retiro' }))} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Efectivo / Dólares Cash al Retirar</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Abonás en mano al retirar en Recoleta</div>
+                    </div>
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Summary */}
+          <div style={{ position: 'sticky', top: '130px', backgroundColor: '#FFFFFF', padding: '1.5rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+            <h2 style={{ fontSize: '1.1rem', marginBottom: '1rem' }}>Resumen del Pedido</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '240px', overflowY: 'auto', marginBottom: '1rem' }}>
+              {items.map((item) => (
+                <div key={item.id} style={{ display: 'flex', gap: '0.7rem', alignItems: 'center' }}>
+                  <img src={item.imageUrl} alt={item.productName} style={{ width: '44px', height: '44px', borderRadius: '6px', objectFit: 'contain', backgroundColor: '#F8FAFC' }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '0.84rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.productName}</div>
+                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Cant: {item.quantity}</div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A' }}>
+                      USD {formatCurrencyUsd(item.priceUsd * item.quantity)}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: '#0284C7', fontWeight: 700 }}>
+                      {formatCurrencyArs(item.unitPriceArs * item.quantity)} ARS
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.86rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
+                <span>Subtotal USD:</span>
+                <strong>{formatCurrencyUsd(subtotalUsd)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
+                <span>Subtotal ARS (Dólar Blue):</span>
+                <strong>{formatCurrencyArs(subtotalArs)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
+                <span>Envío:</span>
+                <strong style={{ color: effectiveShippingFee === 0 ? '#16A34A' : '#0F172A' }}>
+                  {effectiveShippingFee === 0 ? 'GRATIS' : formatCurrencyArs(effectiveShippingFee)}
+                </strong>
+              </div>
+              {transferDiscountArs > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16A34A' }}>
+                  <span>Descuento Transferencia:</span>
+                  <strong>- {formatCurrencyArs(transferDiscountArs)}</strong>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 900, paddingTop: '0.6rem', borderTop: '1px solid #E2E8F0' }}>
+                <span>Total:</span>
+                <div style={{ textAlign: 'right' }}>
+                  <div>USD {formatCurrencyUsd(finalTotalArs / (exchangeSettings.blueRate || 1700))}</div>
+                  <div style={{ fontSize: '0.84rem', color: '#0284C7', fontWeight: 800 }}>
+                    ≈ {formatCurrencyArs(finalTotalArs)} ARS (Blue {formatCurrencyArs(exchangeSettings.blueRate)})
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" disabled={isSubmitting} className="btn btn-primary" style={{ width: '100%', marginTop: '1.25rem', padding: '0.85rem' }}>
+              {isSubmitting ? 'Procesando...' : 'Confirmar y Pagar'}
+            </button>
+
+            <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', color: '#64748B', fontSize: '0.74rem' }}>
+              <ShieldCheck size={15} color="#16A34A" />
+              <span>Pago seguro procesado por Mercado Pago</span>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env*
+.vercel
+*.tsbuildinfo
+logs
+*.log
+.DS_Store
