@@ -1,436 +1,279 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
-import {
-  Instagram,
-  MessageCircle,
-  MapPin,
-  Mail,
-  ShieldCheck,
-  Truck,
-  CreditCard,
-  Lock,
-  ArrowUp,
-} from 'lucide-react';
+import { useExchangeRate } from '../../context/ExchangeRateContext';
+import { Instagram, MessageCircle, MapPin, Lock } from 'lucide-react';
 import { formatCurrencyArs } from '../../lib/utils';
 
 export const Footer: React.FC = () => {
   const { settings } = useStore();
+  const { settings: exchangeSettings } = useExchangeRate();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <footer className="gl-footer">
-      {/* Trust Strip */}
-      <div className="gl-trust-strip">
-        <div className="container gl-trust-grid">
-          <div className="gl-trust-item">
-            <div className="gl-trust-icon"><Truck size={21} /></div>
-            <div>
-              <h4>Envíos Gratis a todo el país</h4>
-              <p>En compras mayores a {formatCurrencyArs(settings.freeShippingThresholdArs)} por Correo Argentino o Andreani.</p>
-            </div>
-          </div>
-
-          <div className="gl-trust-item">
-            <div className="gl-trust-icon"><ShieldCheck size={21} /></div>
-            <div>
-              <h4>100% Originales & Sellados</h4>
-              <p>Importación oficial de Japón y USA. Singles protegidas en sleeve + toploader.</p>
-            </div>
-          </div>
-
-          <div className="gl-trust-item">
-            <div className="gl-trust-icon"><CreditCard size={21} /></div>
-            <div>
-              <h4>Mercado Pago & {settings.transferDiscountPercent}% OFF Transferencia</h4>
-              <p>Precios en USD convertidos al Dólar Blue del día. Pagá en cuotas o transferencia.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main White Footer */}
-      <div className="gl-footer-white">
-        <div className="container">
-          <div className="gl-footer-grid">
-            {/* Col 1: Brand & Social */}
-            <div className="gl-footer-brand-col">
-              <Link to="/" className="gl-footer-brand" onClick={scrollToTop}>
-                <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-                  <circle cx="18" cy="18" r="16" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
-                  <path d="M2 18C2 9.163 9.163 2 18 2C26.837 2 34 9.163 34 18H2Z" fill="#DC2626" stroke="#0F172A" strokeWidth="2.5" />
-                  <line x1="2" y1="18" x2="34" y2="18" stroke="#0F172A" strokeWidth="2.5" />
-                  <circle cx="18" cy="18" r="5" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
-                  <circle cx="18" cy="18" r="2" fill="#0F172A" />
+    <footer className="st-footer">
+      <div className="container">
+        <div className="st-footer-grid">
+          {/* Col 1: Brand + Ubicación + Dólar Blue Pill */}
+          <div className="st-footer-brand-col">
+            <Link to="/" className="st-footer-brand" onClick={scrollToTop}>
+              <div className="st-footer-logo-circle">
+                <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                  <circle cx="18" cy="18" r="16" fill="#0A0A0A" stroke="#F59E0B" strokeWidth="2.5" />
+                  <path d="M2 18C2 9.163 9.163 2 18 2C26.837 2 34 9.163 34 18H2Z" fill="#EA580C" />
+                  <line x1="2" y1="18" x2="34" y2="18" stroke="#F59E0B" strokeWidth="2.2" />
+                  <circle cx="18" cy="18" r="4.5" fill="#FFFFFF" stroke="#0A0A0A" strokeWidth="2" />
                 </svg>
-                <div>
-                  <span className="gl-footer-brand-title">{settings.storeName.toUpperCase()}</span>
-                  <span className="gl-footer-brand-sub">Pokémon & One Piece TCG · Argentina</span>
-                </div>
-              </Link>
-
-              <p className="gl-footer-desc">
-                Especialistas en material sellado japonés e inglés, cartas sueltas graduables y accesorios para coleccionistas en toda la Argentina.
-              </p>
-
-              <div className="gl-footer-trust-pill">
-                <ShieldCheck size={15} color="#16A34A" />
-                <span>Garantía de autenticidad 100% original</span>
               </div>
-
-              <div className="gl-footer-socials">
-                <a href={settings.instagram} target="_blank" rel="noopener noreferrer" className="gl-footer-social-link">
-                  <Instagram size={16} color="#E1306C" />
-                  <span>{settings.instagramHandle}</span>
-                </a>
-                <a href={`https://wa.me/${settings.supportPhoneRaw}`} target="_blank" rel="noopener noreferrer" className="gl-footer-social-link">
-                  <MessageCircle size={16} color="#16A34A" />
-                  <span>{settings.supportPhone}</span>
-                </a>
+              <div>
+                <span className="st-footer-brand-name">{settings.storeName.toUpperCase()}</span>
+                <span className="st-footer-brand-sub">ARGENTINA</span>
               </div>
-            </div>
+            </Link>
 
-            {/* Col 2: Categorías */}
-            <div>
-              <h4 className="gl-footer-heading">Categorías</h4>
-              <ul className="gl-footer-links">
-                <li><Link to="/categoria/pokemon-sellado">Pokémon Sellado</Link></li>
-                <li><Link to="/categoria/cartas-sueltas">Singles & Promos</Link></li>
-                <li><Link to="/categoria/one-piece-tcg">One Piece Card Game</Link></li>
-                <li><Link to="/categoria/preventas">Preventas 2025</Link></li>
-                <li><Link to="/categoria/accesorios">Accesorios & Folios</Link></li>
-                <li><Link to="/catalogo" className="gl-footer-highlight">Ver catálogo completo →</Link></li>
-              </ul>
-            </div>
-
-            {/* Col 3: Compra Segura */}
-            <div>
-              <h4 className="gl-footer-heading">Información</h4>
-              <ul className="gl-footer-links">
-                <li>Envíos gratis &gt; {formatCurrencyArs(settings.freeShippingThresholdArs)}</li>
-                <li>Precios en USD al Dólar Blue en vivo</li>
-                <li>Despacho por Correo Argentino y Andreani</li>
-                <li>Retiro coordinado en Recoleta, CABA</li>
-                <li>
-                  <Link to="/admin" className="gl-footer-admin">
-                    <Lock size={13} />
-                    <span>Acceso Administrador</span>
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Col 4: Atención y Medios de Pago */}
-            <div>
-              <h4 className="gl-footer-heading">Atención & Pagos</h4>
-              <div className="gl-footer-info">
-                <div className="gl-footer-info-row">
-                  <MapPin size={16} color="#DC2626" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <div>
-                    <strong>Buenos Aires, Argentina</strong>
-                    <span>{settings.pickupAddress}</span>
-                  </div>
-                </div>
-
-                <div className="gl-footer-info-row">
-                  <Mail size={16} color="#0284C7" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <a href={`mailto:${settings.supportEmail}`}>{settings.supportEmail}</a>
-                </div>
-
-                <div className="gl-footer-pay-box">
-                  <strong>{settings.transferDiscountPercent}% OFF por Transferencia</strong>
-                  <span>Hasta {settings.installmentsCount || 6} cuotas con Mercado Pago</span>
-                </div>
-
-                <button type="button" onClick={scrollToTop} className="gl-scroll-top-btn">
-                  <ArrowUp size={14} />
-                  <span>Volver arriba</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Bar + Developer Signature */}
-          <div className="gl-footer-bottom">
-            <p className="gl-footer-copy">
-              © {new Date().getFullYear()} {settings.legalName} · Todos los derechos reservados.
+            <p className="st-footer-desc">
+              Tienda de TCG originales importados. Pokémon, One Piece y accesorios — 100% originales de Japón y USA.
             </p>
 
-            <a
-              href="https://agustinpollan.vercel.app/#"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="gl-footer-signature"
-            >
-              <span>Desarrollado por </span>
-              <strong>{settings.developerCredit || 'Agustín Pollán'}</strong>
-            </a>
+            <div className="st-footer-loc">
+              <MapPin size={13} color="#F43F5E" />
+              <span>Recoleta, Buenos Aires</span>
+            </div>
 
-            <div className="gl-footer-bottom-links">
-              <Link to="/catalogo">Catálogo</Link>
-              <span>·</span>
-              <a href={`https://wa.me/${settings.supportPhoneRaw}`} target="_blank" rel="noopener noreferrer">Contacto</a>
-              <span>·</span>
-              <Link to="/admin">Admin</Link>
+            <div className="st-footer-blue-box">
+              <span>💵 Dólar blue (venta):</span>
+              <strong>{formatCurrencyArs(exchangeSettings.blueRate)}</strong>
             </div>
           </div>
+
+          {/* Col 2: COLECCIONES */}
+          <div>
+            <h4 className="st-footer-heading">COLECCIONES</h4>
+            <ul className="st-footer-links">
+              <li><Link to="/categoria/pokemon-sellado">Pokémon Sellado</Link></li>
+              <li><Link to="/categoria/cartas-sueltas">Singles & Promos</Link></li>
+              <li><Link to="/categoria/one-piece-tcg">One Piece TCG</Link></li>
+              <li><Link to="/categoria/preventas">Preventas 2025</Link></li>
+              <li><Link to="/categoria/accesorios">Accesorios & Folios</Link></li>
+              <li><Link to="/catalogo">Todo el Catálogo</Link></li>
+            </ul>
+          </div>
+
+          {/* Col 3: TIENDA */}
+          <div>
+            <h4 className="st-footer-heading">TIENDA</h4>
+            <ul className="st-footer-links">
+              <li><Link to="/" onClick={scrollToTop}>Inicio</Link></li>
+              <li><Link to="/catalogo">🔥 Ofertas</Link></li>
+              <li><Link to="/categoria/preventas">🚀 Preventa</Link></li>
+              <li>
+                <a
+                  href={`https://wa.me/${settings.supportPhoneRaw}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="st-footer-green"
+                >
+                  <MessageCircle size={13} />
+                  <span>WhatsApp</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={settings.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="st-footer-green"
+                >
+                  <Instagram size={13} />
+                  <span>Instagram</span>
+                </a>
+              </li>
+              <li>
+                <Link to="/admin" className="st-footer-admin">
+                  <Lock size={12} />
+                  <span>Panel Admin</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 4: MEDIOS DE PAGO */}
+          <div>
+            <h4 className="st-footer-heading">MEDIOS DE PAGO</h4>
+            <ul className="st-footer-links st-footer-payments">
+              <li>💳 Mercado Pago (Cuotas)</li>
+              <li>💸 Transferencia ({settings.transferDiscountPercent}% OFF)</li>
+              <li>💵 Efectivo (ARS / USD)</li>
+              <li>🚚 Envío gratis &gt; {formatCurrencyArs(settings.freeShippingThresholdArs)}</li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Bottom Copyright & Signature */}
+        <div className="st-footer-bottom">
+          <span>
+            © {new Date().getFullYear()} {settings.storeName} · Productos 100% originales importados ·{' '}
+          </span>
+          <a
+            href="https://agustinpollan.vercel.app/#"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="st-footer-signature"
+          >
+            Desarrollado por <strong>{settings.developerCredit || 'Agustín Pollán'}</strong>
+          </a>
         </div>
       </div>
 
       <style>{`
-        .gl-footer {
+        .st-footer {
+          background: #0A0A0A;
+          color: #A1A1AA;
+          border-top: 1px solid #1F1F1F;
+          padding: 2.25rem 0 1.25rem;
           margin-top: auto;
-          font-size: 0.85rem;
-          color: #475569;
+          font-size: 0.8rem;
         }
-        .gl-trust-strip {
-          background: #F8FAFC;
-          border-top: 1px solid #E2E8F0;
-          border-bottom: 1px solid #E2E8F0;
-          padding: 1rem 0;
-        }
-        .gl-trust-grid {
+        .st-footer-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-          gap: 1rem;
+          grid-template-columns: 1.45fr 1fr 1fr 1.15fr;
+          gap: 2rem;
+          padding-bottom: 1.75rem;
+          border-bottom: 1px solid #1F1F1F;
         }
-        .gl-trust-item {
-          display: flex;
+        @media (max-width: 900px) {
+          .st-footer-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+          }
+        }
+        @media (max-width: 560px) {
+          .st-footer-grid {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+          }
+        }
+        .st-footer-brand {
+          display: inline-flex;
           align-items: center;
-          gap: 0.7rem;
+          gap: 0.65rem;
+          margin-bottom: 0.75rem;
         }
-        .gl-trust-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 8px;
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          color: #0F172A;
+        .st-footer-logo-circle {
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #F59E0B, #EA580C);
           display: flex;
           align-items: center;
           justify-content: center;
-          flex-shrink: 0;
+          padding: 2px;
         }
-        .gl-trust-item h4 {
-          font-size: 0.84rem;
-          color: #0F172A;
-          margin-bottom: 0.1rem;
-        }
-        .gl-trust-item p {
-          font-size: 0.74rem;
-          color: #64748B;
-          line-height: 1.35;
-        }
-        .gl-footer-white {
-          background: #FFFFFF;
-          padding: 1.85rem 0 1.15rem;
-        }
-        .gl-footer-grid {
-          display: grid;
-          grid-template-columns: 1.35fr 0.95fr 1fr 1.2fr;
-          gap: 1.5rem;
-          padding-bottom: 1.35rem;
-          border-bottom: 1px solid #E2E8F0;
-        }
-        @media (max-width: 960px) {
-          .gl-footer-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 2rem;
-          }
-        }
-        @media (max-width: 600px) {
-          .gl-footer-grid {
-            grid-template-columns: 1fr;
-            gap: 1.75rem;
-          }
-        }
-        .gl-footer-brand {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.7rem;
-          margin-bottom: 0.85rem;
-        }
-        .gl-footer-brand-title {
+        .st-footer-brand-name {
           display: block;
           font-family: var(--font-display);
-          font-size: 1.05rem;
+          font-size: 0.95rem;
           font-weight: 900;
-          color: #0F172A;
+          color: #FFFFFF;
+          line-height: 1.1;
         }
-        .gl-footer-brand-sub {
+        .st-footer-brand-sub {
           display: block;
-          font-size: 0.72rem;
+          font-size: 0.65rem;
           font-weight: 700;
-          color: #DC2626;
+          color: #FBBF24;
+          letter-spacing: 0.12em;
         }
-        .gl-footer-desc {
-          font-size: 0.83rem;
-          line-height: 1.55;
-          color: #64748B;
-          margin-bottom: 0.9rem;
-          max-width: 320px;
+        .st-footer-desc {
+          font-size: 0.78rem;
+          line-height: 1.5;
+          color: #9CA3AF;
+          max-width: 280px;
+          margin-bottom: 0.65rem;
         }
-        .gl-footer-trust-pill {
+        .st-footer-loc {
           display: inline-flex;
           align-items: center;
-          gap: 0.4rem;
-          background: #F0FDF4;
-          border: 1px solid #BBF7D0;
-          color: #15803D;
-          font-size: 0.74rem;
-          font-weight: 700;
-          padding: 0.32rem 0.65rem;
-          border-radius: 6px;
-          margin-bottom: 1rem;
+          gap: 0.35rem;
+          font-size: 0.75rem;
+          color: #71717A;
+          margin-bottom: 0.85rem;
         }
-        .gl-footer-socials {
-          display: flex;
-          flex-direction: column;
-          gap: 0.45rem;
-        }
-        .gl-footer-social-link {
+        .st-footer-blue-box {
           display: inline-flex;
           align-items: center;
           gap: 0.45rem;
-          font-size: 0.83rem;
-          font-weight: 600;
-          color: #334155;
+          padding: 0.45rem 0.85rem;
+          border-radius: 8px;
+          background: rgba(234, 88, 12, 0.08);
+          border: 1px solid rgba(234, 88, 12, 0.38);
+          font-size: 0.78rem;
+          color: #E4E4E7;
         }
-        .gl-footer-social-link:hover {
-          color: #0F172A;
-        }
-        .gl-footer-heading {
-          font-size: 0.8rem;
+        .st-footer-blue-box strong {
+          color: #FB923C;
           font-weight: 800;
-          letter-spacing: 0.07em;
-          text-transform: uppercase;
-          color: #0F172A;
-          margin-bottom: 1rem;
         }
-        .gl-footer-links {
+        .st-footer-heading {
+          font-family: var(--font-display);
+          font-size: 0.76rem;
+          font-weight: 800;
+          letter-spacing: 0.08em;
+          color: #FACC15;
+          margin-bottom: 0.85rem;
+        }
+        .st-footer-links {
           list-style: none;
           display: flex;
           flex-direction: column;
-          gap: 0.6rem;
-          font-size: 0.83rem;
-          color: #64748B;
+          gap: 0.48rem;
+          font-size: 0.79rem;
         }
-        .gl-footer-links a:hover {
-          color: #0F172A;
-        }
-        .gl-footer-highlight {
-          color: #DC2626 !important;
-          font-weight: 700;
-        }
-        .gl-footer-admin {
+        .st-footer-links a {
+          color: #A1A1AA;
+          transition: color 0.15s;
           display: inline-flex;
           align-items: center;
           gap: 0.35rem;
-          color: #0284C7 !important;
-          font-weight: 700;
-          margin-top: 0.25rem;
         }
-        .gl-footer-info {
-          display: flex;
-          flex-direction: column;
-          gap: 0.85rem;
-          font-size: 0.82rem;
+        .st-footer-links a:hover {
+          color: #FFFFFF;
         }
-        .gl-footer-info-row {
-          display: flex;
-          gap: 0.55rem;
-          align-items: flex-start;
+        .st-footer-green {
+          color: #4ADE80 !important;
+          font-weight: 600;
         }
-        .gl-footer-info-row strong {
-          display: block;
-          color: #0F172A;
+        .st-footer-admin {
+          color: #38BDF8 !important;
+          font-weight: 600;
         }
-        .gl-footer-info-row span {
-          color: #64748B;
-          font-size: 0.78rem;
+        .st-footer-payments li {
+          color: #D4D4D8;
         }
-        .gl-footer-pay-box {
-          background: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          border-radius: 8px;
-          padding: 0.65rem 0.85rem;
-        }
-        .gl-footer-pay-box strong {
-          display: block;
-          color: #16A34A;
-          font-size: 0.82rem;
-        }
-        .gl-footer-pay-box span {
-          font-size: 0.76rem;
-          color: #475569;
-        }
-        .gl-scroll-top-btn {
-          align-self: flex-start;
-          display: inline-flex;
-          align-items: center;
-          gap: 0.35rem;
-          padding: 0.4rem 0.75rem;
-          border-radius: 6px;
-          border: 1px solid #E2E8F0;
-          background: #FFFFFF;
-          color: #334155;
-          font-size: 0.78rem;
-          font-weight: 700;
-          transition: all 0.15s;
-        }
-        .gl-scroll-top-btn:hover {
-          border-color: #0F172A;
-          color: #0F172A;
-        }
-        .gl-footer-bottom {
-          padding-top: 0.95rem;
+        .st-footer-bottom {
+          padding-top: 1.05rem;
           display: flex;
           align-items: center;
-          justify-content: space-between;
+          justify-content: center;
           flex-wrap: wrap;
-          gap: 0.75rem;
-          font-size: 0.76rem;
-          color: #64748B;
+          gap: 0.35rem;
+          font-size: 0.75rem;
+          color: #71717A;
+          text-align: center;
         }
-        .gl-footer-signature {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.3rem;
-          background: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          padding: 0.28rem 0.75rem;
-          border-radius: 9999px;
-          color: #334155;
-          transition: all 0.15s ease;
+        .st-footer-signature {
+          color: #D4D4D8;
+          transition: color 0.15s;
         }
-        .gl-footer-signature:hover {
-          border-color: #0F172A;
-          background: #0F172A;
-          color: #FFFFFF;
+        .st-footer-signature strong {
+          color: #FB923C;
+          font-weight: 700;
         }
-        .gl-footer-signature strong {
-          color: #0F172A;
-          font-weight: 800;
-        }
-        .gl-footer-signature:hover strong {
-          color: #FFFFFF;
-        }
-        .gl-footer-bottom-links {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-        }
-        .gl-footer-bottom-links a:hover {
-          color: #0F172A;
-        }
-        @media (max-width: 640px) {
-          .gl-footer-bottom {
-            flex-direction: column;
-            text-align: center;
-          }
+        .st-footer-signature:hover strong {
+          text-decoration: underline;
         }
       `}</style>
     </footer>
