@@ -1,107 +1,60 @@
 import React from 'react';
 import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
-import { Instagram, MessageCircle, TrendingUp } from 'lucide-react';
 import { formatCurrencyArs } from '../../lib/utils';
 
 export const TopAnnouncementBar: React.FC = () => {
   const { settings } = useStore();
   const { settings: exchangeSettings } = useExchangeRate();
 
+  const items = [
+    `🚚 Envío gratis en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
+    `🔥 ${settings.transferDiscountPercent}% OFF por Transferencia Bancaria`,
+    `💵 Dólar blue: ${formatCurrencyArs(exchangeSettings.blueRate)}`,
+    `⚡ Envíos en el día / 24hs a todo el país`,
+    `📍 Retiro coordinado en Recoleta, CABA`,
+  ];
+
   return (
-    <div className="gl-topbar">
-      <div className="container gl-topbar-inner">
-        <span className="gl-topbar-text">{settings.topBannerText}</span>
-
-        <div className="gl-topbar-right">
-          <span className="gl-blue-pill" title="Cotización Dólar Blue activa para conversión a pesos">
-            <TrendingUp size={13} />
-            Dólar Blue: <strong>{formatCurrencyArs(exchangeSettings.blueRate)}</strong>
+    <div className="st-topbar">
+      <div className="st-topbar-track">
+        {[...items, ...items].map((text, idx) => (
+          <span key={idx} className="st-topbar-item">
+            {text}
           </span>
-
-          <span className="gl-topbar-sep">|</span>
-
-          <a
-            href={settings.instagram}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="gl-topbar-link"
-          >
-            <Instagram size={13} />
-            <span>{settings.instagramHandle}</span>
-          </a>
-
-          <span className="gl-topbar-sep">|</span>
-
-          <a
-            href={`https://wa.me/${settings.supportPhoneRaw}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="gl-topbar-link gl-topbar-wa"
-          >
-            <MessageCircle size={13} />
-            <span>WhatsApp</span>
-          </a>
-        </div>
+        ))}
       </div>
 
       <style>{`
-        .gl-topbar {
-          background-color: #0F172A;
-          color: #E2E8F0;
-          font-size: 0.76rem;
-          padding: 0.45rem 0;
-          border-bottom: 1px solid #1E293B;
-        }
-        .gl-topbar-inner {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 1rem;
-        }
-        .gl-topbar-text {
-          font-weight: 500;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .gl-topbar-right {
-          display: flex;
-          align-items: center;
-          gap: 0.65rem;
-          flex-shrink: 0;
-        }
-        .gl-blue-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.3rem;
-          background: rgba(56, 189, 248, 0.14);
-          color: #38BDF8;
-          padding: 0.15rem 0.55rem;
-          border-radius: 9999px;
-          font-size: 0.74rem;
-        }
-        .gl-topbar-sep {
-          color: #475569;
-        }
-        .gl-topbar-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.3rem;
-          color: #CBD5E1;
-          font-weight: 500;
-          transition: color 0.15s;
-        }
-        .gl-topbar-link:hover {
+        .st-topbar {
+          background: #EA580C;
           color: #FFFFFF;
+          font-size: 0.76rem;
+          font-weight: 700;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          overflow: hidden;
+          white-space: nowrap;
         }
-        .gl-topbar-wa {
-          color: #4ADE80;
-          font-weight: 600;
+        .st-topbar-track {
+          display: inline-flex;
+          align-items: center;
+          gap: 3rem;
+          padding-left: 100%;
+          animation: st-marquee 28s linear infinite;
         }
-        @media (max-width: 768px) {
-          .gl-topbar-right { display: none; }
-          .gl-topbar-text { font-size: 0.72rem; text-align: center; width: 100%; }
+        .st-topbar:hover .st-topbar-track {
+          animation-play-state: paused;
+        }
+        .st-topbar-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+        }
+        @keyframes st-marquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
         }
       `}</style>
     </div>

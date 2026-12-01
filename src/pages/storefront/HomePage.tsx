@@ -1,197 +1,241 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { ProductCard } from '../../components/storefront/ProductCard';
 import {
-  ArrowRight,
-  TrendingUp,
-  Truck,
   ShieldCheck,
-  ChevronLeft,
-  ChevronRight,
-  Instagram,
-  MessageCircle,
+  Plane,
+  Award,
+  Layers,
+  MapPin,
+  DollarSign,
+  PackageCheck,
+  Zap,
+  Gem,
+  Truck,
+  Percent,
+  Clock,
 } from 'lucide-react';
 import { formatCurrencyArs } from '../../lib/utils';
 
 export const HomePage: React.FC = () => {
   const { products, categories, settings } = useStore();
   const { settings: exchangeSettings } = useExchangeRate();
-  const [currentSlide, setCurrentSlide] = useState(0);
 
-  const slides = settings.heroSlides || [];
+  const mainSlide = settings.heroSlides?.[0];
 
-  useEffect(() => {
-    if (slides.length <= 1) return;
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 6500);
-    return () => clearInterval(timer);
-  }, [slides.length]);
-
-  const activeSlide = slides[currentSlide] || slides[0];
-
-  const sealedBoxes = products.filter(
+  const newArrivals = products.slice(0, 4);
+  const sealedAndOnePiece = products.filter(
     (p) => p.tcgCategory === 'booster_box' || p.tcgCategory === 'etb' || p.tcgCategory === 'preorder'
   );
   const singles = products.filter((p) => p.tcgCategory === 'singles');
-  const accessories = products.filter((p) => p.tcgCategory === 'accessories');
+
+  const circleCategories = [
+    ...categories,
+    {
+      id: 'offers',
+      name: 'Ofertas',
+      slug: 'catalogo',
+      isDirectCatalog: true,
+      imageUrl: 'https://images.pokemontcg.io/sv8/238_hires.png',
+    },
+  ];
 
   return (
-    <div className="gl-home">
-      {/* Hero Banner (Clean Split Showcase) */}
-      {activeSlide && (
-        <section className="gl-hero">
-          <div className="container gl-hero-grid">
-            <div className="gl-hero-content">
-              <span className="gl-hero-badge">{activeSlide.badge}</span>
-              <h1 className="gl-hero-title">{activeSlide.title}</h1>
-              <p className="gl-hero-subtitle">{activeSlide.subtitle}</p>
-              <div className="gl-hero-actions">
-                <Link to={activeSlide.ctaLink} className="btn btn-accent">
-                  <span>{activeSlide.ctaText}</span>
-                  <ArrowRight size={17} />
-                </Link>
-                {activeSlide.secondaryText && activeSlide.secondaryLink && (
-                  <Link to={activeSlide.secondaryLink} className="btn gl-hero-btn-sec">
-                    <span>{activeSlide.secondaryText}</span>
-                  </Link>
-                )}
+    <div className="st-home">
+      {/* DARK HERO ZONE (Sunset TCG Bento Style) */}
+      <section className="st-hero-zone">
+        <div className="container">
+          <div className="st-bento-grid">
+            {/* Left Main Banner */}
+            <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-bento-main">
+              <div className="st-bento-main-left">
+                <div className="st-bento-logo-wrap">
+                  <div className="st-bento-logo-circle">
+                    <svg width="42" height="42" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                      <circle cx="18" cy="18" r="16" fill="#0A0A0A" stroke="#F59E0B" strokeWidth="2.5" />
+                      <path d="M2 18C2 9.163 9.163 2 18 2C26.837 2 34 9.163 34 18H2Z" fill="#EA580C" />
+                      <line x1="2" y1="18" x2="34" y2="18" stroke="#F59E0B" strokeWidth="2.2" />
+                      <circle cx="18" cy="18" r="4.5" fill="#FFFFFF" stroke="#0A0A0A" strokeWidth="2" />
+                    </svg>
+                  </div>
+                  <div className="st-bento-logo-text">
+                    <strong>{settings.storeName.toUpperCase()}</strong>
+                    <span>ARGENTINA</span>
+                  </div>
+                </div>
+
+                <div className="st-bento-copy">
+                  <span className="st-bento-kicker">LOS MEJORES</span>
+                  <h1>
+                    TCG ORIGINALES
+                    <span>DE JAPÓN Y USA</span>
+                  </h1>
+                </div>
+              </div>
+
+              <div className="st-bento-main-right">
+                <img
+                  src={mainSlide?.imageUrl || 'https://images.pokemontcg.io/sv3pt5/199_hires.png'}
+                  alt="Grand Line TCG Destacado"
+                  className="st-bento-card-img"
+                />
+              </div>
+
+              <div className="st-bento-trust-row">
+                <div className="st-bento-trust-item">
+                  <ShieldCheck size={17} color="#FBBF24" />
+                  <span>100%<br />ORIGINALES</span>
+                </div>
+                <div className="st-bento-trust-item">
+                  <Plane size={17} color="#FBBF24" />
+                  <span>IMPORTADOS<br />DIRECTAMENTE</span>
+                </div>
+                <div className="st-bento-trust-item">
+                  <Award size={17} color="#FBBF24" />
+                  <span>CALIDAD<br />GARANTIZADA</span>
+                </div>
+              </div>
+            </Link>
+
+            {/* Right Stacked Cards */}
+            <div className="st-bento-side">
+              <Link to="/catalogo" className="st-side-card st-side-offers">
+                <div className="st-side-text">
+                  <h3>OFERTAS</h3>
+                  <span>DESCUENTOS ESPECIALES</span>
+                </div>
+                <Zap size={52} className="st-side-icon" />
+              </Link>
+
+              <Link to="/categoria/preventas" className="st-side-card st-side-preorder">
+                <div className="st-side-text">
+                  <h3>PREVENTA</h3>
+                  <span>NUEVOS LANZAMIENTOS</span>
+                </div>
+                <Gem size={52} className="st-side-icon" />
+              </Link>
+            </div>
+          </div>
+
+          {/* 4-Column Dark Feature Bar */}
+          <div className="st-dark-stats-bar">
+            <div className="st-dark-stat">
+              <Layers size={18} color="#F97316" />
+              <div>
+                <strong>+100 SETS DISPONIBLES</strong>
+                <span>Amplio catálogo actualizado</span>
               </div>
             </div>
-
-            <div className="gl-hero-visual">
-              <img
-                src={activeSlide.imageUrl}
-                alt={activeSlide.title}
-                className="gl-hero-card-img"
-              />
-            </div>
-          </div>
-
-          {slides.length > 1 && (
-            <>
-              <button
-                type="button"
-                className="gl-hero-arrow gl-hero-prev"
-                onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
-                aria-label="Anterior"
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <button
-                type="button"
-                className="gl-hero-arrow gl-hero-next"
-                onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
-                aria-label="Siguiente"
-              >
-                <ChevronRight size={20} />
-              </button>
-              <div className="gl-hero-dots">
-                {slides.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setCurrentSlide(idx)}
-                    aria-label={`Slide ${idx + 1}`}
-                    className={`gl-hero-dot ${idx === currentSlide ? 'active' : ''}`}
-                  />
-                ))}
+            <div className="st-dark-stat">
+              <MapPin size={18} color="#F97316" />
+              <div>
+                <strong>RETIRO PRESENCIAL</strong>
+                <span>Recoleta, CABA (a coordinar)</span>
               </div>
-            </>
-          )}
-        </section>
-      )}
-
-      {/* Commercial Info Strip */}
-      <section className="gl-info-strip">
-        <div className="container gl-info-strip-inner">
-          <div className="gl-info-pill">
-            <TrendingUp size={16} color="#0284C7" />
-            <span>
-              Dólar Blue Hoy: <strong>{formatCurrencyArs(exchangeSettings.blueRate)} ARS</strong>
-            </span>
-          </div>
-          <div className="gl-info-pill">
-            <Truck size={16} color="#16A34A" />
-            <span>
-              Envíos Gratis desde <strong>{formatCurrencyArs(settings.freeShippingThresholdArs)}</strong>
-            </span>
-          </div>
-          <div className="gl-info-pill">
-            <ShieldCheck size={16} color="#DC2626" />
-            <span>
-              <strong>{settings.transferDiscountPercent}% OFF</strong> abonando por Transferencia Bancaria
-            </span>
+            </div>
+            <div className="st-dark-stat">
+              <DollarSign size={18} color="#F97316" />
+              <div>
+                <strong>DÓLAR BLUE: {formatCurrencyArs(exchangeSettings.blueRate)}</strong>
+                <span>Referencia para precios en USD</span>
+              </div>
+            </div>
+            <div className="st-dark-stat">
+              <PackageCheck size={18} color="#F97316" />
+              <div>
+                <strong>STOCK REAL ACTUALIZADO</strong>
+                <span>Disponibilidad verificada</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Category Tiles */}
-      <section className="gl-section">
+      {/* WHITE CONTENT ZONE */}
+      <section className="st-white-section">
         <div className="container">
-          <div className="gl-sec-head">
-            <div>
-              <h2>Explorá por Categoría</h2>
-              <p>Material sellado oficial, cartas sueltas certificadas y accesorios</p>
-            </div>
-            <Link to="/catalogo" className="gl-sec-link">
-              Ver todo el catálogo <ArrowRight size={15} />
-            </Link>
+          {/* CATEGORÍAS */}
+          <div className="st-sec-heading">
+            <h2>CATEGORÍAS</h2>
+            <div className="st-sec-line" />
           </div>
 
-          <div className="gl-cat-grid">
-            {categories.map((cat) => (
-              <Link key={cat.id} to={`/categoria/${cat.slug}`} className="gl-cat-card">
-                <div className="gl-cat-media">
+          <div className="st-circles-row">
+            {circleCategories.map((cat: any) => (
+              <Link
+                key={cat.id}
+                to={cat.isDirectCatalog ? '/catalogo' : `/categoria/${cat.slug}`}
+                className="st-circle-item"
+              >
+                <div className="st-circle-bubble">
                   <img src={cat.imageUrl} alt={cat.name} loading="lazy" />
                 </div>
-                <div className="gl-cat-info">
-                  <h3>{cat.name}</h3>
-                  <span>Ver productos →</span>
-                </div>
+                <span>{cat.name.toUpperCase()}</span>
               </Link>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* Sealed Booster Boxes & ETBs */}
-      <section className="gl-section gl-section-alt">
-        <div className="container">
-          <div className="gl-sec-head">
-            <div>
-              <h2>{settings.sealedSectionTitle || 'Material Sellado & Booster Boxes'}</h2>
-              <p>Cajas cerradas de fábrica importadas de Japón y Estados Unidos</p>
+          {/* Orange Promo Banner */}
+          <div className="st-orange-strip">
+            <div className="st-orange-item">
+              <Truck size={24} />
+              <div>
+                <strong>ENVÍO GRATIS</strong>
+                <span>Compras mayores a {formatCurrencyArs(settings.freeShippingThresholdArs)}</span>
+              </div>
             </div>
-            <Link to="/categoria/pokemon-sellado" className="gl-sec-link">
-              Ver más sellado <ArrowRight size={15} />
-            </Link>
+            <div className="st-orange-item">
+              <Percent size={24} />
+              <div>
+                <strong>{settings.transferDiscountPercent}% OFF</strong>
+                <span>Abonando por Transferencia Bancaria</span>
+              </div>
+            </div>
+            <div className="st-orange-item">
+              <Clock size={24} />
+              <div>
+                <strong>ENVÍOS RÁPIDOS</strong>
+                <span>Despacho en 24hs a todo el país</span>
+              </div>
+            </div>
           </div>
 
-          <div className="gl-prod-grid">
-            {sealedBoxes.map((prod) => (
+          {/* NUEVOS INGRESOS */}
+          <div className="st-sec-heading" style={{ marginTop: '2.5rem' }}>
+            <h2>NUEVOS INGRESOS</h2>
+            <div className="st-sec-line" />
+            <Link to="/catalogo" className="st-sec-more">Ver todos →</Link>
+          </div>
+
+          <div className="st-products-grid">
+            {newArrivals.map((prod) => (
               <ProductCard key={prod.id} product={prod} />
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* Singles & Promos */}
-      <section className="gl-section">
-        <div className="container">
-          <div className="gl-sec-head">
-            <div>
-              <h2>{settings.singlesSectionTitle || 'Singles & Cartas Sueltas Destacadas'}</h2>
-              <p>Estado Near Mint / Pack Fresh protegidas con sleeve y toploader</p>
-            </div>
-            <Link to="/categoria/cartas-sueltas" className="gl-sec-link">
-              Ver todas las singles <ArrowRight size={15} />
-            </Link>
+          {/* MATERIAL SELLADO & ONE PIECE */}
+          <div className="st-sec-heading" style={{ marginTop: '3rem' }}>
+            <h2>{(settings.sealedSectionTitle || 'POKÉMON & ONE PIECE SELLADO').toUpperCase()}</h2>
+            <div className="st-sec-line" />
+            <Link to="/categoria/pokemon-sellado" className="st-sec-more">Ver más →</Link>
           </div>
 
-          <div className="gl-prod-grid">
+          <div className="st-products-grid">
+            {sealedAndOnePiece.map((prod) => (
+              <ProductCard key={prod.id} product={prod} />
+            ))}
+          </div>
+
+          {/* SINGLES & CARTAS SUELTAS */}
+          <div className="st-sec-heading" style={{ marginTop: '3rem' }}>
+            <h2>{(settings.singlesSectionTitle || 'SINGLES & CARTAS SUELTAS').toUpperCase()}</h2>
+            <div className="st-sec-line" />
+            <Link to="/categoria/cartas-sueltas" className="st-sec-more">Ver todas →</Link>
+          </div>
+
+          <div className="st-products-grid">
             {singles.map((prod) => (
               <ProductCard key={prod.id} product={prod} />
             ))}
@@ -199,337 +243,357 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Accessories */}
-      {accessories.length > 0 && (
-        <section className="gl-section gl-section-alt">
-          <div className="container">
-            <div className="gl-sec-head">
-              <div>
-                <h2>{settings.accessoriesSectionTitle || 'Accesorios para Coleccionistas'}</h2>
-                <p>Protegé tus cartas con Dragon Shield, Vault X y toploaders</p>
-              </div>
-              <Link to="/categoria/accesorios" className="gl-sec-link">
-                Ver accesorios <ArrowRight size={15} />
-              </Link>
-            </div>
-
-            <div className="gl-prod-grid">
-              {accessories.map((prod) => (
-                <ProductCard key={prod.id} product={prod} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Community / Instagram & WhatsApp CTA */}
-      <section className="gl-community">
-        <div className="container gl-community-inner">
-          <div>
-            <span className="gl-community-tag">COMUNIDAD GRAND LINE TCG</span>
-            <h2>¿Buscás una carta específica o querés encargar una caja?</h2>
-            <p>
-              Seguinos en Instagram <strong>{settings.instagramHandle}</strong> para enterarte de aperturas, ingresos semanales y preventas, o escribinos directo por WhatsApp.
-            </p>
-          </div>
-          <div className="gl-community-actions">
-            <a
-              href={settings.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-secondary"
-            >
-              <Instagram size={18} color="#E1306C" />
-              <span>Seguir en Instagram</span>
-            </a>
-            <a
-              href={`https://wa.me/${settings.supportPhoneRaw}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-whatsapp"
-            >
-              <MessageCircle size={18} />
-              <span>Consultar por WhatsApp</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
       <style>{`
-        .gl-hero {
-          position: relative;
-          background: linear-gradient(120deg, #0F172A 0%, #1E293B 100%);
+        .st-hero-zone {
+          background: #0A0A0A;
+          padding: 1.5rem 0 2rem;
           color: #FFFFFF;
-          padding: 3rem 0 3.5rem;
-          overflow: hidden;
         }
-        .gl-hero-grid {
+        .st-bento-grid {
           display: grid;
-          grid-template-columns: 1.25fr 0.75fr;
-          gap: 2.5rem;
+          grid-template-columns: 2.15fr 1fr;
+          gap: 1rem;
+          margin-bottom: 1.15rem;
+        }
+        .st-bento-main {
+          position: relative;
+          border-radius: 16px;
+          padding: 1.85rem 2rem 1.35rem;
+          background: radial-gradient(circle at 75% 45%, #EA580C 0%, #9A3412 38%, #1C1917 85%, #111111 100%);
+          border: 1px solid #292524;
+          display: grid;
+          grid-template-columns: 1.35fr 0.65fr;
+          grid-template-rows: 1fr auto;
+          gap: 1rem;
           align-items: center;
+          overflow: hidden;
+          min-height: 270px;
+          transition: border-color 0.2s;
         }
-        .gl-hero-badge {
-          display: inline-block;
-          background: rgba(255, 255, 255, 0.12);
-          border: 1px solid rgba(255, 255, 255, 0.22);
-          color: #F8FAFC;
-          font-size: 0.72rem;
-          font-weight: 800;
-          letter-spacing: 0.08em;
-          padding: 0.3rem 0.75rem;
-          border-radius: 6px;
-          margin-bottom: 1rem;
+        .st-bento-main:hover {
+          border-color: #F97316;
         }
-        .gl-hero-title {
-          font-size: clamp(1.85rem, 3.8vw, 2.85rem);
+        .st-bento-main-left {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+        .st-bento-logo-wrap {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.75rem;
+        }
+        .st-bento-logo-circle {
+          width: 52px;
+          height: 52px;
+          border-radius: 50%;
+          background: #0A0A0A;
+          border: 2px solid #F59E0B;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .st-bento-logo-text strong {
+          display: block;
+          font-family: var(--font-display);
+          font-size: 1.05rem;
           font-weight: 900;
           color: #FFFFFF;
-          margin-bottom: 0.9rem;
-          line-height: 1.15;
+          line-height: 1.1;
         }
-        .gl-hero-subtitle {
-          font-size: 1rem;
-          color: #CBD5E1;
-          line-height: 1.6;
-          margin-bottom: 1.75rem;
-          max-width: 560px;
+        .st-bento-logo-text span {
+          font-size: 0.7rem;
+          font-weight: 700;
+          color: #FBBF24;
+          letter-spacing: 0.14em;
         }
-        .gl-hero-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.85rem;
+        .st-bento-kicker {
+          display: block;
+          font-family: var(--font-display);
+          font-size: 1.05rem;
+          font-weight: 900;
+          color: #FBBF24;
+          letter-spacing: 0.04em;
         }
-        .gl-hero-btn-sec {
-          background: rgba(255, 255, 255, 0.1);
+        .st-bento-copy h1 {
+          font-size: clamp(1.55rem, 2.8vw, 2.25rem);
+          font-weight: 900;
           color: #FFFFFF;
-          border: 1px solid rgba(255, 255, 255, 0.25);
+          line-height: 1.08;
         }
-        .gl-hero-btn-sec:hover {
-          background: rgba(255, 255, 255, 0.2);
+        .st-bento-copy h1 span {
+          display: block;
+          color: #FDBA74;
         }
-        .gl-hero-visual {
+        .st-bento-main-right {
           display: flex;
           justify-content: center;
           align-items: center;
         }
-        .gl-hero-card-img {
-          max-height: 310px;
+        .st-bento-card-img {
+          max-height: 185px;
           width: auto;
           object-fit: contain;
-          filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.45));
-          transition: transform 0.3s ease;
+          filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.55));
+          transform: rotate(4deg);
+          transition: transform 0.25s ease;
         }
-        .gl-hero-card-img:hover {
-          transform: scale(1.04);
+        .st-bento-main:hover .st-bento-card-img {
+          transform: rotate(0deg) scale(1.04);
         }
-        .gl-hero-arrow {
-          position: absolute;
-          top: 50%;
-          transform: translateY(-50%);
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.12);
-          color: #FFFFFF;
+        .st-bento-trust-row {
+          grid-column: 1 / -1;
           display: flex;
           align-items: center;
-          justify-content: center;
-          transition: background 0.15s;
+          gap: 1.75rem;
+          flex-wrap: wrap;
+          padding-top: 0.5rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
         }
-        .gl-hero-arrow:hover {
-          background: rgba(255, 255, 255, 0.25);
-        }
-        .gl-hero-prev { left: 16px; }
-        .gl-hero-next { right: 16px; }
-        .gl-hero-dots {
-          position: absolute;
-          bottom: 14px;
-          left: 50%;
-          transform: translateX(-50%);
-          display: flex;
+        .st-bento-trust-item {
+          display: inline-flex;
+          align-items: center;
           gap: 0.45rem;
-        }
-        .gl-hero-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 9999px;
-          background: rgba(255, 255, 255, 0.35);
-          transition: all 0.25s;
-        }
-        .gl-hero-dot.active {
-          width: 22px;
-          background: #FFFFFF;
+          font-size: 0.68rem;
+          font-weight: 800;
+          color: #FDE68A;
+          line-height: 1.15;
+          letter-spacing: 0.03em;
         }
 
-        /* Info Strip */
-        .gl-info-strip {
-          background: #FFFFFF;
-          border-bottom: 1px solid #E2E8F0;
-          padding: 0.9rem 0;
+        /* Side Cards */
+        .st-bento-side {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
         }
-        .gl-info-strip-inner {
+        .st-side-card {
+          flex: 1;
+          border-radius: 16px;
+          padding: 1.25rem 1.4rem;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 1rem;
+          border: 1px solid #262626;
+          transition: transform 0.2s ease, border-color 0.2s ease;
+          overflow: hidden;
         }
-        .gl-info-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          font-size: 0.85rem;
-          color: #334155;
-        }
-
-        /* Sections */
-        .gl-section {
-          padding: 3rem 0;
-          background: #FFFFFF;
-        }
-        .gl-section-alt {
-          background: #F8FAFC;
-          border-top: 1px solid #E2E8F0;
-          border-bottom: 1px solid #E2E8F0;
-        }
-        .gl-sec-head {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 1rem;
-          margin-bottom: 1.75rem;
-          flex-wrap: wrap;
-        }
-        .gl-sec-head h2 {
-          font-size: 1.55rem;
-          color: #0F172A;
-          margin-bottom: 0.25rem;
-        }
-        .gl-sec-head p {
-          font-size: 0.88rem;
-          color: #64748B;
-        }
-        .gl-sec-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.35rem;
-          font-size: 0.85rem;
-          font-weight: 700;
-          color: #DC2626;
-        }
-        .gl-sec-link:hover {
-          text-decoration: underline;
-        }
-
-        /* Category Grid */
-        .gl-cat-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-          gap: 1rem;
-        }
-        .gl-cat-card {
-          display: flex;
-          align-items: center;
-          gap: 0.9rem;
-          padding: 0.9rem;
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 10px;
-          transition: all 0.2s ease;
-        }
-        .gl-cat-card:hover {
-          border-color: #0F172A;
-          box-shadow: var(--shadow-md);
+        .st-side-card:hover {
           transform: translateY(-2px);
+          border-color: #F97316;
         }
-        .gl-cat-media {
-          width: 58px;
-          height: 58px;
-          border-radius: 8px;
-          background: #F8FAFC;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 0.35rem;
-          flex-shrink: 0;
+        .st-side-offers {
+          background: linear-gradient(125deg, #171717 15%, #9A3412 65%, #EA580C 100%);
         }
-        .gl-cat-media img {
-          max-height: 100%;
-          max-width: 100%;
-          object-fit: contain;
+        .st-side-preorder {
+          background: linear-gradient(125deg, #171717 15%, #451A03 70%, #92400E 100%);
         }
-        .gl-cat-info h3 {
-          font-size: 0.94rem;
-          color: #0F172A;
+        .st-side-text h3 {
+          font-size: 1.25rem;
+          font-weight: 900;
+          color: #FFFFFF;
           margin-bottom: 0.15rem;
         }
-        .gl-cat-info span {
-          font-size: 0.76rem;
-          font-weight: 600;
-          color: #DC2626;
+        .st-side-text span {
+          font-size: 0.7rem;
+          font-weight: 700;
+          color: #D4D4D8;
+          letter-spacing: 0.05em;
+        }
+        .st-side-icon {
+          color: rgba(255, 255, 255, 0.18);
+          flex-shrink: 0;
         }
 
-        /* Product Grid */
-        .gl-prod-grid {
+        /* Dark 4-Col Bar */
+        .st-dark-stats-bar {
+          background: #141414;
+          border: 1px solid #262626;
+          border-radius: 12px;
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-          gap: 1.25rem;
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .st-dark-stat {
+          padding: 0.9rem 1.1rem;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 0.35rem;
+          border-right: 1px solid #262626;
+        }
+        .st-dark-stat:last-child {
+          border-right: none;
+        }
+        .st-dark-stat strong {
+          display: block;
+          font-size: 0.76rem;
+          font-weight: 800;
+          color: #FFFFFF;
+          letter-spacing: 0.02em;
+        }
+        .st-dark-stat span {
+          display: block;
+          font-size: 0.7rem;
+          color: #A1A1AA;
         }
 
-        /* Community */
-        .gl-community {
+        /* White Zone */
+        .st-white-section {
           background: #FFFFFF;
-          padding: 3rem 0;
+          padding: 2.25rem 0 3.5rem;
         }
-        .gl-community-inner {
-          background: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          border-radius: 14px;
-          padding: 2rem;
+        .st-sec-heading {
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 1.5rem;
+          gap: 1rem;
+          margin-bottom: 1.5rem;
         }
-        .gl-community-tag {
-          display: inline-block;
-          font-size: 0.72rem;
+        .st-sec-heading h2 {
+          font-size: 1.3rem;
+          font-weight: 900;
+          color: #111827;
+          white-space: nowrap;
+        }
+        .st-sec-line {
+          flex: 1;
+          height: 2px;
+          background: linear-gradient(90deg, #F59E0B 0%, #EA580C 50%, #DC2626 100%);
+          border-radius: 2px;
+        }
+        .st-sec-more {
+          font-size: 0.82rem;
           font-weight: 800;
-          color: #DC2626;
-          letter-spacing: 0.06em;
-          margin-bottom: 0.35rem;
-        }
-        .gl-community-inner h2 {
-          font-size: 1.35rem;
-          margin-bottom: 0.4rem;
-        }
-        .gl-community-inner p {
-          font-size: 0.9rem;
-          color: #475569;
-          max-width: 580px;
-        }
-        .gl-community-actions {
-          display: flex;
-          gap: 0.75rem;
-          flex-wrap: wrap;
+          color: #EA580C;
+          white-space: nowrap;
         }
 
-        @media (max-width: 820px) {
-          .gl-hero-grid {
+        /* Category Circles */
+        .st-circles-row {
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+          gap: 1.75rem;
+          flex-wrap: wrap;
+          margin-bottom: 2rem;
+        }
+        .st-circle-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.55rem;
+          width: 100px;
+          text-align: center;
+        }
+        .st-circle-bubble {
+          width: 88px;
+          height: 88px;
+          border-radius: 50%;
+          background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, #E5E7EB 100%);
+          border: 1px solid #E5E7EB;
+          box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0.9rem;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .st-circle-item:hover .st-circle-bubble {
+          transform: translateY(-4px);
+          box-shadow: 0 10px 22px rgba(234, 88, 12, 0.2);
+        }
+        .st-circle-bubble img {
+          max-width: 100%;
+          max-height: 100%;
+          object-fit: contain;
+        }
+        .st-circle-item span {
+          font-size: 0.72rem;
+          font-weight: 800;
+          color: #1F2937;
+          letter-spacing: 0.02em;
+        }
+
+        /* Orange Promo Banner */
+        .st-orange-strip {
+          background: linear-gradient(90deg, #EA580C 0%, #F97316 50%, #EA580C 100%);
+          color: #FFFFFF;
+          border-radius: 12px;
+          padding: 1rem 1.5rem;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 1rem;
+          box-shadow: 0 8px 20px -6px rgba(234, 88, 12, 0.45);
+        }
+        .st-orange-item {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.75rem;
+        }
+        .st-orange-item strong {
+          display: block;
+          font-size: 0.92rem;
+          font-weight: 900;
+          line-height: 1.1;
+        }
+        .st-orange-item span {
+          display: block;
+          font-size: 0.74rem;
+          opacity: 0.95;
+        }
+
+        /* Products Grid */
+        .st-products-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1.15rem;
+        }
+
+        @media (max-width: 1024px) {
+          .st-products-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .st-bento-grid {
+            grid-template-columns: 1fr;
+          }
+          .st-bento-side {
+            flex-direction: row;
+          }
+          .st-dark-stats-bar {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .st-dark-stat:nth-child(2) { border-right: none; }
+          .st-dark-stat:nth-child(1),
+          .st-dark-stat:nth-child(2) { border-bottom: 1px solid #262626; }
+        }
+
+        @media (max-width: 640px) {
+          .st-bento-main {
             grid-template-columns: 1fr;
             text-align: center;
+            padding: 1.35rem 1.15rem;
           }
-          .gl-hero-actions {
-            justify-content: center;
+          .st-bento-logo-wrap { justify-content: center; }
+          .st-bento-trust-row { justify-content: center; gap: 1rem; }
+          .st-bento-side { flex-direction: column; }
+          .st-orange-strip {
+            grid-template-columns: 1fr;
+            text-align: left;
           }
-          .gl-hero-card-img {
-            max-height: 230px;
+          .st-orange-item { justify-content: flex-start; }
+          .st-products-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
           }
-          .gl-hero-arrow {
-            display: none;
+          .st-dark-stats-bar {
+            grid-template-columns: 1fr;
           }
+          .st-dark-stat {
+            border-right: none;
+            border-bottom: 1px solid #262626;
+          }
+          .st-dark-stat:last-child { border-bottom: none; }
         }
       `}</style>
     </div>

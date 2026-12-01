@@ -8,18 +8,19 @@ import {
   Search,
   Menu,
   X,
+  Instagram,
   Settings,
   ChevronRight,
 } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
 
 export const Header: React.FC = () => {
-  const { totalItemsCount, openCartDrawer, subtotalUsd, subtotalArs } = useCart();
+  const { totalItemsCount, openCartDrawer } = useCart();
   const { products, settings } = useStore();
   const { usdToArs } = useExchangeRate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,7 +28,7 @@ export const Header: React.FC = () => {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setIsSearchFocused(false);
+        setSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -36,6 +37,7 @@ export const Header: React.FC = () => {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setSearchOpen(false);
   }, [location.pathname, location.search]);
 
   const liveSearchResults =
@@ -53,165 +55,154 @@ export const Header: React.FC = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      setIsSearchFocused(false);
+      setSearchOpen(false);
       navigate(`/catalogo?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
-  const navLinks = [
-    { label: 'Inicio', to: '/' },
-    { label: 'Pokémon Sellado', to: '/categoria/pokemon-sellado' },
-    { label: 'Singles & Promos', to: '/categoria/cartas-sueltas' },
-    { label: 'One Piece TCG', to: '/categoria/one-piece-tcg' },
-    { label: 'Preventas', to: '/categoria/preventas' },
-    { label: 'Accesorios', to: '/categoria/accesorios' },
-    { label: 'Todo el Catálogo', to: '/catalogo' },
+  const handleLogoClick = () => {
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navItems = [
+    { label: 'POKÉMON', to: '/categoria/pokemon-sellado' },
+    { label: 'SINGLES', to: '/categoria/cartas-sueltas' },
+    { label: 'ONE PIECE', to: '/categoria/one-piece-tcg' },
+    { label: 'ACCESORIOS', to: '/categoria/accesorios' },
+    { label: '🔥 OFERTAS', to: '/catalogo', highlight: 'orange' },
+    { label: '🚀 PREVENTA', to: '/categoria/preventas', highlight: 'amber' },
   ];
 
   return (
-    <header className="gl-header">
-      {/* Main Row */}
-      <div className="gl-header-main">
-        <div className="container gl-header-row">
+    <header className="st-header">
+      <div className="container st-header-row">
+        {/* Mobile menu button */}
+        <button
+          type="button"
+          className="st-mobile-btn"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label="Menú"
+        >
+          {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+
+        {/* Circular Sunset-style Logo (always scrolls to top) */}
+        <Link to="/" className="st-brand" onClick={handleLogoClick}>
+          <div className="st-logo-circle">
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <circle cx="18" cy="18" r="16" fill="#0A0A0A" stroke="#F59E0B" strokeWidth="2.5" />
+              <path d="M2 18C2 9.163 9.163 2 18 2C26.837 2 34 9.163 34 18H2Z" fill="#EA580C" />
+              <line x1="2" y1="18" x2="34" y2="18" stroke="#F59E0B" strokeWidth="2.2" />
+              <circle cx="18" cy="18" r="4.5" fill="#FFFFFF" stroke="#0A0A0A" strokeWidth="2" />
+            </svg>
+          </div>
+          <span className="st-brand-name">GRAND LINE</span>
+        </Link>
+
+        {/* Centered Single-Line Nav */}
+        <nav className="st-nav" aria-label="Navegación principal">
+          {navItems.map((item) => (
+            <Link
+              key={item.to + item.label}
+              to={item.to}
+              className={`st-nav-link ${item.highlight ? `st-nav-${item.highlight}` : ''} ${
+                location.pathname === item.to ? 'active' : ''
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Right Icon Actions */}
+        <div className="st-actions" ref={searchRef}>
+          <a
+            href={settings.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="st-icon-btn"
+            aria-label="Instagram"
+            title={settings.instagramHandle}
+          >
+            <Instagram size={18} />
+          </a>
+
           <button
             type="button"
-            className="gl-mobile-btn"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Menú"
+            className="st-icon-btn"
+            onClick={() => setSearchOpen(!searchOpen)}
+            aria-label="Buscar"
+            title="Buscar cartas o cajas"
           >
-            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            <Search size={18} />
           </button>
 
-          {/* Brand Logo (never wraps, scrolls to top) */}
-          <Link
-            to="/"
-            className="gl-brand"
-            onClick={() => {
-              setIsSearchFocused(false);
-              setMobileMenuOpen(false);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          >
-            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-              <circle cx="18" cy="18" r="16" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
-              <path d="M2 18C2 9.163 9.163 2 18 2C26.837 2 34 9.163 34 18H2Z" fill="#DC2626" stroke="#0F172A" strokeWidth="2.5" />
-              <line x1="2" y1="18" x2="34" y2="18" stroke="#0F172A" strokeWidth="2.5" />
-              <circle cx="18" cy="18" r="5" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
-              <circle cx="18" cy="18" r="2" fill="#0F172A" />
-            </svg>
-            <div className="gl-brand-text">
-              <span className="gl-brand-name">{settings.storeName.toUpperCase()}</span>
-              <span className="gl-brand-sub">POKÉMON & ONE PIECE ARG</span>
-            </div>
+          <Link to="/admin" className="st-icon-btn" aria-label="Admin" title="Panel Administrador">
+            <Settings size={18} />
           </Link>
 
-          {/* Search Bar */}
-          <div className="gl-search-wrap" ref={searchRef}>
-            <form onSubmit={handleSearchSubmit} className="gl-search-form">
-              <input
-                type="text"
-                placeholder="Buscar cartas, booster boxes, expansiones (ej: 151, Charizard)..."
-                value={searchQuery}
-                onFocus={() => setIsSearchFocused(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setIsSearchFocused(true);
-                }}
-                className="gl-search-input"
-              />
-              <button type="submit" className="gl-search-btn" aria-label="Buscar">
-                <Search size={17} />
-              </button>
-            </form>
+          <button
+            type="button"
+            onClick={openCartDrawer}
+            className="st-icon-btn st-cart-btn"
+            aria-label="Carrito"
+          >
+            <ShoppingBag size={19} />
+            {totalItemsCount > 0 && <span className="st-cart-badge">{totalItemsCount}</span>}
+          </button>
 
-            {isSearchFocused && searchQuery.trim().length >= 2 && (
-              <div className="gl-search-dropdown">
-                {liveSearchResults.length > 0 ? (
-                  <>
-                    {liveSearchResults.map((prod) => (
+          {/* Search Popover */}
+          {searchOpen && (
+            <div className="st-search-popover">
+              <form onSubmit={handleSearchSubmit} className="st-search-form">
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="Buscar Pokémon 151, Charizard, One Piece..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button type="submit" aria-label="Ir">
+                  <Search size={16} />
+                </button>
+              </form>
+
+              {searchQuery.trim().length >= 2 && (
+                <div className="st-search-results">
+                  {liveSearchResults.length > 0 ? (
+                    liveSearchResults.map((p) => (
                       <Link
-                        key={prod.id}
-                        to={`/producto/${prod.slug}`}
-                        className="gl-search-item"
-                        onClick={() => setIsSearchFocused(false)}
+                        key={p.id}
+                        to={`/producto/${p.slug}`}
+                        className="st-search-item"
+                        onClick={() => setSearchOpen(false)}
                       >
-                        <img src={prod.images[0]?.url} alt={prod.name} />
-                        <div className="gl-search-item-info">
-                          <div className="gl-search-item-name">{prod.name}</div>
-                          <div className="gl-search-item-meta">
-                            {formatCurrencyUsd(prod.priceUsd)} · {formatCurrencyArs(usdToArs(prod.priceUsd))}
+                        <img src={p.images[0]?.url} alt={p.name} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div className="st-search-name">{p.name}</div>
+                          <div className="st-search-price">
+                            USD {formatCurrencyUsd(p.priceUsd)} · ({formatCurrencyArs(usdToArs(p.priceUsd))})
                           </div>
                         </div>
-                        <ChevronRight size={15} color="#94A3B8" />
+                        <ChevronRight size={14} color="#64748B" />
                       </Link>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={handleSearchSubmit}
-                      className="gl-search-all"
-                    >
-                      Ver todos los resultados para "{searchQuery}"
-                    </button>
-                  </>
-                ) : (
-                  <div className="gl-search-empty">
-                    No encontramos cartas o cajas con "{searchQuery}".
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Right Actions */}
-          <div className="gl-header-actions">
-            <Link to="/admin" className="gl-admin-link" title="Panel de Administración">
-              <Settings size={16} />
-              <span>Admin</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={openCartDrawer}
-              className="gl-cart-btn"
-              aria-label="Abrir Carrito"
-            >
-              <div className="gl-cart-icon-wrap">
-                <ShoppingBag size={19} />
-                {totalItemsCount > 0 && (
-                  <span className="gl-cart-badge">{totalItemsCount}</span>
-                )}
-              </div>
-              <div className="gl-cart-text">
-                <span className="gl-cart-label">USD {formatCurrencyUsd(subtotalUsd)}</span>
-                <span className="gl-cart-total">{formatCurrencyArs(subtotalArs)} ARS</span>
-              </div>
-            </button>
-          </div>
+                    ))
+                  ) : (
+                    <div className="st-search-empty">Sin resultados para "{searchQuery}"</div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Category Sub-Navbar */}
-      <nav className="gl-subnav" aria-label="Categorías">
-        <div className="container gl-subnav-inner">
-          {navLinks.map((link) => {
-            const isActive = location.pathname === link.to;
-            return (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={`gl-subnav-link ${isActive ? 'active' : ''}`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="gl-mobile-menu">
-          <form onSubmit={handleSearchSubmit} className="gl-mobile-search">
+        <div className="st-mobile-menu">
+          <form onSubmit={handleSearchSubmit} className="st-mobile-search">
             <input
               type="text"
               placeholder="Buscar cartas o expansiones..."
@@ -219,326 +210,240 @@ export const Header: React.FC = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             <button type="submit" aria-label="Buscar">
-              <Search size={18} />
+              <Search size={17} />
             </button>
           </form>
-          {navLinks.map((link) => (
+          {navItems.map((item) => (
             <Link
-              key={link.to}
-              to={link.to}
-              className="gl-mobile-link"
+              key={item.to + item.label}
+              to={item.to}
+              className="st-mobile-link"
               onClick={() => setMobileMenuOpen(false)}
             >
-              {link.label}
+              {item.label}
             </Link>
           ))}
           <Link
             to="/admin"
-            className="gl-mobile-link gl-mobile-admin"
+            className="st-mobile-link st-mobile-admin"
             onClick={() => setMobileMenuOpen(false)}
           >
             <Settings size={16} />
-            <span>Panel de Administración & Estadísticas</span>
+            <span>PANEL ADMIN & ESTADÍSTICAS</span>
           </Link>
         </div>
       )}
 
       <style>{`
-        .gl-header {
+        .st-header {
           position: sticky;
           top: 0;
-          z-index: 40;
-          background: #FFFFFF;
-          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+          z-index: 50;
+          background: #0A0A0A;
+          border-bottom: 1px solid #1F1F1F;
+          color: #FFFFFF;
         }
-        .gl-header-main {
-          border-bottom: 1px solid #E2E8F0;
-        }
-        .gl-header-row {
+        .st-header-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 1.5rem;
-          height: 74px;
+          height: 64px;
+          gap: 1rem;
         }
-        .gl-mobile-btn {
+        .st-mobile-btn {
           display: none;
-          color: #0F172A;
-          padding: 0.35rem;
+          color: #FFFFFF;
+          padding: 0.3rem;
         }
-        .gl-brand {
-          display: flex;
+        .st-brand {
+          display: inline-flex;
           align-items: center;
-          gap: 0.65rem;
+          gap: 0.6rem;
           flex-shrink: 0;
         }
-        .gl-brand-text {
-          display: flex;
-          flex-direction: column;
-        }
-        .gl-brand-name {
-          font-family: var(--font-display);
-          font-size: 1.15rem;
-          font-weight: 900;
-          color: #0F172A;
-          letter-spacing: -0.02em;
-          line-height: 1.1;
-          white-space: nowrap;
-        }
-        .gl-brand-sub {
-          font-size: 0.64rem;
-          font-weight: 700;
-          color: #64748B;
-          letter-spacing: 0.08em;
-          white-space: nowrap;
-        }
-        .gl-search-wrap {
-          position: relative;
-          flex: 1;
-          max-width: 500px;
-        }
-        .gl-search-form {
-          display: flex;
-          align-items: center;
-          background: #F1F5F9;
-          border: 1px solid #E2E8F0;
-          border-radius: 8px;
-          overflow: hidden;
-          transition: border-color 0.15s, background 0.15s;
-        }
-        .gl-search-form:focus-within {
-          background: #FFFFFF;
-          border-color: #0F172A;
-        }
-        .gl-search-input {
-          width: 100%;
-          padding: 0.6rem 0.9rem;
-          background: transparent;
-          border: none;
-          outline: none;
-          font-size: 0.86rem;
-          color: #0F172A;
-        }
-        .gl-search-input::placeholder {
-          color: #64748B;
-        }
-        .gl-search-btn {
-          padding: 0.6rem 0.9rem;
-          color: #475569;
-          display: flex;
-          align-items: center;
-        }
-        .gl-search-btn:hover {
-          color: #0F172A;
-        }
-        .gl-search-dropdown {
-          position: absolute;
-          top: calc(100% + 6px);
-          left: 0;
-          right: 0;
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 10px;
-          box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-          z-index: 60;
-          overflow: hidden;
-        }
-        .gl-search-item {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-          padding: 0.65rem 0.9rem;
-          border-bottom: 1px solid #F1F5F9;
-          transition: background 0.15s;
-        }
-        .gl-search-item:hover {
-          background: #F8FAFC;
-        }
-        .gl-search-item img {
+        .st-logo-circle {
           width: 40px;
           height: 40px;
-          object-fit: contain;
-          background: #F8FAFC;
-          border-radius: 6px;
-        }
-        .gl-search-item-info {
-          flex: 1;
-          min-width: 0;
-        }
-        .gl-search-item-name {
-          font-size: 0.84rem;
-          font-weight: 600;
-          color: #0F172A;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .gl-search-item-meta {
-          font-size: 0.76rem;
-          color: #0284C7;
-          font-weight: 600;
-        }
-        .gl-search-all {
-          width: 100%;
-          padding: 0.65rem;
-          font-size: 0.82rem;
-          font-weight: 700;
-          color: #DC2626;
-          background: #F8FAFC;
-          text-align: center;
-        }
-        .gl-search-empty {
-          padding: 1rem;
-          font-size: 0.84rem;
-          color: #64748B;
-          text-align: center;
-        }
-        .gl-header-actions {
+          border-radius: 50%;
+          background: linear-gradient(135deg, #F59E0B, #EA580C);
           display: flex;
           align-items: center;
-          gap: 0.75rem;
-          flex-shrink: 0;
+          justify-content: center;
+          padding: 2px;
         }
-        .gl-admin-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4rem;
-          padding: 0.5rem 0.8rem;
-          border-radius: 8px;
-          border: 1px solid #E2E8F0;
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: #334155;
-          transition: all 0.15s;
+        .st-brand-name {
+          font-family: var(--font-display);
+          font-size: 0.95rem;
+          font-weight: 900;
+          letter-spacing: 0.05em;
+          color: #FFFFFF;
           white-space: nowrap;
         }
-        .gl-admin-link:hover {
-          border-color: #0F172A;
-          color: #0F172A;
-          background: #F8FAFC;
-        }
-        .gl-cart-btn {
-          display: inline-flex;
+        .st-nav {
+          display: flex;
           align-items: center;
-          gap: 0.65rem;
-          padding: 0.45rem 0.9rem;
-          border-radius: 8px;
-          background: #0F172A;
+          justify-content: center;
+          gap: 1.45rem;
+          flex: 1;
+        }
+        .st-nav-link {
+          font-size: 0.76rem;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          color: #D4D4D8;
+          white-space: nowrap;
+          transition: color 0.15s;
+        }
+        .st-nav-link:hover,
+        .st-nav-link.active {
           color: #FFFFFF;
-          transition: background 0.15s;
         }
-        .gl-cart-btn:hover {
-          background: #1E293B;
-        }
-        .gl-cart-icon-wrap {
+        .st-nav-orange { color: #FB923C; }
+        .st-nav-amber { color: #FBBF24; }
+        .st-actions {
           position: relative;
           display: flex;
+          align-items: center;
+          gap: 0.85rem;
+          flex-shrink: 0;
         }
-        .gl-cart-badge {
+        .st-icon-btn {
+          position: relative;
+          color: #E4E4E7;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0.35rem;
+          transition: color 0.15s;
+        }
+        .st-icon-btn:hover {
+          color: #FB923C;
+        }
+        .st-cart-badge {
           position: absolute;
-          top: -6px;
-          right: -8px;
-          min-width: 18px;
-          height: 18px;
+          top: -3px;
+          right: -5px;
+          min-width: 17px;
+          height: 17px;
           padding: 0 4px;
           border-radius: 9999px;
-          background: #DC2626;
+          background: #EA580C;
           color: #FFFFFF;
-          font-size: 0.68rem;
+          font-size: 0.65rem;
           font-weight: 800;
           display: flex;
           align-items: center;
           justify-content: center;
         }
-        .gl-cart-text {
-          display: flex;
-          flex-direction: column;
-          text-align: left;
-          line-height: 1.15;
+        .st-search-popover {
+          position: absolute;
+          top: calc(100% + 12px);
+          right: 0;
+          width: 340px;
+          max-width: 90vw;
+          background: #FFFFFF;
+          color: #0F172A;
+          border-radius: 10px;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+          overflow: hidden;
+          z-index: 70;
         }
-        .gl-cart-label {
-          font-size: 0.68rem;
-          color: #CBD5E1;
-        }
-        .gl-cart-total {
-          font-size: 0.82rem;
-          font-weight: 700;
-          color: #FFFFFF;
-        }
-        .gl-subnav {
-          background: #F8FAFC;
-          border-bottom: 1px solid #E2E8F0;
-        }
-        .gl-subnav-inner {
+        .st-search-form {
           display: flex;
           align-items: center;
-          gap: 1.75rem;
-          height: 44px;
-          overflow-x: auto;
-          scrollbar-width: none;
+          padding: 0.55rem 0.8rem;
+          border-bottom: 1px solid #E2E8F0;
         }
-        .gl-subnav-inner::-webkit-scrollbar {
-          display: none;
-        }
-        .gl-subnav-link {
-          font-size: 0.84rem;
-          font-weight: 600;
-          color: #475569;
-          white-space: nowrap;
-          padding: 0.25rem 0;
-          border-bottom: 2px solid transparent;
-          transition: color 0.15s, border-color 0.15s;
-        }
-        .gl-subnav-link:hover,
-        .gl-subnav-link.active {
+        .st-search-form input {
+          flex: 1;
+          border: none;
+          outline: none;
+          font-size: 0.86rem;
           color: #0F172A;
-          border-bottom-color: #DC2626;
         }
-        .gl-mobile-menu {
+        .st-search-form button {
+          color: #EA580C;
+          display: flex;
+        }
+        .st-search-item {
+          display: flex;
+          align-items: center;
+          gap: 0.65rem;
+          padding: 0.6rem 0.8rem;
+          border-bottom: 1px solid #F1F5F9;
+        }
+        .st-search-item:hover {
+          background: #F8FAFC;
+        }
+        .st-search-item img {
+          width: 36px;
+          height: 36px;
+          object-fit: contain;
+        }
+        .st-search-name {
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: #0F172A;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .st-search-price {
+          font-size: 0.74rem;
+          font-weight: 700;
+          color: #DC2626;
+        }
+        .st-search-empty {
+          padding: 0.85rem;
+          font-size: 0.82rem;
+          color: #64748B;
+          text-align: center;
+        }
+        .st-mobile-menu {
           display: none;
         }
-        @media (max-width: 900px) {
-          .gl-mobile-btn { display: flex; }
-          .gl-search-wrap { display: none; }
-          .gl-subnav { display: none; }
-          .gl-admin-link span { display: none; }
-          .gl-cart-text { display: none; }
-          .gl-mobile-menu {
+        @media (max-width: 960px) {
+          .st-nav { display: none; }
+          .st-mobile-btn { display: flex; }
+          .st-mobile-menu {
             display: flex;
             flex-direction: column;
-            padding: 1rem 1.25rem 1.5rem;
-            background: #FFFFFF;
-            border-bottom: 1px solid #E2E8F0;
-            gap: 0.5rem;
+            background: #111111;
+            border-top: 1px solid #262626;
+            padding: 1rem 1.25rem 1.35rem;
+            gap: 0.45rem;
           }
-          .gl-mobile-search {
+          .st-mobile-search {
             display: flex;
-            background: #F1F5F9;
+            background: #1F1F1F;
             border-radius: 8px;
-            padding: 0.4rem 0.75rem;
+            padding: 0.45rem 0.75rem;
             margin-bottom: 0.5rem;
           }
-          .gl-mobile-search input {
+          .st-mobile-search input {
             flex: 1;
-            border: none;
             background: transparent;
+            border: none;
             outline: none;
-            font-size: 0.9rem;
+            color: #FFFFFF;
+            font-size: 0.88rem;
           }
-          .gl-mobile-link {
-            padding: 0.6rem 0;
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: #0F172A;
-            border-bottom: 1px solid #F1F5F9;
+          .st-mobile-search button { color: #FB923C; }
+          .st-mobile-link {
+            padding: 0.55rem 0;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #E4E4E7;
+            border-bottom: 1px solid #1F1F1F;
           }
-          .gl-mobile-admin {
+          .st-mobile-admin {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            color: #DC2626;
+            gap: 0.45rem;
+            color: #FB923C;
             border-bottom: none;
-            padding-top: 0.75rem;
+            padding-top: 0.7rem;
           }
         }
       `}</style>

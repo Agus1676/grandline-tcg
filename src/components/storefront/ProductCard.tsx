@@ -2,15 +2,13 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
-import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
-import { Star, Check } from 'lucide-react';
+import { ShoppingCart, Check } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const { addItem } = useCart();
-  const { settings } = useStore();
-  const { usdToArs, settings: exchangeSettings } = useExchangeRate();
+  const { usdToArs } = useExchangeRate();
   const [added, setAdded] = useState(false);
 
   const defaultVariant = product.variants[0] || {
@@ -28,13 +26,14 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
     compareUsd > priceUsd ? Math.round(((compareUsd - priceUsd) / compareUsd) * 100) : 0;
 
   const priceArs = usdToArs(priceUsd);
-  const blueRate = exchangeSettings.blueRate || 1700;
-  const transferDiscount = settings.transferDiscountPercent || 10;
-  const transferPriceArs = Math.round(priceArs * (1 - transferDiscount / 100));
-  const installments = settings.installmentsCount || 6;
-  const installmentPriceArs = Math.round(priceArs / installments);
-
   const isOutOfStock = product.stock <= 0;
+
+  const gameLabel =
+    product.game === 'pokemon'
+      ? 'POKÉMON'
+      : product.game === 'onepiece'
+      ? 'ONE PIECE'
+      : 'ACCESORIOS';
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -46,75 +45,39 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   };
 
   return (
-    <article className="gl-card">
-      <Link to={`/producto/${product.slug}`} className="gl-card-link">
-        <div className="gl-card-media">
-          {discountPercent > 0 && (
-            <span className="gl-card-ribbon">{discountPercent}% OFF</span>
-          )}
-          {product.isPreorder && (
-            <span className="gl-card-preorder">PREVENTA</span>
-          )}
-          <span className="gl-card-meta-tag">
-            {product.language} · {product.condition === 'Sellado Nuevo' ? 'Sellado' : 'NM'}
+    <article className="st-card">
+      <Link to={`/producto/${product.slug}`} className="st-card-link">
+        <div className="st-card-media">
+          <span className="st-badge-new">
+            {product.isPreorder ? 'PREVENTA' : 'NUEVO'}
           </span>
+
+          {discountPercent > 0 && (
+            <span className="st-badge-off">
+              -{discountPercent}%<small>OFF</small>
+            </span>
+          )}
 
           <img
             src={product.images[0]?.url}
             alt={product.name}
             loading="lazy"
-            className="gl-card-img"
+            className="st-card-img"
           />
         </div>
 
-        <div className="gl-card-body">
-          <div className="gl-card-exp">
-            {product.expansion}
-            {product.cardNumber ? ` · #${product.cardNumber}` : ''}
-          </div>
+        <div className="st-card-body">
+          <div className="st-card-game">{gameLabel}</div>
+          <h3 className="st-card-title">{product.name}</h3>
 
-          <h3 className="gl-card-title">{product.name}</h3>
-
-          <div className="gl-card-rating">
-            <span className="gl-stars">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} size={12} fill="#F59E0B" color="#F59E0B" />
-              ))}
-            </span>
-            <span className="gl-rating-num">
-              <strong>{product.rating.toFixed(1)}</strong> ({product.reviewCount})
-            </span>
-          </div>
-
-          {/* Dual Pricing: Principal USD + Abajo conversión ARS al Dólar Blue */}
-          <div className="gl-price-block">
-            <div className="gl-price-usd-row">
-              <span className="gl-price-usd">USD {formatCurrencyUsd(priceUsd)}</span>
-              {compareUsd > priceUsd && (
-                <span className="gl-price-usd-old">{formatCurrencyUsd(compareUsd)}</span>
-              )}
+          <div className="st-card-prices">
+            {compareUsd > priceUsd && (
+              <div className="st-price-old">USD {formatCurrencyUsd(compareUsd)}</div>
+            )}
+            <div className="st-price-row">
+              <span className="st-price-usd">USD {formatCurrencyUsd(priceUsd)}</span>
+              <span className="st-price-ars">({formatCurrencyArs(priceArs)})</span>
             </div>
-            <div className="gl-price-ars">
-              <span>{formatCurrencyArs(priceArs)} ARS</span>
-              <span className="gl-blue-tag">Blue {formatCurrencyArs(blueRate)}</span>
-            </div>
-          </div>
-
-          {/* Transfer Discount Box */}
-          <div className="gl-transfer-box">
-            <strong>{formatCurrencyArs(transferPriceArs)}</strong> por Transferencia ({transferDiscount}% OFF)
-          </div>
-
-          {/* Mercado Pago Installments */}
-          <div className="gl-mp-box">
-            <span>
-              <strong>{installments} x {formatCurrencyArs(installmentPriceArs)}</strong> sin interés con
-            </span>
-            <img
-              src="https://http2.mlstatic.com/frontend-assets/ui-navigation/5.19.5/mercadopago/logo__small@2x.png"
-              alt="Mercado Pago"
-              className="gl-mp-logo"
-            />
           </div>
         </div>
       </Link>
@@ -123,224 +86,173 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         type="button"
         onClick={handleAddToCart}
         disabled={isOutOfStock}
-        className={`gl-card-btn ${added ? 'added' : ''}`}
+        className={`st-card-btn ${added ? 'added' : ''}`}
       >
         {isOutOfStock ? (
           'Sin stock'
         ) : added ? (
           <>
             <Check size={15} />
-            <span>Agregado al carrito</span>
+            <span>Agregado</span>
           </>
         ) : (
-          'Agregar al carrito'
+          <>
+            <ShoppingCart size={15} />
+            <span>Agregar al carrito</span>
+          </>
         )}
       </button>
 
       <style>{`
-        .gl-card {
+        .st-card {
           background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 10px;
+          border: 1px solid #E5E7EB;
+          border-radius: 14px;
           display: flex;
           flex-direction: column;
           height: 100%;
           padding: 0.75rem;
-          transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        .gl-card:hover {
+        .st-card:hover {
           transform: translateY(-3px);
-          box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
-          border-color: #CBD5E1;
+          box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.14);
         }
-        .gl-card-link {
+        .st-card-link {
           display: flex;
           flex-direction: column;
           flex: 1;
         }
-        .gl-card-media {
+        .st-card-media {
           position: relative;
           aspect-ratio: 1 / 1;
-          background: #F8FAFC;
-          border-radius: 8px;
+          background: #FFFFFF;
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0.85rem;
+          padding: 0.75rem;
           overflow: hidden;
-          margin-bottom: 0.75rem;
+          margin-bottom: 0.65rem;
         }
-        .gl-card-img {
+        .st-card-img {
           width: 100%;
           height: 100%;
           object-fit: contain;
           transition: transform 0.25s ease;
         }
-        .gl-card:hover .gl-card-img {
+        .st-card:hover .st-card-img {
           transform: scale(1.04);
         }
-        .gl-card-ribbon {
+        .st-badge-new {
           position: absolute;
-          top: 8px;
-          left: 8px;
+          top: 4px;
+          left: 4px;
+          background: #FACC15;
+          color: #111827;
+          font-size: 0.65rem;
+          font-weight: 900;
+          padding: 0.2rem 0.55rem;
+          border-radius: 9999px;
+          z-index: 2;
+          letter-spacing: 0.03em;
+        }
+        .st-badge-off {
+          position: absolute;
+          top: 4px;
+          right: 4px;
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
           background: #DC2626;
           color: #FFFFFF;
-          font-size: 0.68rem;
-          font-weight: 800;
-          padding: 0.2rem 0.45rem;
-          border-radius: 4px;
+          font-size: 0.72rem;
+          font-weight: 900;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          line-height: 1;
           z-index: 2;
         }
-        .gl-card-preorder {
-          position: absolute;
-          top: 8px;
-          right: 8px;
-          background: #0F172A;
-          color: #FFFFFF;
-          font-size: 0.66rem;
-          font-weight: 800;
-          padding: 0.2rem 0.45rem;
-          border-radius: 4px;
-          z-index: 2;
+        .st-badge-off small {
+          font-size: 0.54rem;
+          font-weight: 700;
         }
-        .gl-card-meta-tag {
-          position: absolute;
-          bottom: 8px;
-          left: 8px;
-          background: rgba(255, 255, 255, 0.92);
-          border: 1px solid #E2E8F0;
-          color: #334155;
-          font-size: 0.68rem;
-          font-weight: 600;
-          padding: 0.15rem 0.45rem;
-          border-radius: 4px;
-          z-index: 2;
-        }
-        .gl-card-body {
+        .st-card-body {
           display: flex;
           flex-direction: column;
           flex: 1;
         }
-        .gl-card-exp {
-          font-size: 0.72rem;
+        .st-card-game {
+          font-size: 0.68rem;
           font-weight: 700;
-          color: #64748B;
-          text-transform: uppercase;
-          letter-spacing: 0.03em;
-          margin-bottom: 0.25rem;
+          color: #6B7280;
+          letter-spacing: 0.05em;
+          margin-bottom: 0.2rem;
         }
-        .gl-card-title {
-          font-size: 0.92rem;
+        .st-card-title {
+          font-size: 0.88rem;
           font-weight: 700;
-          color: #0F172A;
+          color: #111827;
           line-height: 1.35;
-          margin-bottom: 0.45rem;
+          margin-bottom: 0.65rem;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-          min-height: 2.5rem;
+          min-height: 2.4rem;
         }
-        .gl-card-rating {
-          display: flex;
-          align-items: center;
-          gap: 0.35rem;
-          margin-bottom: 0.65rem;
+        .st-card-prices {
+          margin-top: auto;
+          margin-bottom: 0.7rem;
         }
-        .gl-stars {
-          display: inline-flex;
-          gap: 1px;
+        .st-price-old {
+          font-size: 0.76rem;
+          color: #9CA3AF;
+          text-decoration: line-through;
+          line-height: 1.2;
         }
-        .gl-rating-num {
-          font-size: 0.74rem;
-          color: #64748B;
-        }
-        .gl-price-block {
-          margin-bottom: 0.5rem;
-        }
-        .gl-price-usd-row {
+        .st-price-row {
           display: flex;
           align-items: baseline;
-          gap: 0.45rem;
+          flex-wrap: wrap;
+          gap: 0.35rem;
         }
-        .gl-price-usd {
+        .st-price-usd {
           font-family: var(--font-display);
-          font-size: 1.32rem;
+          font-size: 1.12rem;
           font-weight: 900;
-          color: #0F172A;
-          letter-spacing: -0.02em;
+          color: #DC2626;
         }
-        .gl-price-usd-old {
+        .st-price-ars {
           font-size: 0.82rem;
-          color: #94A3B8;
-          text-decoration: line-through;
-        }
-        .gl-price-ars {
-          font-size: 0.84rem;
-          font-weight: 700;
-          color: #0284C7;
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 0.35rem;
-          margin-top: 0.2rem;
-        }
-        .gl-blue-tag {
-          font-size: 0.66rem;
-          font-weight: 700;
-          background: #E0F2FE;
-          color: #0369A1;
-          padding: 0.08rem 0.35rem;
-          border-radius: 4px;
-        }
-        .gl-transfer-box {
-          background: #F0FDF4;
-          border: 1px solid #BBF7D0;
-          color: #15803D;
-          font-size: 0.74rem;
           font-weight: 600;
-          padding: 0.3rem 0.5rem;
-          border-radius: 6px;
-          margin-bottom: 0.45rem;
+          color: #6B7280;
         }
-        .gl-mp-box {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 0.35rem;
-          font-size: 0.73rem;
-          color: #475569;
-          margin-bottom: 0.85rem;
-        }
-        .gl-mp-logo {
-          height: 15px;
-          width: auto;
-          object-fit: contain;
-        }
-        .gl-card-btn {
+        .st-card-btn {
           width: 100%;
-          padding: 0.65rem;
+          padding: 0.6rem 0.75rem;
           border-radius: 8px;
-          background: #0F172A;
+          background: linear-gradient(90deg, #F59E0B 0%, #EA580C 100%);
           color: #FFFFFF;
-          font-size: 0.84rem;
+          font-size: 0.82rem;
           font-weight: 700;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           gap: 0.4rem;
-          transition: background 0.15s;
-          margin-top: auto;
+          transition: opacity 0.15s, transform 0.15s;
         }
-        .gl-card-btn:hover:not(:disabled) {
-          background: #DC2626;
+        .st-card-btn:hover:not(:disabled) {
+          opacity: 0.94;
+          transform: translateY(-1px);
         }
-        .gl-card-btn.added {
+        .st-card-btn.added {
           background: #16A34A;
         }
-        .gl-card-btn:disabled {
-          background: #CBD5E1;
-          color: #64748B;
+        .st-card-btn:disabled {
+          background: #E5E7EB;
+          color: #9CA3AF;
           cursor: not-allowed;
         }
       `}</style>

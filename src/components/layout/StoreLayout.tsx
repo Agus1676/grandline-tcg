@@ -20,38 +20,34 @@ export const StoreLayout: React.FC = () => {
       <Footer />
       <CartDrawer />
 
-      {/* Floating WhatsApp Action Button */}
+      {/* Floating WhatsApp Pill Button (Sunset TCG style) */}
       <a
-        href={`https://wa.me/${settings.supportPhoneRaw}?text=${encodeURIComponent('¡Hola Grand Line TCG! Quería consultar por stock y disponibilidad de cartas.')}`}
+        href={`https://wa.me/${settings.supportPhoneRaw}?text=${encodeURIComponent('¡Hola Grand Line TCG! Quería consultar por stock y disponibilidad.')}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Contactar por WhatsApp"
         style={{
           position: 'fixed',
-          bottom: '24px',
-          right: '24px',
+          bottom: '20px',
+          right: '20px',
           zIndex: 90,
           backgroundColor: '#25D366',
           color: '#FFFFFF',
-          width: '56px',
-          height: '56px',
-          borderRadius: '50%',
-          display: 'flex',
+          padding: '0.62rem 1.05rem',
+          borderRadius: '9999px',
+          display: 'inline-flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 6px 20px rgba(37, 211, 102, 0.4)',
-          transition: 'transform 0.2s, box-shadow 0.2s',
+          gap: '0.45rem',
+          fontWeight: 700,
+          fontSize: '0.86rem',
+          boxShadow: '0 6px 20px rgba(37, 211, 102, 0.42)',
+          transition: 'transform 0.2s',
         }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.transform = 'scale(1.08)';
-          e.currentTarget.style.boxShadow = '0 8px 25px rgba(37, 211, 102, 0.6)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.transform = 'scale(1)';
-          e.currentTarget.style.boxShadow = '0 6px 20px rgba(37, 211, 102, 0.4)';
-        }}
+        onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.05)')}
+        onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
       >
-        <MessageCircle size={30} />
+        <MessageCircle size={19} />
+        <span>WhatsApp</span>
       </a>
     </div>
   );

@@ -9,3 +9,6 @@ dist-ssr
 logs
 *.log
 .DS_Store
+
+.vercel
+.env*
