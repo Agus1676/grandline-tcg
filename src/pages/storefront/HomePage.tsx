@@ -11,8 +11,7 @@ import {
   MapPin,
   DollarSign,
   PackageCheck,
-  Zap,
-  Gem,
+  ArrowRight,
   Truck,
   Percent,
   Clock,
@@ -48,7 +47,7 @@ export const HomePage: React.FC = () => {
       <section className="st-hero-zone">
         <div className="container">
           <div className="st-bento-grid">
-            {/* Left Main Banner */}
+            {/* Left Main Banner (Real Studio Photography Background) */}
             <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-bento-main">
               <div className="st-bento-main-left">
                 <div className="st-bento-logo-wrap">
@@ -60,34 +59,26 @@ export const HomePage: React.FC = () => {
                 </div>
 
                 <div className="st-bento-copy">
-                  <span className="st-bento-kicker">LOS MEJORES</span>
+                  <span className="st-bento-kicker">IMPORTACIÓN DIRECTA</span>
                   <h1>
                     TCG ORIGINALES
                     <span>DE JAPÓN Y USA</span>
                   </h1>
                 </div>
-              </div>
 
-              <div className="st-bento-main-right">
-                <img
-                  src={mainSlide?.imageUrl || 'https://images.pokemontcg.io/sv3pt5/199_hires.png'}
-                  alt="Grand Line TCG Destacado"
-                  className="st-bento-card-img"
-                />
-              </div>
-
-              <div className="st-bento-trust-row">
-                <div className="st-bento-trust-item">
-                  <ShieldCheck size={17} color="#FBBF24" />
-                  <span>100%<br />ORIGINALES</span>
-                </div>
-                <div className="st-bento-trust-item">
-                  <Plane size={17} color="#FBBF24" />
-                  <span>IMPORTADOS<br />DIRECTAMENTE</span>
-                </div>
-                <div className="st-bento-trust-item">
-                  <Award size={17} color="#FBBF24" />
-                  <span>CALIDAD<br />GARANTIZADA</span>
+                <div className="st-bento-trust-row">
+                  <div className="st-bento-trust-item">
+                    <ShieldCheck size={15} color="#FBBF24" />
+                    <span>100% ORIGINALES</span>
+                  </div>
+                  <div className="st-bento-trust-item">
+                    <Plane size={15} color="#FBBF24" />
+                    <span>SELLADO DE FÁBRICA</span>
+                  </div>
+                  <div className="st-bento-trust-item">
+                    <Award size={15} color="#FBBF24" />
+                    <span>CALIDAD GARANTIZADA</span>
+                  </div>
                 </div>
               </div>
             </Link>
@@ -96,18 +87,22 @@ export const HomePage: React.FC = () => {
             <div className="st-bento-side">
               <Link to="/catalogo" className="st-side-card st-side-offers">
                 <div className="st-side-text">
+                  <span className="st-side-kicker">DESCUENTOS ESPECIALES</span>
                   <h3>OFERTAS</h3>
-                  <span>DESCUENTOS ESPECIALES</span>
+                  <span className="st-side-cta">
+                    Ver catálogo <ArrowRight size={14} />
+                  </span>
                 </div>
-                <Zap size={52} className="st-side-icon" />
               </Link>
 
               <Link to="/categoria/preventas" className="st-side-card st-side-preorder">
                 <div className="st-side-text">
+                  <span className="st-side-kicker">NUEVOS LANZAMIENTOS</span>
                   <h3>PREVENTA</h3>
-                  <span>NUEVOS LANZAMIENTOS</span>
+                  <span className="st-side-cta">
+                    Reservar ahora <ArrowRight size={14} />
+                  </span>
                 </div>
-                <Gem size={52} className="st-side-icon" />
               </Link>
             </div>
           </div>
@@ -250,26 +245,29 @@ export const HomePage: React.FC = () => {
         }
         .st-bento-main {
           position: relative;
-          border-radius: 16px;
-          padding: 1.85rem 2rem 1.35rem;
-          background: radial-gradient(circle at 75% 45%, #EA580C 0%, #9A3412 38%, #1C1917 85%, #111111 100%);
-          border: 1px solid #292524;
-          display: grid;
-          grid-template-columns: 1.35fr 0.65fr;
-          grid-template-rows: 1fr auto;
-          gap: 1rem;
+          border-radius: 14px;
+          padding: 2rem 2.25rem;
+          background-image:
+            linear-gradient(90deg, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0.72) 48%, rgba(10, 10, 10, 0.18) 100%),
+            url('/hero-banner.jpg');
+          background-size: cover;
+          background-position: center right;
+          border: 1px solid #262626;
+          display: flex;
           align-items: center;
           overflow: hidden;
-          min-height: 270px;
+          min-height: 280px;
           transition: border-color 0.2s;
         }
         .st-bento-main:hover {
-          border-color: #F97316;
+          border-color: #EA580C;
         }
         .st-bento-main-left {
           display: flex;
           flex-direction: column;
-          gap: 1rem;
+          gap: 1.15rem;
+          max-width: 500px;
+          z-index: 2;
         }
         .st-bento-logo-wrap {
           display: inline-flex;
@@ -367,40 +365,48 @@ export const HomePage: React.FC = () => {
         }
         .st-side-card {
           flex: 1;
-          border-radius: 16px;
-          padding: 1.25rem 1.4rem;
+          border-radius: 14px;
+          padding: 1.35rem 1.5rem;
           display: flex;
           align-items: center;
-          justify-content: space-between;
           border: 1px solid #262626;
           transition: transform 0.2s ease, border-color 0.2s ease;
+          position: relative;
           overflow: hidden;
         }
         .st-side-card:hover {
           transform: translateY(-2px);
-          border-color: #F97316;
+          border-color: #EA580C;
         }
         .st-side-offers {
-          background: linear-gradient(125deg, #171717 15%, #9A3412 65%, #EA580C 100%);
+          background: linear-gradient(135deg, #141414 30%, #7C2D12 100%);
+          border-left: 3px solid #EA580C;
         }
         .st-side-preorder {
-          background: linear-gradient(125deg, #171717 15%, #451A03 70%, #92400E 100%);
+          background: linear-gradient(135deg, #141414 30%, #451A03 100%);
+          border-left: 3px solid #F59E0B;
+        }
+        .st-side-kicker {
+          display: block;
+          font-size: 0.68rem;
+          font-weight: 700;
+          color: #A1A1AA;
+          letter-spacing: 0.08em;
+          margin-bottom: 0.2rem;
         }
         .st-side-text h3 {
-          font-size: 1.25rem;
+          font-size: 1.35rem;
           font-weight: 900;
           color: #FFFFFF;
-          margin-bottom: 0.15rem;
+          margin-bottom: 0.35rem;
         }
-        .st-side-text span {
-          font-size: 0.7rem;
+        .st-side-cta {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          font-size: 0.78rem;
           font-weight: 700;
-          color: #D4D4D8;
-          letter-spacing: 0.05em;
-        }
-        .st-side-icon {
-          color: rgba(255, 255, 255, 0.18);
-          flex-shrink: 0;
+          color: #FB923C;
         }
 
         /* Dark 4-Col Bar */

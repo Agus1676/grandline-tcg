@@ -11,7 +11,6 @@ import {
   Landmark,
   Banknote,
   Truck,
-  DollarSign,
 } from 'lucide-react';
 import { formatCurrencyArs } from '../../lib/utils';
 
@@ -33,64 +32,54 @@ export const Footer: React.FC = () => {
               <div className="st-footer-monogram">GL</div>
               <div>
                 <span className="st-footer-brand-name">{settings.storeName.toUpperCase()}</span>
-                <span className="st-footer-brand-sub">TCG COLLECTIBLES · ARGENTINA</span>
+                <span className="st-footer-brand-sub">COLLECTIBLES · ARGENTINA</span>
               </div>
             </Link>
 
             <p className="st-footer-desc">
-              Tienda especializada en Pokémon TCG, One Piece Card Game y accesorios de colección. Material 100% original importado de Japón y Estados Unidos.
+              Material sellado japonés e inglés, singles graduables y accesorios para coleccionistas. Productos 100% originales.
             </p>
 
-            <div className="st-footer-loc">
-              <MapPin size={14} color="#EA580C" />
-              <span>Recoleta, Buenos Aires, Argentina</span>
-            </div>
-
-            <div className="st-footer-blue-box">
-              <DollarSign size={14} color="#FB923C" />
-              <span>Dólar Blue (venta):</span>
-              <strong>{formatCurrencyArs(exchangeSettings.blueRate)}</strong>
+            <div className="st-footer-meta-list">
+              <div className="st-footer-meta-item">
+                <MapPin size={14} />
+                <span>Recoleta, Buenos Aires</span>
+              </div>
+              <div className="st-footer-blue-inline">
+                <span>Dólar Blue (venta):</span>
+                <strong>{formatCurrencyArs(exchangeSettings.blueRate)} ARS</strong>
+              </div>
             </div>
           </div>
 
-          {/* Col 2: COLECCIONES */}
+          {/* Col 2: Colecciones */}
           <div>
-            <h4 className="st-footer-heading">COLECCIONES</h4>
+            <h4 className="st-footer-heading">Colecciones</h4>
             <ul className="st-footer-links">
               <li><Link to="/categoria/pokemon-sellado">Pokémon Sellado</Link></li>
               <li><Link to="/categoria/cartas-sueltas">Singles &amp; Promos</Link></li>
               <li><Link to="/categoria/one-piece-tcg">One Piece TCG</Link></li>
               <li><Link to="/categoria/preventas">Preventas 2025</Link></li>
-              <li><Link to="/categoria/accesorios">Accesorios &amp; Folios</Link></li>
+              <li><Link to="/categoria/accesorios">Accesorios</Link></li>
               <li><Link to="/catalogo">Catálogo Completo</Link></li>
             </ul>
           </div>
 
-          {/* Col 3: TIENDA */}
+          {/* Col 3: Tienda */}
           <div>
-            <h4 className="st-footer-heading">TIENDA</h4>
+            <h4 className="st-footer-heading">Tienda</h4>
             <ul className="st-footer-links">
               <li><Link to="/" onClick={scrollToTop}>Inicio</Link></li>
               <li><Link to="/catalogo">Ofertas</Link></li>
               <li><Link to="/categoria/preventas">Preventa</Link></li>
               <li>
-                <a
-                  href={`https://wa.me/${settings.supportPhoneRaw}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="st-footer-green"
-                >
+                <a href={`https://wa.me/${settings.supportPhoneRaw}`} target="_blank" rel="noopener noreferrer">
                   <MessageCircle size={13} />
                   <span>WhatsApp</span>
                 </a>
               </li>
               <li>
-                <a
-                  href={settings.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="st-footer-green"
-                >
+                <a href={settings.instagram} target="_blank" rel="noopener noreferrer">
                   <Instagram size={13} />
                   <span>Instagram</span>
                 </a>
@@ -104,34 +93,34 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Col 4: MEDIOS DE PAGO */}
+          {/* Col 4: Medios de Pago */}
           <div>
-            <h4 className="st-footer-heading">MEDIOS DE PAGO</h4>
+            <h4 className="st-footer-heading">Medios de Pago</h4>
             <ul className="st-footer-links st-footer-payments">
               <li>
-                <CreditCard size={14} color="#94A3B8" />
+                <CreditCard size={14} />
                 <span>Mercado Pago (Cuotas)</span>
               </li>
               <li>
-                <Landmark size={14} color="#94A3B8" />
+                <Landmark size={14} />
                 <span>Transferencia ({settings.transferDiscountPercent}% OFF)</span>
               </li>
               <li>
-                <Banknote size={14} color="#94A3B8" />
+                <Banknote size={14} />
                 <span>Efectivo (ARS / USD)</span>
               </li>
               <li>
-                <Truck size={14} color="#94A3B8" />
+                <Truck size={14} />
                 <span>Envío gratis &gt; {formatCurrencyArs(settings.freeShippingThresholdArs)}</span>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom Copyright & Signature */}
+        {/* Bottom Bar */}
         <div className="st-footer-bottom">
           <span>
-            © {new Date().getFullYear()} {settings.storeName} · Productos 100% originales importados ·{' '}
+            © {new Date().getFullYear()} {settings.storeName} · Todos los derechos reservados
           </span>
           <a
             href="https://agustinpollan.vercel.app/#"
@@ -148,17 +137,17 @@ export const Footer: React.FC = () => {
         .st-footer {
           background: #0A0A0A;
           color: #A1A1AA;
-          border-top: 1px solid #1F1F1F;
+          border-top: 1px solid #1C1C1E;
           padding: 2.25rem 0 1.25rem;
           margin-top: auto;
           font-size: 0.8rem;
         }
         .st-footer-grid {
           display: grid;
-          grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
-          gap: 2rem;
+          grid-template-columns: 1.45fr 1fr 1fr 1.2fr;
+          gap: 2.25rem;
           padding-bottom: 1.75rem;
-          border-bottom: 1px solid #1F1F1F;
+          border-bottom: 1px solid #1C1C1E;
         }
         @media (max-width: 900px) {
           .st-footer-grid {
@@ -180,17 +169,17 @@ export const Footer: React.FC = () => {
         .st-footer-brand {
           display: inline-flex;
           align-items: center;
-          gap: 0.7rem;
-          margin-bottom: 0.8rem;
+          gap: 0.65rem;
+          margin-bottom: 0.75rem;
         }
         .st-footer-monogram {
-          width: 38px;
-          height: 38px;
-          border-radius: 8px;
+          width: 34px;
+          height: 34px;
+          border-radius: 6px;
           background: #EA580C;
           color: #FFFFFF;
           font-family: var(--font-display);
-          font-size: 0.95rem;
+          font-size: 0.86rem;
           font-weight: 900;
           letter-spacing: 0.04em;
           display: flex;
@@ -201,56 +190,57 @@ export const Footer: React.FC = () => {
         .st-footer-brand-name {
           display: block;
           font-family: var(--font-display);
-          font-size: 0.95rem;
-          font-weight: 900;
+          font-size: 0.92rem;
+          font-weight: 800;
           color: #FFFFFF;
           line-height: 1.1;
+          letter-spacing: 0.02em;
         }
         .st-footer-brand-sub {
           display: block;
-          font-size: 0.64rem;
-          font-weight: 700;
-          color: #A1A1AA;
+          font-size: 0.62rem;
+          font-weight: 600;
+          color: #71717A;
           letter-spacing: 0.1em;
           margin-top: 2px;
         }
         .st-footer-desc {
           font-size: 0.78rem;
           line-height: 1.55;
-          color: #9CA3AF;
-          max-width: 300px;
-          margin-bottom: 0.75rem;
+          color: #71717A;
+          max-width: 290px;
+          margin-bottom: 0.85rem;
         }
-        .st-footer-loc {
+        .st-footer-meta-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.4rem;
+          font-size: 0.77rem;
+        }
+        .st-footer-meta-item {
           display: flex;
           align-items: center;
           gap: 0.4rem;
-          font-size: 0.76rem;
           color: #A1A1AA;
-          margin-bottom: 0.75rem;
         }
-        .st-footer-blue-box {
-          display: inline-flex;
+        .st-footer-blue-inline {
+          display: flex;
           align-items: center;
           gap: 0.4rem;
-          padding: 0.42rem 0.8rem;
-          border-radius: 6px;
-          background: #141414;
-          border: 1px solid #2A2A2A;
-          font-size: 0.78rem;
-          color: #E4E4E7;
+          color: #A1A1AA;
         }
-        .st-footer-blue-box strong {
-          color: #FB923C;
-          font-weight: 800;
+        .st-footer-blue-inline strong {
+          color: #FFFFFF;
+          font-weight: 700;
         }
         .st-footer-heading {
           font-family: var(--font-display);
-          font-size: 0.75rem;
-          font-weight: 800;
+          font-size: 0.74rem;
+          font-weight: 700;
           letter-spacing: 0.08em;
-          color: #F59E0B;
-          margin-bottom: 0.85rem;
+          text-transform: uppercase;
+          color: #FFFFFF;
+          margin-bottom: 0.9rem;
         }
         .st-footer-links {
           list-style: none;
@@ -269,41 +259,45 @@ export const Footer: React.FC = () => {
         .st-footer-links a:hover {
           color: #FFFFFF;
         }
-        .st-footer-green {
-          color: #4ADE80 !important;
-          font-weight: 600;
-        }
         .st-footer-admin {
-          color: #38BDF8 !important;
-          font-weight: 600;
+          color: #71717A !important;
+        }
+        .st-footer-admin:hover {
+          color: #FFFFFF !important;
         }
         .st-footer-payments li {
           display: flex;
           align-items: center;
           gap: 0.5rem;
-          color: #D4D4D8;
+          color: #A1A1AA;
         }
         .st-footer-bottom {
-          padding-top: 1.05rem;
+          padding-top: 1.1rem;
           display: flex;
           align-items: center;
-          justify-content: center;
+          justify-content: space-between;
           flex-wrap: wrap;
-          gap: 0.35rem;
+          gap: 0.5rem;
           font-size: 0.75rem;
-          color: #71717A;
-          text-align: center;
+          color: #52525B;
         }
         .st-footer-signature {
-          color: #D4D4D8;
+          color: #71717A;
           transition: color 0.15s;
         }
         .st-footer-signature strong {
-          color: #FB923C;
-          font-weight: 700;
+          color: #D4D4D8;
+          font-weight: 600;
         }
+        .st-footer-signature:hover,
         .st-footer-signature:hover strong {
-          text-decoration: underline;
+          color: #FFFFFF;
+        }
+        @media (max-width: 600px) {
+          .st-footer-bottom {
+            flex-direction: column;
+            text-align: center;
+          }
         }
       `}</style>
     </footer>
