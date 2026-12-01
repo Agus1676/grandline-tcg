@@ -71,8 +71,8 @@ export const Header: React.FC = () => {
     { label: 'SINGLES', to: '/categoria/cartas-sueltas' },
     { label: 'ONE PIECE', to: '/categoria/one-piece-tcg' },
     { label: 'ACCESORIOS', to: '/categoria/accesorios' },
-    { label: '🔥 OFERTAS', to: '/catalogo', highlight: 'orange' },
-    { label: '🚀 PREVENTA', to: '/categoria/preventas', highlight: 'amber' },
+    { label: 'OFERTAS', to: '/catalogo', highlight: 'orange' },
+    { label: 'PREVENTA', to: '/categoria/preventas', highlight: 'amber' },
   ];
 
   return (
@@ -88,16 +88,9 @@ export const Header: React.FC = () => {
           {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
 
-        {/* Circular Sunset-style Logo (always scrolls to top) */}
+        {/* Clean Monogram Logo (always scrolls to top) */}
         <Link to="/" className="st-brand" onClick={handleLogoClick}>
-          <div className="st-logo-circle">
-            <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-              <circle cx="18" cy="18" r="16" fill="#0A0A0A" stroke="#F59E0B" strokeWidth="2.5" />
-              <path d="M2 18C2 9.163 9.163 2 18 2C26.837 2 34 9.163 34 18H2Z" fill="#EA580C" />
-              <line x1="2" y1="18" x2="34" y2="18" stroke="#F59E0B" strokeWidth="2.2" />
-              <circle cx="18" cy="18" r="4.5" fill="#FFFFFF" stroke="#0A0A0A" strokeWidth="2" />
-            </svg>
-          </div>
+          <div className="st-logo-monogram">GL</div>
           <span className="st-brand-name">GRAND LINE</span>
         </Link>
 
@@ -261,15 +254,19 @@ export const Header: React.FC = () => {
           gap: 0.6rem;
           flex-shrink: 0;
         }
-        .st-logo-circle {
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          background: linear-gradient(135deg, #F59E0B, #EA580C);
+        .st-logo-monogram {
+          width: 34px;
+          height: 34px;
+          border-radius: 7px;
+          background: #EA580C;
+          color: #FFFFFF;
+          font-family: var(--font-display);
+          font-size: 0.88rem;
+          font-weight: 900;
+          letter-spacing: 0.04em;
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 2px;
         }
         .st-brand-name {
           font-family: var(--font-display);

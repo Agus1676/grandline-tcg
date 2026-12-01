@@ -8,11 +8,11 @@ export const TopAnnouncementBar: React.FC = () => {
   const { settings: exchangeSettings } = useExchangeRate();
 
   const items = [
-    `🚚 Envío gratis en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
-    `🔥 ${settings.transferDiscountPercent}% OFF por Transferencia Bancaria`,
-    `💵 Dólar blue: ${formatCurrencyArs(exchangeSettings.blueRate)}`,
-    `⚡ Envíos en el día / 24hs a todo el país`,
-    `📍 Retiro coordinado en Recoleta, CABA`,
+    `Envío gratis en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
+    `${settings.transferDiscountPercent}% OFF por Transferencia Bancaria`,
+    `Dólar Blue (venta): ${formatCurrencyArs(exchangeSettings.blueRate)}`,
+    `Envíos en el día / 24hs a todo el país`,
+    `Retiro coordinado en Recoleta, CABA`,
   ];
 
   return (

@@ -52,14 +52,7 @@ export const HomePage: React.FC = () => {
             <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-bento-main">
               <div className="st-bento-main-left">
                 <div className="st-bento-logo-wrap">
-                  <div className="st-bento-logo-circle">
-                    <svg width="42" height="42" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-                      <circle cx="18" cy="18" r="16" fill="#0A0A0A" stroke="#F59E0B" strokeWidth="2.5" />
-                      <path d="M2 18C2 9.163 9.163 2 18 2C26.837 2 34 9.163 34 18H2Z" fill="#EA580C" />
-                      <line x1="2" y1="18" x2="34" y2="18" stroke="#F59E0B" strokeWidth="2.2" />
-                      <circle cx="18" cy="18" r="4.5" fill="#FFFFFF" stroke="#0A0A0A" strokeWidth="2" />
-                    </svg>
-                  </div>
+                  <div className="st-bento-logo-monogram">GL</div>
                   <div className="st-bento-logo-text">
                     <strong>{settings.storeName.toUpperCase()}</strong>
                     <span>ARGENTINA</span>
@@ -283,15 +276,20 @@ export const HomePage: React.FC = () => {
           align-items: center;
           gap: 0.75rem;
         }
-        .st-bento-logo-circle {
-          width: 52px;
-          height: 52px;
-          border-radius: 50%;
-          background: #0A0A0A;
-          border: 2px solid #F59E0B;
+        .st-bento-logo-monogram {
+          width: 44px;
+          height: 44px;
+          border-radius: 9px;
+          background: #EA580C;
+          color: #FFFFFF;
+          font-family: var(--font-display);
+          font-size: 1.05rem;
+          font-weight: 900;
+          letter-spacing: 0.04em;
           display: flex;
           align-items: center;
           justify-content: center;
+          border: 1px solid rgba(255, 255, 255, 0.25);
         }
         .st-bento-logo-text strong {
           display: block;
