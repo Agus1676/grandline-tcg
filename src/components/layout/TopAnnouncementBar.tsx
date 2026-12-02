@@ -10,11 +10,11 @@ export const TopAnnouncementBar: React.FC = () => {
   const [isPaused, setIsPaused] = useState(false);
 
   const items = [
-    `Envío gratis en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
-    `${settings.transferDiscountPercent}% OFF por Transferencia Bancaria`,
-    `Dólar Blue (venta): ${formatCurrencyArs(exchangeSettings.blueRate)}`,
-    `Envíos en el día / 24hs a todo el país`,
-    `Retiro coordinado en Recoleta, CABA`,
+    `🚚 Envío GRATIS en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
+    `🔥 5% OFF llevando más de USD $300 en tu compra`,
+    `💵 Dólar Blue (venta): ${formatCurrencyArs(exchangeSettings.blueRate)}`,
+    `⚡ Envíos en el día / 24hs a todo el país`,
+    `🏴‍☠️ Productos 100% originales importados de Japón y USA`,
   ];
 
   return (
@@ -40,11 +40,14 @@ export const TopAnnouncementBar: React.FC = () => {
 
       <style>{`
         .st-topbar {
-          background: #EA580C;
+          background: linear-gradient(90deg, #EA580C 0%, #FF5722 50%, #EA580C 100%);
           color: #FFFFFF;
-          font-size: 0.76rem;
-          font-weight: 700;
-          height: 32px;
+          font-family: var(--font-display);
+          font-size: 0.78rem;
+          font-weight: 800;
+          letter-spacing: 0.02em;
+          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+          height: 34px;
           width: 100%;
           max-width: 100vw;
           display: flex;
@@ -62,7 +65,7 @@ export const TopAnnouncementBar: React.FC = () => {
           align-items: center;
           gap: 3rem;
           padding-left: 100%;
-          animation: st-marquee 30s linear infinite;
+          animation: st-marquee 26s linear infinite;
         }
         .st-topbar-track.paused,
         .st-topbar:hover .st-topbar-track {
@@ -80,16 +83,16 @@ export const TopAnnouncementBar: React.FC = () => {
         .st-topbar-toggle {
           flex-shrink: 0;
           width: 28px;
-          height: 32px;
+          height: 34px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           color: #FFFFFF;
-          background: rgba(0, 0, 0, 0.16);
-          border-left: 1px solid rgba(255, 255, 255, 0.2);
+          background: rgba(0, 0, 0, 0.2);
+          border-left: 1px solid rgba(255, 255, 255, 0.22);
         }
         .st-topbar-toggle:hover {
-          background: rgba(0, 0, 0, 0.28);
+          background: rgba(0, 0, 0, 0.35);
         }
         @keyframes st-marquee {
           0% { transform: translateX(0); }

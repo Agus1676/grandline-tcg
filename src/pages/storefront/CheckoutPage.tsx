@@ -46,13 +46,14 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  const transferDiscountArs =
-    formData.paymentMethod === 'transferencia'
-      ? Math.round(subtotalArs * (settings.transferDiscountPercent / 100))
+  // Descuento automático del 5% OFF llevando más de USD $300
+  const volumeDiscountArs =
+    subtotalUsd >= 300
+      ? Math.round(subtotalArs * 0.05)
       : 0;
 
   const effectiveShippingFee = formData.deliveryMethod === 'pickup' ? 0 : isFreeShippingEligible ? 0 : shippingFeeArs;
-  const finalTotalArs = Math.max(0, subtotalArs + effectiveShippingFee - transferDiscountArs);
+  const finalTotalArs = Math.max(0, subtotalArs + effectiveShippingFee - volumeDiscountArs);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -118,7 +119,7 @@ export const CheckoutPage: React.FC = () => {
       subtotalUsd,
       subtotalArs,
       shippingFeeArs: effectiveShippingFee,
-      discountArs: transferDiscountArs,
+      discountArs: volumeDiscountArs,
       totalArs: finalTotalArs,
       totalUsd: finalTotalArs / (exchangeSettings.blueRate || 1700),
       exchangeRateUsed: exchangeSettings.blueRate || 1700,
@@ -318,11 +319,8 @@ export const CheckoutPage: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <input type="radio" name="paymentMethod" value="transferencia" checked={formData.paymentMethod === 'transferencia'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'transferencia' }))} />
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                        <span>Transferencia Bancaria</span>
-                        <span style={{ fontSize: '0.7rem', backgroundColor: '#DCFCE7', color: '#15803D', padding: '0.1rem 0.4rem', borderRadius: '4px', fontWeight: 800 }}>
-                          {settings.transferDiscountPercent}% OFF
-                        </span>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+                        Transferencia Bancaria
                       </div>
                       <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Alias: {settings.bankAlias}</div>
                     </div>
@@ -380,10 +378,10 @@ export const CheckoutPage: React.FC = () => {
                   {effectiveShippingFee === 0 ? 'GRATIS' : formatCurrencyArs(effectiveShippingFee)}
                 </strong>
               </div>
-              {transferDiscountArs > 0 && (
+              {volumeDiscountArs > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16A34A' }}>
-                  <span>Descuento Transferencia:</span>
-                  <strong>- {formatCurrencyArs(transferDiscountArs)}</strong>
+                  <span>Descuento 5% OFF (+USD 300):</span>
+                  <strong>- {formatCurrencyArs(volumeDiscountArs)}</strong>
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 900, paddingTop: '0.6rem', borderTop: '1px solid #E2E8F0' }}>

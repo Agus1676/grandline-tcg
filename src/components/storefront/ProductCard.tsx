@@ -35,6 +35,12 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
       ? 'ONE PIECE'
       : 'ACCESORIOS';
 
+  const topBadge = product.isBestSeller
+    ? { label: 'MÁS VENDIDO', cls: 'st-badge-bestseller' }
+    : product.isPreorder
+    ? { label: 'PREVENTA', cls: 'st-badge-preorder' }
+    : { label: 'NUEVO', cls: 'st-badge-new' };
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -48,8 +54,8 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
     <article className="st-card">
       <Link to={`/producto/${product.slug}`} className="st-card-link">
         <div className="st-card-media">
-          <span className="st-badge-new">
-            {product.isPreorder ? 'PREVENTA' : 'NUEVO'}
+          <span className={`st-badge-top ${topBadge.cls}`}>
+            {topBadge.label}
           </span>
 
           {discountPercent > 0 && (
@@ -93,12 +99,12 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           'Sin stock'
         ) : added ? (
           <>
-            <Check size={15} />
+            <Check size={15} aria-hidden="true" />
             <span>Agregado</span>
           </>
         ) : (
           <>
-            <ShoppingCart size={15} />
+            <ShoppingCart size={15} aria-hidden="true" />
             <span>Agregar al carrito</span>
           </>
         )}
@@ -113,7 +119,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           flex-direction: column;
           height: 100%;
           padding: 0.85rem;
-          box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+          box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
           transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
         .st-card:hover {
@@ -148,29 +154,42 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         .st-card:hover .st-card-img {
           transform: scale(1.04);
         }
-        .st-badge-new {
+        .st-badge-top {
           position: absolute;
-          top: 4px;
-          left: 4px;
-          background: #FACC15;
-          color: #111827;
-          font-size: 0.65rem;
+          top: 6px;
+          left: 6px;
+          font-size: 0.64rem;
           font-weight: 900;
-          padding: 0.2rem 0.55rem;
+          padding: 0.22rem 0.6rem;
           border-radius: 9999px;
           z-index: 2;
-          letter-spacing: 0.03em;
+          letter-spacing: 0.04em;
+        }
+        .st-badge-new {
+          background: #FACC15;
+          color: #111827;
+          box-shadow: 0 2px 8px rgba(250, 204, 21, 0.45);
+        }
+        .st-badge-bestseller {
+          background: linear-gradient(90deg, #FF9800 0%, #FF3D00 100%);
+          color: #FFFFFF;
+          box-shadow: 0 2px 10px rgba(255, 61, 0, 0.45);
+        }
+        .st-badge-preorder {
+          background: #0F172A;
+          color: #38BDF8;
+          border: 1px solid #38BDF8;
         }
         .st-badge-off {
           position: absolute;
-          top: 4px;
-          right: 4px;
-          width: 42px;
-          height: 42px;
+          top: 6px;
+          right: 6px;
+          width: 44px;
+          height: 44px;
           border-radius: 50%;
-          background: #DC2626;
+          background: #FF1744;
           color: #FFFFFF;
-          font-size: 0.72rem;
+          font-size: 0.74rem;
           font-weight: 900;
           display: flex;
           flex-direction: column;
@@ -178,10 +197,11 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           justify-content: center;
           line-height: 1;
           z-index: 2;
+          box-shadow: 0 4px 12px rgba(255, 23, 68, 0.45);
         }
         .st-badge-off small {
           font-size: 0.54rem;
-          font-weight: 700;
+          font-weight: 800;
         }
         .st-card-body {
           display: flex;
@@ -190,32 +210,33 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         }
         .st-card-game {
           font-size: 0.68rem;
-          font-weight: 700;
-          color: #6B7280;
+          font-weight: 800;
+          color: #4B5563;
           letter-spacing: 0.05em;
           margin-bottom: 0.2rem;
         }
         .st-card-title {
-          font-size: 0.88rem;
-          font-weight: 700;
-          color: #111827;
-          line-height: 1.35;
+          font-size: 0.9rem;
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.32;
           margin-bottom: 0.65rem;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-          min-height: 2.4rem;
+          min-height: 2.38rem;
         }
         .st-card-prices {
           margin-top: auto;
-          margin-bottom: 0.7rem;
+          margin-bottom: 0.75rem;
         }
         .st-price-old {
-          font-size: 0.76rem;
+          font-size: 0.78rem;
           color: #9CA3AF;
           text-decoration: line-through;
           line-height: 1.2;
+          font-weight: 600;
         }
         .st-price-row {
           display: flex;
@@ -225,39 +246,44 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         }
         .st-price-usd {
           font-family: var(--font-display);
-          font-size: 1.12rem;
+          font-size: 1.18rem;
           font-weight: 900;
-          color: #DC2626;
+          color: #E11D48;
+          letter-spacing: -0.02em;
         }
         .st-price-ars {
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: #6B7280;
+          font-size: 0.84rem;
+          font-weight: 700;
+          color: #374151;
         }
         .st-card-btn {
           width: 100%;
-          padding: 0.6rem 0.75rem;
-          border-radius: 8px;
-          background: linear-gradient(90deg, #F59E0B 0%, #EA580C 100%);
+          padding: 0.66rem 0.75rem;
+          border-radius: 9px;
+          background: linear-gradient(90deg, #FF9800 0%, #FF3D00 100%);
           color: #FFFFFF;
-          font-size: 0.82rem;
-          font-weight: 700;
+          font-size: 0.84rem;
+          font-weight: 800;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           gap: 0.4rem;
-          transition: opacity 0.15s, transform 0.15s;
+          box-shadow: 0 4px 14px rgba(255, 61, 0, 0.32);
+          transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
         }
         .st-card-btn:hover:not(:disabled) {
-          opacity: 0.94;
+          filter: brightness(1.06);
+          box-shadow: 0 6px 18px rgba(255, 61, 0, 0.48);
           transform: translateY(-1px);
         }
         .st-card-btn.added {
           background: #16A34A;
+          box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
         }
         .st-card-btn:disabled {
           background: #E5E7EB;
           color: #9CA3AF;
+          box-shadow: none;
           cursor: not-allowed;
         }
         @media (prefers-reduced-motion: reduce) {

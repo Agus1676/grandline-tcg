@@ -236,8 +236,10 @@ export const CartDrawer: React.FC = () => {
               <span>Iniciar Compra</span>
               <ArrowRight size={17} aria-hidden="true" />
             </button>
-            <p style={{ fontSize: '0.72rem', color: '#16A34A', textAlign: 'center', fontWeight: 600 }}>
-              {settings.transferDiscountPercent}% OFF adicional pagando por Transferencia Bancaria.
+            <p style={{ fontSize: '0.72rem', color: '#16A34A', textAlign: 'center', fontWeight: 700 }}>
+              {subtotalUsd >= 300
+                ? '🔥 ¡Calificás al 5% OFF por superar USD $300!'
+                : `Sumando más de USD $300 tenés 5% OFF automático en el checkout.`}
             </p>
           </div>
         )}

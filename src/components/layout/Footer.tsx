@@ -103,11 +103,11 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Landmark size={14} />
-                <span>Transferencia ({settings.transferDiscountPercent}% OFF)</span>
+                <span>Transferencia Bancaria</span>
               </li>
               <li>
                 <Banknote size={14} />
-                <span>Efectivo (ARS / USD)</span>
+                <span>5% OFF en compras +USD 300</span>
               </li>
               <li>
                 <Truck size={14} />

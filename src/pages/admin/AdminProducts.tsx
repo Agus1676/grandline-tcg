@@ -30,6 +30,7 @@ export const AdminProducts: React.FC = () => {
     stock: 5,
     imageUrl: '',
     isFeatured: true,
+    isBestSeller: false,
     isPreorder: false,
   });
 
@@ -51,6 +52,7 @@ export const AdminProducts: React.FC = () => {
       stock: 5,
       imageUrl: 'https://images.pokemontcg.io/sv3pt5/199_hires.png',
       isFeatured: true,
+      isBestSeller: false,
       isPreorder: false,
     });
     setIsModalOpen(true);
@@ -74,6 +76,7 @@ export const AdminProducts: React.FC = () => {
       stock: p.stock,
       imageUrl: p.images[0]?.url || '',
       isFeatured: !!p.isFeatured,
+      isBestSeller: !!p.isBestSeller,
       isPreorder: !!p.isPreorder,
     });
     setIsModalOpen(true);
@@ -98,6 +101,7 @@ export const AdminProducts: React.FC = () => {
       compareAtPriceUsd: formData.compareAtPriceUsd ? Number(formData.compareAtPriceUsd) : undefined,
       stock: Number(formData.stock),
       isFeatured: formData.isFeatured,
+      isBestSeller: formData.isBestSeller,
       isPreorder: formData.isPreorder,
       rating: editingProduct?.rating ?? 5.0,
       reviewCount: editingProduct?.reviewCount ?? 15,
@@ -317,14 +321,18 @@ export const AdminProducts: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.9rem', padding: '0.9rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+              <div className="gl-grid-3" style={{ padding: '0.9rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Precio USD *</label>
                   <input type="number" step="0.5" min="1" required value={formData.priceUsd} onChange={(e) => setFormData((p) => ({ ...p, priceUsd: Number(e.target.value) }))} style={inputStyle} />
                 </div>
                 <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Precio Anterior Tachado (para % OFF)</label>
+                  <input type="number" step="0.5" min="0" value={formData.compareAtPriceUsd} onChange={(e) => setFormData((p) => ({ ...p, compareAtPriceUsd: Number(e.target.value) }))} placeholder="0 = sin descuento" style={inputStyle} />
+                </div>
+                <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem', color: '#0284C7' }}>Conversión ARS (Blue)</label>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0284C7', paddingTop: '0.35rem' }}>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#0284C7', paddingTop: '0.35rem' }}>
                     {formatCurrencyArs(usdToArs(formData.priceUsd))}
                   </div>
                   <div style={{ fontSize: '0.7rem', color: '#64748B' }}>A {formatCurrencyArs(exchangeSettings.blueRate)}/USD</div>
@@ -352,10 +360,14 @@ export const AdminProducts: React.FC = () => {
                 <input type="url" value={formData.imageUrl} onChange={(e) => setFormData((p) => ({ ...p, imageUrl: e.target.value }))} style={inputStyle} />
               </div>
 
-              <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.84rem' }}>
+              <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.84rem' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <input type="checkbox" checked={formData.isFeatured} onChange={(e) => setFormData((p) => ({ ...p, isFeatured: e.target.checked }))} />
                   <span>Destacado</span>
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <input type="checkbox" checked={formData.isBestSeller} onChange={(e) => setFormData((p) => ({ ...p, isBestSeller: e.target.checked }))} />
+                  <span>Etiqueta "Más Vendido"</span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <input type="checkbox" checked={formData.isPreorder} onChange={(e) => setFormData((p) => ({ ...p, isPreorder: e.target.checked }))} />
