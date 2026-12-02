@@ -32,6 +32,8 @@ export const TopAnnouncementBar: React.FC = () => {
           font-size: 0.76rem;
           font-weight: 700;
           height: 32px;
+          width: 100%;
+          max-width: 100vw;
           display: flex;
           align-items: center;
           overflow: hidden;

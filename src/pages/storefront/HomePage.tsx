@@ -585,6 +585,14 @@ export const HomePage: React.FC = () => {
         }
 
         @media (max-width: 640px) {
+          .st-sec-heading {
+            gap: 0.65rem;
+          }
+          .st-sec-heading h2 {
+            font-size: 1.05rem;
+            white-space: normal;
+            line-height: 1.2;
+          }
           .st-bento-main {
             text-align: left;
             padding: 1.35rem 1.15rem;
@@ -628,8 +636,22 @@ export const HomePage: React.FC = () => {
             font-size: 0.56rem;
           }
           .st-products-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.75rem;
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            gap: 0.9rem;
+            padding: 0.35rem 0.25rem 1rem;
+          }
+          .st-products-grid::-webkit-scrollbar {
+            display: none;
+          }
+          .st-products-grid > * {
+            flex: 0 0 70%;
+            max-width: 265px;
+            scroll-snap-align: start;
           }
           .st-dark-stats-bar {
             grid-template-columns: repeat(2, 1fr);

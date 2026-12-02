@@ -107,16 +107,18 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         .st-card {
           background: #FFFFFF;
           border: 1px solid #E5E7EB;
-          border-radius: 14px;
+          border-radius: 16px;
           display: flex;
           flex-direction: column;
           height: 100%;
-          padding: 0.75rem;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
+          padding: 0.85rem;
+          box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+          transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
         .st-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.14);
+          transform: translateY(-4px);
+          box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.16), 0 4px 10px rgba(15, 23, 42, 0.06);
+          border-color: #D1D5DB;
         }
         .st-card-link {
           display: flex;
@@ -126,13 +128,15 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         .st-card-media {
           position: relative;
           aspect-ratio: 1 / 1;
-          background: #FFFFFF;
+          background: #FAFAFA;
+          border-radius: 12px;
+          border: 1px solid #F3F4F6;
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0.75rem;
+          padding: 0.85rem;
           overflow: hidden;
-          margin-bottom: 0.65rem;
+          margin-bottom: 0.75rem;
         }
         .st-card-img {
           width: 100%;
