@@ -38,8 +38,16 @@ export const HomePage: React.FC = () => {
       <section className="st-hero-zone">
         <div className="container">
           <div className="st-bento-grid">
-            {/* Left Main Banner (Real Studio Photography Background) */}
+            {/* Left Main Banner (Real Studio Photography Background + High Priority LCP) */}
             <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-bento-main">
+              <img
+                src="/hero-banner.jpg"
+                alt=""
+                fetchPriority="high"
+                decoding="async"
+                className="st-bento-bg-img"
+              />
+              <div className="st-bento-bg-scrim" aria-hidden="true" />
               <div className="st-bento-main-left">
                 <div className="st-bento-logo-wrap">
                   <div className="st-bento-logo-monogram">GL</div>
@@ -238,17 +246,28 @@ export const HomePage: React.FC = () => {
           position: relative;
           border-radius: 14px;
           padding: 2rem 2.25rem;
-          background-image:
-            linear-gradient(90deg, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0.72) 48%, rgba(10, 10, 10, 0.18) 100%),
-            url('/hero-banner.jpg');
-          background-size: cover;
-          background-position: center right;
+          background: #0A0A0A;
           border: 1px solid #262626;
           display: flex;
           align-items: center;
           overflow: hidden;
           min-height: 280px;
           transition: border-color 0.2s;
+        }
+        .st-bento-bg-img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center right;
+          z-index: 0;
+        }
+        .st-bento-bg-scrim {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0.72) 48%, rgba(10, 10, 10, 0.18) 100%);
+          z-index: 1;
         }
         .st-bento-main:hover {
           border-color: #EA580C;

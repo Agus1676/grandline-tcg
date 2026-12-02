@@ -146,6 +146,47 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* Accessible Focus Ring (WCAG 2.4.7) */
+:where(a:any-link, button, input, select, textarea):focus-visible {
+  outline: 2.5px solid #EA580C;
+  outline-offset: 2px;
+}
+
+/* Skip Link */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  background: #0A0A0A;
+  color: #FFFFFF;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  border: 2px solid #EA580C;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Native Modal Dialog Scroll Containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(10, 10, 10, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+/* Tabular Numbers for Prices & Metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Clean Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

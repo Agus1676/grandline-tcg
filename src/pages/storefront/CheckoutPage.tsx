@@ -216,27 +216,27 @@ export const CheckoutPage: React.FC = () => {
               <h2 style={{ fontSize: '1.08rem', marginBottom: '1.1rem' }}>1. Datos del Comprador</h2>
               <div className="gl-grid-2" style={{ marginBottom: '0.9rem' }}>
                 <div>
-                  <label style={labelStyle}>Nombre *</label>
-                  <input type="text" name="firstName" required value={formData.firstName} onChange={handleInputChange} placeholder="Lucas" style={inputStyle} />
+                  <label htmlFor="checkout-firstName" style={labelStyle}>Nombre *</label>
+                  <input id="checkout-firstName" type="text" name="firstName" autoComplete="given-name" required value={formData.firstName} onChange={handleInputChange} placeholder="Lucas" style={inputStyle} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Apellido *</label>
-                  <input type="text" name="lastName" required value={formData.lastName} onChange={handleInputChange} placeholder="Rossi" style={inputStyle} />
+                  <label htmlFor="checkout-lastName" style={labelStyle}>Apellido *</label>
+                  <input id="checkout-lastName" type="text" name="lastName" autoComplete="family-name" required value={formData.lastName} onChange={handleInputChange} placeholder="Rossi" style={inputStyle} />
                 </div>
               </div>
               <div className="gl-grid-2" style={{ marginBottom: '0.9rem' }}>
                 <div>
-                  <label style={labelStyle}>Email *</label>
-                  <input type="email" name="email" required value={formData.email} onChange={handleInputChange} placeholder="correo@ejemplo.com" style={inputStyle} />
+                  <label htmlFor="checkout-email" style={labelStyle}>Email *</label>
+                  <input id="checkout-email" type="email" name="email" autoComplete="email" required value={formData.email} onChange={handleInputChange} placeholder="correo@ejemplo.com" style={inputStyle} />
                 </div>
                 <div>
-                  <label style={labelStyle}>WhatsApp *</label>
-                  <input type="tel" name="phone" required value={formData.phone} onChange={handleInputChange} placeholder="11 3020-2194" style={inputStyle} />
+                  <label htmlFor="checkout-phone" style={labelStyle}>WhatsApp *</label>
+                  <input id="checkout-phone" type="tel" name="phone" autoComplete="tel" required value={formData.phone} onChange={handleInputChange} placeholder="11 3020-2194" style={inputStyle} />
                 </div>
               </div>
               <div>
-                <label style={labelStyle}>DNI / CUIT *</label>
-                <input type="text" name="dni" required value={formData.dni} onChange={handleInputChange} placeholder="Sin puntos" style={inputStyle} />
+                <label htmlFor="checkout-dni" style={labelStyle}>DNI / CUIT *</label>
+                <input id="checkout-dni" type="text" name="dni" inputMode="numeric" required value={formData.dni} onChange={handleInputChange} placeholder="Sin puntos" style={inputStyle} />
               </div>
             </div>
 
@@ -273,26 +273,26 @@ export const CheckoutPage: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', paddingTop: '0.9rem', borderTop: '1px solid #E2E8F0' }}>
                   <div className="gl-grid-2-1">
                     <div>
-                      <label style={labelStyle}>Calle *</label>
-                      <input type="text" name="street" required value={formData.street} onChange={handleInputChange} placeholder="Av. Santa Fe" style={inputStyle} />
+                      <label htmlFor="checkout-street" style={labelStyle}>Calle *</label>
+                      <input id="checkout-street" type="text" name="street" autoComplete="address-line1" required value={formData.street} onChange={handleInputChange} placeholder="Av. Santa Fe" style={inputStyle} />
                     </div>
                     <div>
-                      <label style={labelStyle}>Número *</label>
-                      <input type="text" name="number" required value={formData.number} onChange={handleInputChange} placeholder="1234" style={inputStyle} />
+                      <label htmlFor="checkout-number" style={labelStyle}>Número *</label>
+                      <input id="checkout-number" type="text" name="number" required value={formData.number} onChange={handleInputChange} placeholder="1234" style={inputStyle} />
                     </div>
                   </div>
                   <div className="gl-grid-3">
                     <div>
-                      <label style={labelStyle}>Piso / Depto</label>
-                      <input type="text" name="apartment" value={formData.apartment} onChange={handleInputChange} placeholder="Opcional" style={inputStyle} />
+                      <label htmlFor="checkout-apartment" style={labelStyle}>Piso / Depto</label>
+                      <input id="checkout-apartment" type="text" name="apartment" autoComplete="address-line2" value={formData.apartment} onChange={handleInputChange} placeholder="Opcional" style={inputStyle} />
                     </div>
                     <div>
-                      <label style={labelStyle}>Ciudad *</label>
-                      <input type="text" name="city" required value={formData.city} onChange={handleInputChange} placeholder="CABA" style={inputStyle} />
+                      <label htmlFor="checkout-city" style={labelStyle}>Ciudad *</label>
+                      <input id="checkout-city" type="text" name="city" autoComplete="address-level2" required value={formData.city} onChange={handleInputChange} placeholder="CABA" style={inputStyle} />
                     </div>
                     <div>
-                      <label style={labelStyle}>Código Postal *</label>
-                      <input type="text" name="postalCode" required value={formData.postalCode} onChange={handleInputChange} placeholder="1425" style={inputStyle} />
+                      <label htmlFor="checkout-postalCode" style={labelStyle}>Código Postal *</label>
+                      <input id="checkout-postalCode" type="text" name="postalCode" autoComplete="postal-code" required value={formData.postalCode} onChange={handleInputChange} placeholder="1425" style={inputStyle} />
                     </div>
                   </div>
                 </div>

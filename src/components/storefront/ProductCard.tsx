@@ -62,6 +62,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             src={product.images[0]?.url}
             alt={product.name}
             loading="lazy"
+            decoding="async"
             className="st-card-img"
           />
         </div>
@@ -70,7 +71,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           <div className="st-card-game">{gameLabel}</div>
           <h3 className="st-card-title">{product.name}</h3>
 
-          <div className="st-card-prices">
+          <div className="st-card-prices tabular-nums">
             {compareUsd > priceUsd && (
               <div className="st-price-old">USD {formatCurrencyUsd(compareUsd)}</div>
             )}
@@ -258,6 +259,18 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           background: #E5E7EB;
           color: #9CA3AF;
           cursor: not-allowed;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .st-card,
+          .st-card-img,
+          .st-card-btn {
+            transition: none;
+          }
+          .st-card:hover,
+          .st-card:hover .st-card-img,
+          .st-card-btn:hover:not(:disabled) {
+            transform: none;
+          }
         }
       `}</style>
     </article>
