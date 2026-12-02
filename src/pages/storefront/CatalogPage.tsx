@@ -36,9 +36,10 @@ export const CatalogPage: React.FC = () => {
         }
 
         if (selectedCategory !== 'all') {
-          if (selectedCategory === 'pokemon-sellado' && (prod.game !== 'pokemon' || (prod.tcgCategory !== 'booster_box' && prod.tcgCategory !== 'etb' && prod.tcgCategory !== 'packs' && prod.tcgCategory !== 'special_collection'))) return false;
-          if (selectedCategory === 'cartas-sueltas' && prod.tcgCategory !== 'singles') return false;
-          if (selectedCategory === 'one-piece-tcg' && prod.game !== 'onepiece') return false;
+          if (selectedCategory === 'pokemon' && prod.game !== 'pokemon') return false;
+          if ((selectedCategory === 'one-piece' || selectedCategory === 'one-piece-tcg') && prod.game !== 'onepiece') return false;
+          if ((selectedCategory === 'sellados' || selectedCategory === 'pokemon-sellado') && (prod.tcgCategory !== 'booster_box' && prod.tcgCategory !== 'etb' && prod.tcgCategory !== 'packs' && prod.tcgCategory !== 'special_collection' && prod.tcgCategory !== 'preorder')) return false;
+          if ((selectedCategory === 'graduadas' || selectedCategory === 'cartas-sueltas') && prod.tcgCategory !== 'singles') return false;
           if (selectedCategory === 'preventas' && !prod.isPreorder) return false;
           if (selectedCategory === 'accesorios' && prod.tcgCategory !== 'accessories') return false;
         }
@@ -66,10 +67,10 @@ export const CatalogPage: React.FC = () => {
 
   const filterTabs = [
     { id: 'all', label: 'Todos' },
-    { id: 'pokemon-sellado', label: 'Pokémon Sellado' },
-    { id: 'cartas-sueltas', label: 'Singles & Promos' },
-    { id: 'one-piece-tcg', label: 'One Piece TCG' },
-    { id: 'preventas', label: 'Preventas' },
+    { id: 'pokemon', label: 'Pokémon' },
+    { id: 'one-piece', label: 'One Piece' },
+    { id: 'sellados', label: 'Sellados' },
+    { id: 'graduadas', label: 'Graduadas' },
     { id: 'accesorios', label: 'Accesorios' },
   ];
 

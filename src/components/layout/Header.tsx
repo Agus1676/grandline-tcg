@@ -67,9 +67,10 @@ export const Header: React.FC = () => {
   };
 
   const navItems = [
-    { label: 'POKÉMON', to: '/categoria/pokemon-sellado' },
-    { label: 'SINGLES', to: '/categoria/cartas-sueltas' },
-    { label: 'ONE PIECE', to: '/categoria/one-piece-tcg' },
+    { label: 'POKÉMON', to: '/categoria/pokemon' },
+    { label: 'ONE PIECE', to: '/categoria/one-piece' },
+    { label: 'SELLADOS', to: '/categoria/sellados' },
+    { label: 'GRADUADAS', to: '/categoria/graduadas' },
     { label: 'ACCESORIOS', to: '/categoria/accesorios' },
     { label: 'OFERTAS', to: '/catalogo', highlight: 'orange' },
     { label: 'PREVENTA', to: '/categoria/preventas', highlight: 'amber' },
@@ -78,16 +79,6 @@ export const Header: React.FC = () => {
   return (
     <header className="st-header">
       <div className="container st-header-row">
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          className="st-mobile-btn"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Menú"
-        >
-          {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
-
         {/* Clean Monogram Logo (always scrolls to top) */}
         <Link to="/" className="st-brand" onClick={handleLogoClick}>
           <div className="st-logo-monogram">GL</div>
@@ -109,7 +100,7 @@ export const Header: React.FC = () => {
           ))}
         </nav>
 
-        {/* Right Icon Actions */}
+        {/* Right Icon Actions + Mobile Hamburger */}
         <div className="st-actions" ref={searchRef}>
           <a
             href={settings.instagram}
@@ -132,7 +123,7 @@ export const Header: React.FC = () => {
             <Search size={18} />
           </button>
 
-          <Link to="/admin" className="st-icon-btn" aria-label="Admin" title="Panel Administrador">
+          <Link to="/admin" className="st-icon-btn st-admin-icon" aria-label="Admin" title="Panel Administrador">
             <Settings size={18} />
           </Link>
 
@@ -144,6 +135,16 @@ export const Header: React.FC = () => {
           >
             <ShoppingBag size={19} />
             {totalItemsCount > 0 && <span className="st-cart-badge">{totalItemsCount}</span>}
+          </button>
+
+          {/* Mobile menu button on the right (Sunset TCG style) */}
+          <button
+            type="button"
+            className="st-mobile-btn"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Menú"
+          >
+            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
 
           {/* Search Popover */}

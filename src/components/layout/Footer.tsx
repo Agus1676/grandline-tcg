@@ -56,10 +56,10 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="st-footer-heading">Colecciones</h4>
             <ul className="st-footer-links">
-              <li><Link to="/categoria/pokemon-sellado">Pokémon Sellado</Link></li>
-              <li><Link to="/categoria/cartas-sueltas">Singles &amp; Promos</Link></li>
-              <li><Link to="/categoria/one-piece-tcg">One Piece TCG</Link></li>
-              <li><Link to="/categoria/preventas">Preventas 2025</Link></li>
+              <li><Link to="/categoria/pokemon">Pokémon</Link></li>
+              <li><Link to="/categoria/one-piece">One Piece</Link></li>
+              <li><Link to="/categoria/sellados">Sellados</Link></li>
+              <li><Link to="/categoria/graduadas">Graduadas</Link></li>
               <li><Link to="/categoria/accesorios">Accesorios</Link></li>
               <li><Link to="/catalogo">Catálogo Completo</Link></li>
             </ul>

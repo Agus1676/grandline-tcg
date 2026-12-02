@@ -30,16 +30,7 @@ export const HomePage: React.FC = () => {
   );
   const singles = products.filter((p) => p.tcgCategory === 'singles');
 
-  const circleCategories = [
-    ...categories,
-    {
-      id: 'offers',
-      name: 'Ofertas',
-      slug: 'catalogo',
-      isDirectCatalog: true,
-      imageUrl: 'https://images.pokemontcg.io/sv8/238_hires.png',
-    },
-  ];
+  const circleCategories = categories;
 
   return (
     <div className="st-home">
@@ -151,10 +142,10 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="st-circles-row">
-            {circleCategories.map((cat: any) => (
+            {circleCategories.map((cat) => (
               <Link
                 key={cat.id}
-                to={cat.isDirectCatalog ? '/catalogo' : `/categoria/${cat.slug}`}
+                to={`/categoria/${cat.slug}`}
                 className="st-circle-item"
               >
                 <div className="st-circle-bubble">
@@ -207,7 +198,7 @@ export const HomePage: React.FC = () => {
           <div className="st-sec-heading" style={{ marginTop: '3rem' }}>
             <h2>{(settings.sealedSectionTitle || 'POKÉMON & ONE PIECE SELLADO').toUpperCase()}</h2>
             <div className="st-sec-line" />
-            <Link to="/categoria/pokemon-sellado" className="st-sec-more">Ver más →</Link>
+            <Link to="/categoria/sellados" className="st-sec-more">Ver más →</Link>
           </div>
 
           <div className="st-products-grid">
@@ -216,11 +207,11 @@ export const HomePage: React.FC = () => {
             ))}
           </div>
 
-          {/* SINGLES & CARTAS SUELTAS */}
+          {/* GRADUADAS & SINGLES */}
           <div className="st-sec-heading" style={{ marginTop: '3rem' }}>
-            <h2>{(settings.singlesSectionTitle || 'SINGLES & CARTAS SUELTAS').toUpperCase()}</h2>
+            <h2>{(settings.singlesSectionTitle || 'GRADUADAS & SINGLES').toUpperCase()}</h2>
             <div className="st-sec-line" />
-            <Link to="/categoria/cartas-sueltas" className="st-sec-more">Ver todas →</Link>
+            <Link to="/categoria/graduadas" className="st-sec-more">Ver todas →</Link>
           </div>
 
           <div className="st-products-grid">
@@ -472,26 +463,36 @@ export const HomePage: React.FC = () => {
           white-space: nowrap;
         }
 
-        /* Category Circles */
+        /* Category Circles — Single Horizontal Row with Smooth Side Scroll */
         .st-circles-row {
           display: flex;
           align-items: flex-start;
           justify-content: center;
           gap: 1.75rem;
-          flex-wrap: wrap;
-          margin-bottom: 2rem;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+          padding: 0.35rem 0.25rem 0.75rem;
+          margin-bottom: 1.5rem;
+        }
+        .st-circles-row::-webkit-scrollbar {
+          display: none;
         }
         .st-circle-item {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 0.55rem;
-          width: 100px;
+          gap: 0.5rem;
+          flex: 0 0 auto;
+          width: 96px;
           text-align: center;
+          scroll-snap-align: start;
         }
         .st-circle-bubble {
-          width: 88px;
-          height: 88px;
+          width: 84px;
+          height: 84px;
           border-radius: 50%;
           background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, #E5E7EB 100%);
           border: 1px solid #E5E7EB;
@@ -499,7 +500,7 @@ export const HomePage: React.FC = () => {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0.9rem;
+          padding: 0.85rem;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .st-circle-item:hover .st-circle-bubble {
@@ -516,35 +517,46 @@ export const HomePage: React.FC = () => {
           font-weight: 800;
           color: #1F2937;
           letter-spacing: 0.02em;
+          white-space: nowrap;
         }
 
-        /* Orange Promo Banner */
+        /* Orange Promo Banner — Always 1 Horizontal Line */
         .st-orange-strip {
           background: linear-gradient(90deg, #EA580C 0%, #F97316 50%, #EA580C 100%);
           color: #FFFFFF;
-          border-radius: 12px;
-          padding: 1rem 1.5rem;
+          border-radius: 10px;
+          padding: 0.8rem 1rem;
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 1rem;
+          align-items: center;
           box-shadow: 0 8px 20px -6px rgba(234, 88, 12, 0.45);
         }
         .st-orange-item {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 0.75rem;
+          gap: 0.6rem;
+          padding: 0 0.65rem;
+          border-right: 1px solid rgba(255, 255, 255, 0.22);
+        }
+        .st-orange-item:last-child {
+          border-right: none;
+        }
+        .st-orange-item svg {
+          flex-shrink: 0;
         }
         .st-orange-item strong {
           display: block;
-          font-size: 0.92rem;
+          font-size: 0.86rem;
           font-weight: 900;
           line-height: 1.1;
+          white-space: nowrap;
         }
         .st-orange-item span {
           display: block;
-          font-size: 0.74rem;
+          font-size: 0.7rem;
           opacity: 0.95;
+          line-height: 1.2;
         }
 
         /* Products Grid */
@@ -574,30 +586,60 @@ export const HomePage: React.FC = () => {
 
         @media (max-width: 640px) {
           .st-bento-main {
-            grid-template-columns: 1fr;
-            text-align: center;
-            padding: 1.35rem 1.15rem;
-          }
-          .st-bento-logo-wrap { justify-content: center; }
-          .st-bento-trust-row { justify-content: center; gap: 1rem; }
-          .st-bento-side { flex-direction: column; }
-          .st-orange-strip {
-            grid-template-columns: 1fr;
             text-align: left;
+            padding: 1.35rem 1.15rem;
+            min-height: 220px;
           }
-          .st-orange-item { justify-content: flex-start; }
+          .st-bento-trust-row { gap: 0.85rem; }
+          .st-bento-side { flex-direction: row; gap: 0.65rem; }
+          .st-side-card { padding: 1rem; }
+          .st-side-text h3 { font-size: 1.05rem; }
+          .st-circles-row {
+            justify-content: flex-start;
+            gap: 0.9rem;
+          }
+          .st-circle-item {
+            width: 78px;
+          }
+          .st-circle-bubble {
+            width: 72px;
+            height: 72px;
+            padding: 0.65rem;
+          }
+          .st-circle-item span {
+            font-size: 0.66rem;
+          }
+          .st-orange-strip {
+            padding: 0.6rem 0.35rem;
+            grid-template-columns: repeat(3, 1fr);
+          }
+          .st-orange-item {
+            gap: 0.35rem;
+            padding: 0 0.35rem;
+          }
+          .st-orange-item svg {
+            width: 16px;
+            height: 16px;
+          }
+          .st-orange-item strong {
+            font-size: 0.62rem;
+          }
+          .st-orange-item span {
+            font-size: 0.56rem;
+          }
           .st-products-grid {
             grid-template-columns: repeat(2, 1fr);
             gap: 0.75rem;
           }
           .st-dark-stats-bar {
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(2, 1fr);
           }
           .st-dark-stat {
-            border-right: none;
-            border-bottom: 1px solid #262626;
+            padding: 0.75rem 0.6rem;
           }
-          .st-dark-stat:last-child { border-bottom: none; }
+          .st-dark-stat:nth-child(2) { border-right: none; }
+          .st-dark-stat:nth-child(1),
+          .st-dark-stat:nth-child(2) { border-bottom: 1px solid #262626; }
         }
       `}</style>
     </div>
