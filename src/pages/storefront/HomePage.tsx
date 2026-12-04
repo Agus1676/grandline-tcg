@@ -16,6 +16,8 @@ import {
   Clock,
   Tag,
   Hourglass,
+  Zap,
+  Gem,
 } from 'lucide-react';
 import { formatCurrencyArs } from '../../lib/utils';
 
@@ -31,57 +33,78 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="st-home">
-      {/* DARK HERO ZONE — Compact Single-Banner (Pirate Open Sea Aesthetic) */}
+      {/* DARK HERO ZONE — Exact Bento Layout (Main Banner + Stacked Ofertas / Preventa) */}
       <section className="st-hero-zone">
         <div className="container">
-          <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-hero-compact">
-            <img
-              src="/hero-banner.jpg"
-              alt="Grand Line TCG - Mar Pirata Épico"
-              fetchPriority="high"
-              decoding="async"
-              className="st-hero-bg-img"
-            />
-            <div className="st-hero-scrim" aria-hidden="true" />
+          <div className="st-bento-grid">
+            <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-hero-compact">
+              <img
+                src="/hero-banner.jpg"
+                alt="Grand Line TCG - Mar Pirata Épico"
+                fetchPriority="high"
+                decoding="async"
+                className="st-hero-bg-img"
+              />
+              <div className="st-hero-scrim" aria-hidden="true" />
 
-            <div className="st-hero-content">
-              <div className="st-hero-top-row">
-                {/* Logo a la izquierda + Letras al costado */}
-                <div className="st-hero-brand-lockup">
-                  <div className="st-hero-logo-box">GL</div>
-                  <div>
-                    <strong className="st-hero-brand-title">{settings.storeName.toUpperCase()}</strong>
-                    <span className="st-hero-brand-sub">ARGENTINA</span>
+              <div className="st-hero-content">
+                <div className="st-hero-top-row">
+                  {/* Logo a la izquierda + Letras al costado */}
+                  <div className="st-hero-brand-lockup">
+                    <div className="st-hero-logo-box">GL</div>
+                    <div>
+                      <strong className="st-hero-brand-title">{settings.storeName.toUpperCase()}</strong>
+                      <span className="st-hero-brand-sub">ARGENTINA</span>
+                    </div>
+                  </div>
+
+                  {/* Título al costado */}
+                  <div className="st-hero-headline">
+                    <span className="st-hero-kicker">LOS MEJORES</span>
+                    <h1>
+                      TCG ORIGINALES
+                      <span>DE JAPÓN Y USA</span>
+                    </h1>
                   </div>
                 </div>
 
-                {/* Título al costado */}
-                <div className="st-hero-headline">
-                  <span className="st-hero-kicker">LOS MEJORES</span>
-                  <h1>
-                    TCG ORIGINALES
-                    <span>DE JAPÓN Y USA</span>
-                  </h1>
+                {/* 3 Sellos compactos */}
+                <div className="st-hero-trust-row">
+                  <div className="st-hero-trust-item">
+                    <ShieldCheck size={16} color="#F59E0B" aria-hidden="true" />
+                    <span>100%<br />ORIGINALES</span>
+                  </div>
+                  <div className="st-hero-trust-item">
+                    <Plane size={16} color="#F59E0B" aria-hidden="true" />
+                    <span>IMPORTADOS<br />DIRECTAMENTE</span>
+                  </div>
+                  <div className="st-hero-trust-item">
+                    <Award size={16} color="#F59E0B" aria-hidden="true" />
+                    <span>CALIDAD<br />GARANTIZADA</span>
+                  </div>
                 </div>
               </div>
+            </Link>
 
-              {/* 3 Sellos compactos */}
-              <div className="st-hero-trust-row">
-                <div className="st-hero-trust-item">
-                  <ShieldCheck size={14} color="#FBBF24" aria-hidden="true" />
-                  <span>100% ORIGINALES</span>
+            {/* Right Stacked Cards: OFERTAS & PREVENTA (exact position & style) */}
+            <div className="st-bento-side">
+              <Link to="/catalogo" className="st-side-card st-side-offers">
+                <Zap size={38} strokeWidth={1.6} className="st-side-bg-icon" aria-hidden="true" />
+                <div className="st-side-text">
+                  <h3>OFERTAS</h3>
+                  <span>DESCUENTOS ESPECIALES</span>
                 </div>
-                <div className="st-hero-trust-item">
-                  <Plane size={14} color="#FBBF24" aria-hidden="true" />
-                  <span>IMPORTADOS DIRECTAMENTE</span>
+              </Link>
+
+              <Link to="/categoria/preventas" className="st-side-card st-side-preorder">
+                <Gem size={38} strokeWidth={1.6} className="st-side-bg-icon" aria-hidden="true" />
+                <div className="st-side-text">
+                  <h3>PREVENTA</h3>
+                  <span>NUEVOS LANZAMIENTOS</span>
                 </div>
-                <div className="st-hero-trust-item">
-                  <Award size={14} color="#FBBF24" aria-hidden="true" />
-                  <span>CALIDAD GARANTIZADA</span>
-                </div>
-              </div>
+              </Link>
             </div>
-          </Link>
+          </div>
 
           {/* 4-Column Dark Feature Bar */}
           <div className="st-dark-stats-bar">
@@ -220,18 +243,76 @@ export const HomePage: React.FC = () => {
           padding: 1rem 0 1.35rem;
           color: #FFFFFF;
         }
+        .st-bento-grid {
+          display: grid;
+          grid-template-columns: 2.45fr 1fr;
+          gap: 0.85rem;
+          margin-bottom: 0.9rem;
+        }
         .st-hero-compact {
           position: relative;
           border-radius: 14px;
-          padding: 1.35rem 1.85rem;
+          padding: 1.45rem 1.85rem;
           background: #0B192C;
           border: 1px solid #262626;
           display: flex;
           align-items: center;
           overflow: hidden;
-          min-height: 185px;
-          margin-bottom: 0.9rem;
+          min-height: 225px;
           transition: border-color 0.2s;
+        }
+        .st-bento-side {
+          display: flex;
+          flex-direction: column;
+          gap: 0.85rem;
+        }
+        .st-side-card {
+          position: relative;
+          flex: 1;
+          border-radius: 12px;
+          padding: 1rem 1.25rem;
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          border: 1px solid #262626;
+          overflow: hidden;
+          transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .st-side-card:hover {
+          transform: translateY(-2px);
+          border-color: #F97316;
+        }
+        .st-side-offers {
+          background: linear-gradient(115deg, #141414 15%, #9A3412 68%, #EA580C 100%);
+        }
+        .st-side-preorder {
+          background: linear-gradient(115deg, #141414 15%, #3F2A08 75%, #5C3D0C 100%);
+        }
+        .st-side-bg-icon {
+          position: absolute;
+          top: 16%;
+          left: 50%;
+          transform: translateX(-50%);
+          color: rgba(255, 255, 255, 0.2);
+          pointer-events: none;
+        }
+        .st-side-text {
+          position: relative;
+          z-index: 2;
+        }
+        .st-side-text h3 {
+          font-size: 1.05rem;
+          font-weight: 900;
+          color: #FFFFFF;
+          line-height: 1.1;
+          margin-bottom: 0.15rem;
+        }
+        .st-side-text span {
+          display: block;
+          font-size: 0.65rem;
+          font-weight: 700;
+          color: #E4E4E7;
+          letter-spacing: 0.04em;
         }
         .st-hero-compact:hover {
           border-color: #F97316;
@@ -509,6 +590,17 @@ export const HomePage: React.FC = () => {
         }
 
         @media (max-width: 1024px) {
+          .st-bento-grid {
+            grid-template-columns: 1fr;
+          }
+          .st-bento-side {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+          }
+          .st-side-card {
+            min-height: 92px;
+          }
           .st-products-grid {
             grid-template-columns: repeat(2, 1fr);
           }
@@ -522,8 +614,26 @@ export const HomePage: React.FC = () => {
 
         @media (max-width: 640px) {
           .st-hero-compact {
-            padding: 1.05rem 1rem;
-            min-height: 155px;
+            padding: 1.1rem 1rem;
+            min-height: 165px;
+          }
+          .st-bento-side {
+            gap: 0.6rem;
+          }
+          .st-side-card {
+            padding: 0.8rem 0.9rem;
+            min-height: 82px;
+          }
+          .st-side-bg-icon {
+            width: 28px;
+            height: 28px;
+            top: 12%;
+          }
+          .st-side-text h3 {
+            font-size: 0.94rem;
+          }
+          .st-side-text span {
+            font-size: 0.58rem;
           }
           .st-hero-scrim {
             background: linear-gradient(90deg, rgba(10, 18, 32, 0.92) 0%, rgba(10, 18, 32, 0.72) 55%, rgba(10, 18, 32, 0.22) 100%);
