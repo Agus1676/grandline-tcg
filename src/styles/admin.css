@@ -34,7 +34,8 @@
   --adm-shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, 0.18);
 
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background-color: var(--adm-bg);
   color: var(--adm-text);
   font-family: var(--font-body, 'Inter', system-ui, -apple-system, sans-serif);
@@ -89,8 +90,6 @@
   border-right: 1px solid var(--adm-sidebar-border);
   display: flex;
   flex-direction: column;
-  position: sticky;
-  top: 0;
   height: 100vh;
   z-index: 40;
   transition: width 0.18s ease, transform 0.2s ease;
@@ -237,6 +236,8 @@
 .adm-main-col {
   flex: 1;
   min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -832,6 +833,11 @@
 }
 
 @media print {
+  .adm-root,
+  .adm-main-col {
+    height: auto !important;
+    overflow: visible !important;
+  }
   .adm-sidebar,
   .adm-topbar,
   .no-print {
