@@ -252,14 +252,48 @@ export const HomePage: React.FC = () => {
         .st-hero-compact {
           position: relative;
           border-radius: 14px;
-          padding: 1.45rem 1.85rem;
+          padding: 1.75rem 2.1rem;
           background: #0B192C;
           border: 1px solid #262626;
           display: flex;
           align-items: center;
           overflow: hidden;
-          min-height: 225px;
-          transition: border-color 0.2s;
+          min-height: 268px;
+          transition: border-color 0.25s ease, box-shadow 0.3s ease, transform 0.25s ease;
+        }
+        .st-hero-compact::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: -75%;
+          width: 45%;
+          height: 100%;
+          background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%);
+          transform: skewX(-20deg);
+          pointer-events: none;
+          z-index: 3;
+          transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .st-hero-compact:hover {
+          border-color: #F97316;
+          box-shadow: 0 14px 34px -10px rgba(249, 115, 22, 0.35);
+          transform: translateY(-2px);
+        }
+        .st-hero-compact:hover::after {
+          left: 130%;
+        }
+        .st-hero-bg-img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center right;
+          z-index: 0;
+          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .st-hero-compact:hover .st-hero-bg-img {
+          transform: scale(1.06);
         }
         .st-bento-side {
           display: flex;
@@ -270,17 +304,33 @@ export const HomePage: React.FC = () => {
           position: relative;
           flex: 1;
           border-radius: 12px;
-          padding: 1rem 1.25rem;
+          padding: 1.15rem 1.35rem;
           display: flex;
           flex-direction: column;
           justify-content: flex-end;
           border: 1px solid #262626;
           overflow: hidden;
-          transition: transform 0.2s ease, border-color 0.2s ease;
+          transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .st-side-card::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: -80%;
+          width: 50%;
+          height: 100%;
+          background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%);
+          transform: skewX(-20deg);
+          pointer-events: none;
+          transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .st-side-card:hover {
-          transform: translateY(-2px);
+          transform: translateY(-3px);
           border-color: #F97316;
+          box-shadow: 0 12px 26px -8px rgba(249, 115, 22, 0.35);
+        }
+        .st-side-card:hover::after {
+          left: 135%;
         }
         .st-side-offers {
           background: linear-gradient(115deg, #141414 15%, #9A3412 68%, #EA580C 100%);
@@ -295,6 +345,11 @@ export const HomePage: React.FC = () => {
           transform: translateX(-50%);
           color: rgba(255, 255, 255, 0.2);
           pointer-events: none;
+          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+        }
+        .st-side-card:hover .st-side-bg-icon {
+          transform: translateX(-50%) scale(1.18) rotate(-6deg);
+          color: rgba(255, 255, 255, 0.42);
         }
         .st-side-text {
           position: relative;
@@ -614,8 +669,8 @@ export const HomePage: React.FC = () => {
 
         @media (max-width: 640px) {
           .st-hero-compact {
-            padding: 1.1rem 1rem;
-            min-height: 165px;
+            padding: 1.2rem 1rem;
+            min-height: 192px;
           }
           .st-bento-side {
             gap: 0.6rem;
@@ -706,6 +761,26 @@ export const HomePage: React.FC = () => {
           .st-dark-stat:nth-child(2) { border-right: none; }
           .st-dark-stat:nth-child(1),
           .st-dark-stat:nth-child(2) { border-bottom: 1px solid #262626; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .st-hero-compact,
+          .st-hero-bg-img,
+          .st-side-card,
+          .st-side-bg-icon {
+            transition: none;
+          }
+          .st-hero-compact::after,
+          .st-side-card::after {
+            display: none;
+          }
+          .st-hero-compact:hover,
+          .st-hero-compact:hover .st-hero-bg-img,
+          .st-side-card:hover {
+            transform: none;
+          }
+          .st-side-card:hover .st-side-bg-icon {
+            transform: translateX(-50%);
+          }
         }
       `}</style>
     </div>
