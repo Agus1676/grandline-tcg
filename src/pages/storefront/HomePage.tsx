@@ -166,7 +166,7 @@ export const HomePage: React.FC = () => {
             {/* OFERTAS al final */}
             <Link to="/catalogo" className="st-circle-item st-circle-offer">
               <div className="st-circle-bubble st-bubble-offer">
-                <Tag size={30} color="#EA580C" strokeWidth={2.2} aria-hidden="true" />
+                <Tag size={42} color="#EA580C" strokeWidth={2.1} aria-hidden="true" />
               </div>
               <span>OFERTAS</span>
             </Link>
@@ -174,7 +174,7 @@ export const HomePage: React.FC = () => {
             {/* PREVENTA al final */}
             <Link to="/categoria/preventas" className="st-circle-item">
               <div className="st-circle-bubble">
-                <Hourglass size={30} color="#0F172A" strokeWidth={2.2} aria-hidden="true" />
+                <Hourglass size={42} color="#0F172A" strokeWidth={2.1} aria-hidden="true" />
               </div>
               <span>PREVENTA</span>
             </Link>
@@ -483,19 +483,19 @@ export const HomePage: React.FC = () => {
           white-space: nowrap;
         }
 
-        /* Category Circles — Single Horizontal Row */
+        /* Category Circles — Large 3D Bubbles in Single Horizontal Row */
         .st-circles-row {
           display: flex;
           align-items: flex-start;
           justify-content: center;
-          gap: 1.45rem;
+          gap: 1.75rem;
           flex-wrap: nowrap;
           overflow-x: auto;
           scroll-snap-type: x mandatory;
           -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
-          padding: 0.35rem 0.25rem 0.75rem;
-          margin-bottom: 1.35rem;
+          padding: 0.5rem 0.25rem 0.9rem;
+          margin-bottom: 1.5rem;
         }
         .st-circles-row::-webkit-scrollbar {
           display: none;
@@ -504,28 +504,28 @@ export const HomePage: React.FC = () => {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 0.45rem;
+          gap: 0.6rem;
           flex: 0 0 auto;
-          width: 90px;
+          width: 120px;
           text-align: center;
           scroll-snap-align: start;
         }
         .st-circle-bubble {
-          width: 80px;
-          height: 80px;
+          width: 112px;
+          height: 112px;
           border-radius: 50%;
-          background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, #E5E7EB 100%);
-          border: 1px solid #E5E7EB;
-          box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+          background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #E5E7EB 100%);
+          border: 1px solid #D1D5DB;
+          box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12), inset 0 -4px 10px rgba(0, 0, 0, 0.06);
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0.8rem;
+          padding: 1rem;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .st-circle-item:hover .st-circle-bubble {
           transform: translateY(-4px);
-          box-shadow: 0 10px 22px rgba(234, 88, 12, 0.22);
+          box-shadow: 0 12px 24px rgba(234, 88, 12, 0.24), inset 0 -4px 10px rgba(0, 0, 0, 0.06);
         }
         .st-circle-bubble img {
           max-width: 100%;
@@ -533,10 +533,10 @@ export const HomePage: React.FC = () => {
           object-fit: contain;
         }
         .st-circle-item span {
-          font-size: 0.7rem;
+          font-size: 0.78rem;
           font-weight: 800;
           color: #1F2937;
-          letter-spacing: 0.02em;
+          letter-spacing: 0.03em;
           white-space: nowrap;
         }
         .st-circle-offer span {
@@ -661,18 +661,18 @@ export const HomePage: React.FC = () => {
           }
           .st-circles-row {
             justify-content: flex-start;
-            gap: 0.85rem;
+            gap: 1rem;
           }
           .st-circle-item {
-            width: 74px;
+            width: 92px;
           }
           .st-circle-bubble {
-            width: 68px;
-            height: 68px;
-            padding: 0.6rem;
+            width: 86px;
+            height: 86px;
+            padding: 0.75rem;
           }
           .st-circle-item span {
-            font-size: 0.64rem;
+            font-size: 0.7rem;
           }
           .st-orange-strip {
             padding: 0.6rem 0.35rem;
