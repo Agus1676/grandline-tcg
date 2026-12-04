@@ -1,388 +1,709 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Plus,
+  Search,
+  Edit3,
+  Trash2,
+  Download,
+  Upload,
+  X,
+  Check,
+  Package,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
-import { Plus, Search, Edit, Trash2, X } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd, slugify } from '../../lib/utils';
-import { Product, GameType, TcgCategory } from '../../types';
+import { GameType, Product, ProductStatus, TcgCategory } from '../../types';
+import { useToast } from '../../components/admin/ToastContext';
 
-export const AdminProducts: React.FC = () => {
-  const { products, addProduct, updateProduct, deleteProduct } = useStore();
+const GAME_OPTIONS: Array<{ value: GameType; label: string }> = [
+  { value: 'pokemon', label: 'Pokémon' },
+  { value: 'onepiece', label: 'One Piece' },
+  { value: 'yugioh', label: 'Yu-Gi-Oh!' },
+  { value: 'magic', label: 'Magic' },
+  { value: 'dragonball', label: 'Dragon Ball' },
+  { value: 'accessories', label: 'Accesorios' },
+  { value: 'other', label: 'Otros' },
+];
+
+const TCG_CATEGORIES: Array<{ value: TcgCategory; label: string }> = [
+  { value: 'singles', label: 'Cartas Sueltas' },
+  { value: 'booster_box', label: 'Booster Box' },
+  { value: 'etb', label: 'Elite Trainer Box' },
+  { value: 'packs', label: 'Sobres / Packs' },
+  { value: 'special_collection', label: 'Colección Especial' },
+  { value: 'accessories', label: 'Accesorios' },
+  { value: 'preorder', label: 'Preventa' },
+];
+
+const CONDITIONS: Product['condition'][] = [
+  'Sellado Nuevo',
+  'Near Mint (NM)',
+  'Mint',
+  'Lightly Played (LP)',
+  'Graded PSA 10',
+  'Graded PSA 9',
+];
+
+const LANGUAGES: Product['language'][] = ['Inglés', 'Japonés', 'Español', 'Multi'];
+
+type ProductFormState = Omit<Product, 'id'>;
+
+const EMPTY_FORM: ProductFormState = {
+  sku: '',
+  slug: '',
+  name: '',
+  game: 'pokemon',
+  tcgCategory: 'singles',
+  expansion: '',
+  cardNumber: '',
+  cardRarity: '',
+  condition: 'Near Mint (NM)',
+  language: 'Inglés',
+  tagline: 'Importación oficial verificada',
+  description: '',
+  status: 'published',
+  priceUsd: 0,
+  costUsd: 0,
+  compareAtPriceUsd: undefined,
+  stock: 1,
+  minStockAlert: 3,
+  images: [
+    {
+      id: 'img-1',
+      url: 'https://images.unsplash.com/photo-1613771404784-3a5686aa2be3?auto=format&fit=crop&q=80&w=600',
+      altText: 'Carta TCG',
+      sortOrder: 1,
+    },
+  ],
+  variants: [],
+  isFeatured: false,
+  isNewArrival: true,
+  isBestSeller: false,
+  isPreorder: false,
+  releaseDate: '',
+  hideWhenOutOfStock: false,
+  rating: 5.0,
+  reviewCount: 0,
+};
+
+export function AdminProducts() {
+  const { products, addProduct, updateProduct, deleteProduct, bulkUpdatePrices } = useStore();
   const { usdToArs, settings: exchangeSettings } = useExchangeRate();
+  const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [search, setSearch] = useState('');
-  const [filterGame, setFilterGame] = useState('all');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [gameFilter, setGameFilter] = useState<'all' | GameType>('all');
+  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [inlineEdit, setInlineEdit] = useState<{ id: string; field: 'priceUsd' | 'stock'; value: string } | null>(null);
 
-  const [formData, setFormData] = useState({
-    name: '',
-    game: 'pokemon' as GameType,
-    tcgCategory: 'booster_box' as TcgCategory,
-    expansion: '',
-    cardRarity: '',
-    cardNumber: '',
-    language: 'Japonés' as 'Japonés' | 'Inglés' | 'Español' | 'Multi',
-    condition: 'Sellado Nuevo' as 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)',
-    tagline: '',
-    description: '',
-    priceUsd: 120,
-    compareAtPriceUsd: 0,
-    stock: 5,
-    imageUrl: '',
-    isFeatured: true,
-    isBestSeller: false,
-    isPreorder: false,
-  });
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const [imageUrlInput, setImageUrlInput] = useState('');
 
-  const openCreateModal = () => {
-    setEditingProduct(null);
-    setFormData({
-      name: '',
-      game: 'pokemon',
-      tcgCategory: 'booster_box',
-      expansion: 'Pokémon 151',
-      cardRarity: '',
-      cardNumber: '',
-      language: 'Japonés',
-      condition: 'Sellado Nuevo',
-      tagline: 'Producto oficial importado sellado de fábrica.',
-      description: 'Original de fábrica con garantía de autenticidad.',
-      priceUsd: 120,
-      compareAtPriceUsd: 0,
-      stock: 5,
-      imageUrl: 'https://images.pokemontcg.io/sv3pt5/199_hires.png',
-      isFeatured: true,
-      isBestSeller: false,
-      isPreorder: false,
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (gameFilter !== 'all' && p.game !== gameFilter) return false;
+      if (stockFilter === 'low' && p.stock > (p.minStockAlert ?? 3)) return false;
+      if (stockFilter === 'out' && p.stock > 0) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        p.expansion.toLowerCase().includes(q) ||
+        (p.cardNumber || '').toLowerCase().includes(q)
+      );
     });
-    setIsModalOpen(true);
+  }, [products, search, gameFilter, stockFilter]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   };
 
-  const openEditModal = (p: Product) => {
-    setEditingProduct(p);
-    setFormData({
-      name: p.name,
-      game: p.game,
-      tcgCategory: p.tcgCategory,
-      expansion: p.expansion,
-      cardRarity: p.cardRarity || '',
-      cardNumber: p.cardNumber || '',
-      language: p.language,
-      condition: p.condition,
-      tagline: p.tagline,
-      description: p.description,
-      priceUsd: p.priceUsd,
-      compareAtPriceUsd: p.compareAtPriceUsd || 0,
-      stock: p.stock,
-      imageUrl: p.images[0]?.url || '',
-      isFeatured: !!p.isFeatured,
-      isBestSeller: !!p.isBestSeller,
-      isPreorder: !!p.isPreorder,
-    });
-    setIsModalOpen(true);
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filtered.length && filtered.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filtered.map((p) => p.id));
+    }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const commitInlineEdit = () => {
+    if (!inlineEdit) return;
+    const num = Number(inlineEdit.value);
+    if (!Number.isNaN(num) && num >= 0) {
+      updateProduct(
+        inlineEdit.id,
+        inlineEdit.field === 'priceUsd' ? { priceUsd: num } : { stock: Math.round(num) },
+        inlineEdit.field === 'stock' ? 'ajuste_admin' : undefined
+      );
+      showToast('Producto actualizado inline', { type: 'success' });
+    }
+    setInlineEdit(null);
+  };
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm({
+      ...EMPTY_FORM,
+      sku: `GL-${Math.floor(1000 + Math.random() * 9000)}`,
+    });
+    setImageUrlInput(EMPTY_FORM.images[0]?.url || '');
+    setDrawerOpen(true);
+  };
+
+  const openEdit = (p: Product) => {
+    setEditingId(p.id);
+    const { id: _id, ...rest } = p;
+    setForm({ ...rest });
+    setImageUrlInput(p.images[0]?.url || '');
+    setDrawerOpen(true);
+  };
+
+  const handleSaveDrawer = (e: React.FormEvent) => {
     e.preventDefault();
-    const productPayload = {
-      name: formData.name,
-      slug: slugify(formData.name),
-      game: formData.game,
-      tcgCategory: formData.tcgCategory,
-      expansion: formData.expansion,
-      cardRarity: formData.cardRarity || undefined,
-      cardNumber: formData.cardNumber || undefined,
-      language: formData.language,
-      condition: formData.condition,
-      tagline: formData.tagline,
-      description: formData.description,
-      status: 'published' as const,
-      priceUsd: Number(formData.priceUsd),
-      compareAtPriceUsd: formData.compareAtPriceUsd ? Number(formData.compareAtPriceUsd) : undefined,
-      stock: Number(formData.stock),
-      isFeatured: formData.isFeatured,
-      isBestSeller: formData.isBestSeller,
-      isPreorder: formData.isPreorder,
-      rating: editingProduct?.rating ?? 5.0,
-      reviewCount: editingProduct?.reviewCount ?? 15,
-      features: editingProduct?.features,
-      specs: editingProduct?.specs,
-      images: [
-        {
-          id: editingProduct?.images[0]?.id || `img-${Date.now()}`,
-          url: formData.imageUrl || 'https://images.pokemontcg.io/sv3pt5/199_hires.png',
-          altText: formData.name,
-          sortOrder: 1,
-        },
-      ],
-      variants: [
-        {
-          id: editingProduct?.variants[0]?.id || `var-${Date.now()}`,
-          productId: editingProduct?.id || 'new',
-          sku: editingProduct?.variants[0]?.sku || `GL-${slugify(formData.name).slice(0, 10).toUpperCase()}`,
-          title: editingProduct?.variants[0]?.title || 'Estándar',
-          language: formData.language,
-          condition: formData.condition,
-          priceUsd: Number(formData.priceUsd),
-          compareAtPriceUsd: formData.compareAtPriceUsd ? Number(formData.compareAtPriceUsd) : undefined,
-          stock: Number(formData.stock),
-          isDefault: true,
-        },
-      ],
+    if (!form.name.trim()) {
+      showToast('El nombre del producto es obligatorio', { type: 'warning' });
+      return;
+    }
+    const firstImg = imageUrlInput.trim()
+      ? [{ id: form.images[0]?.id || 'img-1', url: imageUrlInput.trim(), altText: form.name, sortOrder: 1 }, ...form.images.slice(1)]
+      : form.images;
+
+    const payload: ProductFormState = {
+      ...form,
+      slug: form.slug.trim() || slugify(form.name),
+      images: firstImg,
     };
 
-    if (editingProduct) {
-      updateProduct(editingProduct.id, productPayload);
+    if (editingId) {
+      updateProduct(editingId, payload, 'ajuste_admin');
+      showToast('Producto actualizado', { type: 'success', description: payload.name });
     } else {
-      addProduct(productPayload);
+      addProduct(payload);
+      showToast('Producto creado', { type: 'success', description: payload.name });
     }
-    setIsModalOpen(false);
+    setDrawerOpen(false);
   };
 
-  const filtered = products.filter((p) => {
-    if (filterGame !== 'all' && p.game !== filterGame) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return p.name.toLowerCase().includes(q) || p.expansion.toLowerCase().includes(q);
+  const handleBulkAction = (action: 'publish' | 'draft' | 'plus10' | 'delete') => {
+    if (selectedIds.length === 0) return;
+    if (action === 'plus10') {
+      bulkUpdatePrices({
+        scope: 'selected',
+        selectedIds,
+        mode: 'percent',
+        amount: 10,
+        roundArsTo: 100,
+        blueRate: exchangeSettings.blueRate,
+      });
+      showToast(`+10% aplicado a ${selectedIds.length} productos`, { type: 'success' });
+    } else if (action === 'publish' || action === 'draft') {
+      const nextStatus: ProductStatus = action === 'publish' ? 'published' : 'draft';
+      selectedIds.forEach((id) => updateProduct(id, { status: nextStatus }));
+      showToast(`${selectedIds.length} productos ${action === 'publish' ? 'publicados' : 'pausados'}`, { type: 'info' });
+    } else if (action === 'delete') {
+      selectedIds.forEach((id) => deleteProduct(id));
+      showToast(`${selectedIds.length} productos eliminados`, { type: 'warning' });
+      setSelectedIds([]);
     }
-    return true;
-  });
-
-  const inputStyle: React.CSSProperties = {
-    width: '100%',
-    padding: '0.58rem 0.8rem',
-    border: '1px solid #CBD5E1',
-    borderRadius: '8px',
-    fontSize: '0.88rem',
-    backgroundColor: '#FFFFFF',
   };
+
+  const handleExportCsv = () => {
+    const headers = ['sku', 'name', 'game', 'tcgCategory', 'expansion', 'condition', 'language', 'priceUsd', 'costUsd', 'stock', 'status'];
+    const rows = products.map((p) =>
+      [
+        p.sku || '',
+        `"${p.name.replace(/"/g, '""')}"`,
+        p.game,
+        p.tcgCategory,
+        `"${p.expansion.replace(/"/g, '""')}"`,
+        p.condition,
+        p.language,
+        p.priceUsd,
+        p.costUsd ?? 0,
+        p.stock,
+        p.status,
+      ].join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `grandline-catalogo-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Catálogo exportado en CSV', { type: 'success' });
+  };
+
+  const handleImportCsv = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) {
+        showToast('El CSV está vacío o sin filas de datos', { type: 'error' });
+        return;
+      }
+      let imported = 0;
+      lines.slice(1).forEach((line) => {
+        const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+        const [sku, name, game, tcgCategory, expansion, condition, language, priceUsdStr, costUsdStr, stockStr] = cols;
+        if (!name) return;
+        addProduct({
+          ...EMPTY_FORM,
+          sku: sku || `IMP-${Math.floor(1000 + Math.random() * 9000)}`,
+          slug: slugify(name),
+          name,
+          game: (GAME_OPTIONS.some((g) => g.value === game) ? game : 'pokemon') as GameType,
+          tcgCategory: (TCG_CATEGORIES.some((c) => c.value === tcgCategory) ? tcgCategory : 'singles') as TcgCategory,
+          expansion: expansion || 'Importado CSV',
+          condition: (CONDITIONS.includes(condition as Product['condition']) ? condition : 'Near Mint (NM)') as Product['condition'],
+          language: (LANGUAGES.includes(language as Product['language']) ? language : 'Inglés') as Product['language'],
+          priceUsd: Number(priceUsdStr) || 10,
+          costUsd: Number(costUsdStr) || 6,
+          stock: Number(stockStr) || 1,
+          status: 'published',
+        });
+        imported += 1;
+      });
+      showToast(`Importación CSV completada`, { type: 'success', description: `${imported} cartas agregadas al catálogo.` });
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const marginPct =
+    form.priceUsd > 0 && form.costUsd !== undefined
+      ? (((form.priceUsd - form.costUsd) / form.priceUsd) * 100).toFixed(1)
+      : '—';
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div className="adm-page-header">
         <div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 900 }}>Productos & Cartas</h1>
-          <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            Administrá tu catálogo en USD, stock y rarezas.
+          <h1 className="adm-page-title">Productos, Cartas TCG & Stock</h1>
+          <p className="adm-page-sub">
+            Doble clic en Precio USD o Stock para editar inline. Gestión completa de rarezas, costos privados y CSV.
           </p>
         </div>
 
-        <button onClick={openCreateModal} className="btn btn-primary">
-          <Plus size={17} />
-          <span>Nuevo Producto</span>
-        </button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <input ref={fileInputRef} type="file" accept=".csv" onChange={handleImportCsv} style={{ display: 'none' }} />
+          <button type="button" onClick={() => fileInputRef.current?.click()} className="adm-btn adm-btn-secondary">
+            <Upload size={14} /> Importar CSV
+          </button>
+          <button type="button" onClick={handleExportCsv} className="adm-btn adm-btn-secondary">
+            <Download size={14} /> Exportar CSV
+          </button>
+          <button type="button" onClick={openCreate} className="adm-btn adm-btn-accent">
+            <Plus size={15} /> Nueva Carta / Producto
+          </button>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', padding: '0.9rem 1rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', marginBottom: '1.25rem' }}>
-        <div style={{ position: 'relative', width: '280px' }}>
+      <div className="adm-card adm-card-pad" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+        <div style={{ position: 'relative', flex: '1 1 260px' }}>
+          <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--adm-muted)' }} />
           <input
             type="text"
-            placeholder="Buscar carta o expansión..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem 0.8rem 0.5rem 2.1rem', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }}
+            placeholder="Buscar por nombre, SKU, expansión o número..."
+            aria-label="Filtrar productos"
+            className="adm-input"
+            style={{ paddingLeft: 32 }}
           />
-          <Search size={15} color="#64748B" style={{ position: 'absolute', left: '0.7rem', top: '0.68rem' }} />
         </div>
 
-        <div style={{ display: 'flex', gap: '0.45rem' }}>
-          {[
-            { id: 'all', label: `Todos (${products.length})` },
-            { id: 'pokemon', label: 'Pokémon' },
-            { id: 'onepiece', label: 'One Piece' },
-            { id: 'accessories', label: 'Accesorios' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFilterGame(tab.id)}
-              style={{
-                padding: '0.4rem 0.8rem',
-                borderRadius: '6px',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                backgroundColor: filterGame === tab.id ? '#0F172A' : '#F1F5F9',
-                color: filterGame === tab.id ? '#FFFFFF' : '#334155',
-              }}
-            >
-              {tab.label}
-            </button>
+        <select
+          aria-label="Filtrar por juego"
+          value={gameFilter}
+          onChange={(e) => setGameFilter(e.target.value as 'all' | GameType)}
+          className="adm-select"
+          style={{ width: 170 }}
+        >
+          <option value="all">Todos los juegos</option>
+          {GAME_OPTIONS.map((g) => (
+            <option key={g.value} value={g.value}>{g.label}</option>
           ))}
+        </select>
+
+        <select
+          aria-label="Filtrar por stock"
+          value={stockFilter}
+          onChange={(e) => setStockFilter(e.target.value as 'all' | 'low' | 'out')}
+          className="adm-select"
+          style={{ width: 170 }}
+        >
+          <option value="all">Todo el stock</option>
+          <option value="low">Stock crítico</option>
+          <option value="out">Sin stock (0)</option>
+        </select>
+      </div>
+
+      <div className="adm-card" style={{ overflow: 'hidden' }}>
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th style={{ width: 36 }}>
+                  <input
+                    type="checkbox"
+                    aria-label="Seleccionar todos"
+                    checked={selectedIds.length === filtered.length && filtered.length > 0}
+                    onChange={toggleSelectAll}
+                  />
+                </th>
+                <th>Carta / Producto</th>
+                <th>Juego & Set</th>
+                <th>Precio USD</th>
+                <th>ARS (Blue)</th>
+                <th>Costo / Margen</th>
+                <th>Stock</th>
+                <th>Estado</th>
+                <th style={{ textAlign: 'right' }}>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: 36, color: 'var(--adm-muted)' }}>
+                    <Package size={24} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
+                    No hay productos que coincidan con el filtro.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((p) => {
+                  const isEditingPrice = inlineEdit?.id === p.id && inlineEdit.field === 'priceUsd';
+                  const isEditingStock = inlineEdit?.id === p.id && inlineEdit.field === 'stock';
+                  const cost = p.costUsd ?? 0;
+                  const margin = p.priceUsd > 0 ? Math.round(((p.priceUsd - cost) / p.priceUsd) * 100) : 0;
+                  const isLow = p.stock <= (p.minStockAlert ?? 3);
+
+                  return (
+                    <tr key={p.id}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Seleccionar ${p.name}`}
+                          checked={selectedIds.includes(p.id)}
+                          onChange={() => toggleSelect(p.id)}
+                        />
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <img
+                            src={p.images[0]?.url || ''}
+                            alt=""
+                            style={{ width: 38, height: 38, borderRadius: 7, objectFit: 'cover', border: '1px solid var(--adm-border)' }}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 13 }}>{p.name}</div>
+                            <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>
+                              {p.sku || 'SIN-SKU'} • {p.condition} • {p.language}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, fontSize: 12 }}>{p.game}</div>
+                        <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>{p.expansion}</div>
+                      </td>
+                      <td
+                        className="adm-num"
+                        onDoubleClick={() => setInlineEdit({ id: p.id, field: 'priceUsd', value: String(p.priceUsd) })}
+                        title="Doble clic para editar USD"
+                        style={{ cursor: 'pointer', fontWeight: 700 }}
+                      >
+                        {isEditingPrice ? (
+                          <input
+                            type="number"
+                            autoFocus
+                            value={inlineEdit.value}
+                            onChange={(e) => setInlineEdit({ ...inlineEdit, value: e.target.value })}
+                            onKeyDown={(e) => e.key === 'Enter' && commitInlineEdit()}
+                            onBlur={commitInlineEdit}
+                            className="adm-input adm-input-sm adm-num"
+                            style={{ width: 76 }}
+                          />
+                        ) : (
+                          <span>{formatCurrencyUsd(p.priceUsd)}</span>
+                        )}
+                      </td>
+                      <td className="adm-num" style={{ fontWeight: 600 }}>{formatCurrencyArs(usdToArs(p.priceUsd))}</td>
+                      <td className="adm-num" style={{ fontSize: 12 }}>
+                        <div>Costo: {formatCurrencyUsd(cost)}</div>
+                        <div style={{ color: margin >= 25 ? '#059669' : '#D97706', fontWeight: 700 }}>{margin}% margen</div>
+                      </td>
+                      <td
+                        className="adm-num"
+                        onDoubleClick={() => setInlineEdit({ id: p.id, field: 'stock', value: String(p.stock) })}
+                        title="Doble clic para editar stock"
+                        style={{ cursor: 'pointer' }}
+                      >
+                        {isEditingStock ? (
+                          <input
+                            type="number"
+                            autoFocus
+                            value={inlineEdit.value}
+                            onChange={(e) => setInlineEdit({ ...inlineEdit, value: e.target.value })}
+                            onKeyDown={(e) => e.key === 'Enter' && commitInlineEdit()}
+                            onBlur={commitInlineEdit}
+                            className="adm-input adm-input-sm adm-num"
+                            style={{ width: 64 }}
+                          />
+                        ) : (
+                          <span className={`adm-badge ${p.stock === 0 ? 'adm-badge-danger' : isLow ? 'adm-badge-warning' : 'adm-badge-success'}`}>
+                            {p.stock} u.
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateProduct(p.id, { status: p.status === 'published' ? 'draft' : 'published' })
+                          }
+                          className={`adm-badge ${p.status === 'published' ? 'adm-badge-success' : 'adm-badge-neutral'}`}
+                        >
+                          {p.status === 'published' ? 'Activo' : 'Borrador'}
+                        </button>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(p)}
+                            aria-label={`Editar ${p.name}`}
+                            className="adm-btn adm-btn-secondary adm-btn-sm"
+                          >
+                            <Edit3 size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteProduct(p.id);
+                              showToast('Producto eliminado', { type: 'warning', description: p.name });
+                            }}
+                            aria-label={`Eliminar ${p.name}`}
+                            className="adm-btn adm-btn-danger-soft adm-btn-sm"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-          <thead>
-            <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left' }}>
-              <th style={{ padding: '0.75rem 1rem' }}>Producto</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Expansión</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Condición / Idioma</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Precio USD / ARS</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Stock</th>
-              <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((prod) => (
-              <tr key={prod.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                <td style={{ padding: '0.75rem 1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-                    <img src={prod.images[0]?.url} alt={prod.name} style={{ width: '40px', height: '40px', objectFit: 'contain', backgroundColor: '#F8FAFC', borderRadius: '6px' }} />
-                    <div>
-                      <div style={{ fontWeight: 700, color: '#0F172A' }}>{prod.name}</div>
-                      <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{prod.cardRarity || prod.tcgCategory}</div>
-                    </div>
-                  </div>
-                </td>
-                <td style={{ padding: '0.75rem 1rem' }}>{prod.expansion}</td>
-                <td style={{ padding: '0.75rem 1rem' }}>
-                  <div style={{ fontWeight: 600 }}>{prod.condition}</div>
-                  <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{prod.language}</div>
-                </td>
-                <td style={{ padding: '0.75rem 1rem' }}>
-                  <div style={{ fontWeight: 800 }}>{formatCurrencyUsd(prod.priceUsd)}</div>
-                  <div style={{ fontSize: '0.74rem', color: '#0284C7', fontWeight: 700 }}>{formatCurrencyArs(usdToArs(prod.priceUsd))}</div>
-                </td>
-                <td style={{ padding: '0.75rem 1rem' }}>
-                  <span style={{ padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.74rem', fontWeight: 700, backgroundColor: prod.stock <= 2 ? '#FEE2E2' : '#DCFCE7', color: prod.stock <= 2 ? '#DC2626' : '#15803D' }}>
-                    {prod.stock} u.
-                  </span>
-                </td>
-                <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
-                  <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
-                    <button onClick={() => openEditModal(prod)} style={{ padding: '0.38rem', border: '1px solid #E2E8F0', borderRadius: '6px', color: '#0F172A' }} title="Editar">
-                      <Edit size={15} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`¿Eliminar "${prod.name}"?`)) deleteProduct(prod.id);
-                      }}
-                      style={{ padding: '0.38rem', border: '1px solid #FECACA', borderRadius: '6px', color: '#DC2626' }}
-                      title="Eliminar"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {selectedIds.length > 0 && (
+        <div className="adm-bulk-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <SlidersHorizontal size={15} />
+            <span className="adm-num">{selectedIds.length} seleccionados</span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" onClick={() => handleBulkAction('plus10')} className="adm-btn adm-btn-secondary adm-btn-sm">
+              +10% Precio USD
+            </button>
+            <button type="button" onClick={() => handleBulkAction('publish')} className="adm-btn adm-btn-secondary adm-btn-sm">
+              Publicar
+            </button>
+            <button type="button" onClick={() => handleBulkAction('draft')} className="adm-btn adm-btn-secondary adm-btn-sm">
+              Pausar
+            </button>
+            <button type="button" onClick={() => handleBulkAction('delete')} className="adm-btn adm-btn-accent adm-btn-sm">
+              Eliminar
+            </button>
+            <button type="button" onClick={() => setSelectedIds([])} className="adm-btn adm-btn-ghost adm-btn-sm" style={{ color: '#CBD5E1' }}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
 
-      {isModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 100, backgroundColor: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '640px', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-lg)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h2 style={{ fontSize: '1.25rem' }}>{editingProduct ? 'Editar Producto' : 'Nuevo Producto / Carta'}</h2>
-              <button onClick={() => setIsModalOpen(false)} style={{ color: '#64748B' }}><X size={20} /></button>
+      {drawerOpen && (
+        <div className="adm-drawer-backdrop" onClick={() => setDrawerOpen(false)}>
+          <form className="adm-drawer" onClick={(e) => e.stopPropagation()} onSubmit={handleSaveDrawer}>
+            <div className="adm-drawer-header">
+              <div>
+                <h2 style={{ fontSize: 16, fontWeight: 700 }}>
+                  {editingId ? 'Editar Carta / Producto' : 'Nueva Carta / Producto'}
+                </h2>
+                <p style={{ fontSize: 11.5, color: 'var(--adm-muted)' }}>
+                  Completá los atributos TCG, costos privados y etiquetas de visibilidad.
+                </p>
+              </div>
+              <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Cerrar panel" className="adm-btn-ghost" style={{ padding: 6, borderRadius: 6 }}>
+                <X size={18} />
+              </button>
             </div>
 
-            <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Nombre *</label>
-                <input type="text" required value={formData.name} onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))} style={inputStyle} />
+            <div className="adm-drawer-body">
+              <div className="adm-field">
+                <label htmlFor="p-name" className="adm-label">Título del Producto / Carta *</label>
+                <input id="p-name" type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="adm-input" />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.9rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Juego</label>
-                  <select value={formData.game} onChange={(e) => setFormData((p) => ({ ...p, game: e.target.value as any }))} style={inputStyle}>
-                    <option value="pokemon">Pokémon TCG</option>
-                    <option value="onepiece">One Piece Card Game</option>
-                    <option value="accessories">Accesorios</option>
-                  </select>
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="p-sku" className="adm-label">SKU / Código único</label>
+                  <input id="p-sku" type="text" value={form.sku || ''} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="adm-input" />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Categoría</label>
-                  <select value={formData.tcgCategory} onChange={(e) => setFormData((p) => ({ ...p, tcgCategory: e.target.value as any }))} style={inputStyle}>
-                    <option value="booster_box">Booster Box</option>
-                    <option value="etb">Elite Trainer Box (ETB)</option>
-                    <option value="singles">Single / Carta Suelta</option>
-                    <option value="preorder">Preventa</option>
-                    <option value="accessories">Accesorios</option>
-                  </select>
+                <div className="adm-field">
+                  <label htmlFor="p-slug" className="adm-label">Slug SEO</label>
+                  <input id="p-slug" type="text" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="auto-generado" className="adm-input" />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.9rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Expansión / Set</label>
-                  <input type="text" required value={formData.expansion} onChange={(e) => setFormData((p) => ({ ...p, expansion: e.target.value }))} style={inputStyle} />
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="p-game" className="adm-label">Juego</label>
+                  <select id="p-game" value={form.game} onChange={(e) => setForm({ ...form, game: e.target.value as GameType })} className="adm-select">
+                    {GAME_OPTIONS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  </select>
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Idioma</label>
-                  <select value={formData.language} onChange={(e) => setFormData((p) => ({ ...p, language: e.target.value as any }))} style={inputStyle}>
-                    <option value="Japonés">Japonés</option>
-                    <option value="Inglés">Inglés</option>
-                    <option value="Español">Español</option>
-                    <option value="Multi">Multi</option>
+                <div className="adm-field">
+                  <label htmlFor="p-cat" className="adm-label">Categoría</label>
+                  <select id="p-cat" value={form.tcgCategory} onChange={(e) => setForm({ ...form, tcgCategory: e.target.value as TcgCategory })} className="adm-select">
+                    {TCG_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
               </div>
 
-              <div className="gl-grid-3" style={{ padding: '0.9rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Precio USD *</label>
-                  <input type="number" step="0.5" min="1" required value={formData.priceUsd} onChange={(e) => setFormData((p) => ({ ...p, priceUsd: Number(e.target.value) }))} style={inputStyle} />
+              <div className="adm-grid-3">
+                <div className="adm-field">
+                  <label htmlFor="p-exp" className="adm-label">Expansión / Set</label>
+                  <input id="p-exp" type="text" value={form.expansion} onChange={(e) => setForm({ ...form, expansion: e.target.value })} className="adm-input" />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Precio Anterior Tachado (para % OFF)</label>
-                  <input type="number" step="0.5" min="0" value={formData.compareAtPriceUsd} onChange={(e) => setFormData((p) => ({ ...p, compareAtPriceUsd: Number(e.target.value) }))} placeholder="0 = sin descuento" style={inputStyle} />
+                <div className="adm-field">
+                  <label htmlFor="p-num" className="adm-label">N° de Carta</label>
+                  <input id="p-num" type="text" placeholder="#199/165" value={form.cardNumber || ''} onChange={(e) => setForm({ ...form, cardNumber: e.target.value })} className="adm-input" />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem', color: '#0284C7' }}>Conversión ARS (Blue)</label>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#0284C7', paddingTop: '0.35rem' }}>
-                    {formatCurrencyArs(usdToArs(formData.priceUsd))}
-                  </div>
-                  <div style={{ fontSize: '0.7rem', color: '#64748B' }}>A {formatCurrencyArs(exchangeSettings.blueRate)}/USD</div>
+                <div className="adm-field">
+                  <label htmlFor="p-rar" className="adm-label">Rareza</label>
+                  <input id="p-rar" type="text" placeholder="SIR / Secret / Ultra" value={form.cardRarity || ''} onChange={(e) => setForm({ ...form, cardRarity: e.target.value })} className="adm-input" />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.9rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Stock</label>
-                  <input type="number" min="0" required value={formData.stock} onChange={(e) => setFormData((p) => ({ ...p, stock: Number(e.target.value) }))} style={inputStyle} />
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="p-cond" className="adm-label">Condición / Grading</label>
+                  <select id="p-cond" value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value as Product['condition'] })} className="adm-select">
+                    {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>Condición</label>
-                  <select value={formData.condition} onChange={(e) => setFormData((p) => ({ ...p, condition: e.target.value as any }))} style={inputStyle}>
-                    <option value="Sellado Nuevo">Sellado Nuevo</option>
-                    <option value="Near Mint (NM)">Near Mint (NM)</option>
-                    <option value="Mint">Mint</option>
-                    <option value="Lightly Played (LP)">Lightly Played (LP)</option>
+                <div className="adm-field">
+                  <label htmlFor="p-lang" className="adm-label">Idioma</label>
+                  <select id="p-lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value as Product['language'] })} className="adm-select">
+                    {LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>URL Imagen</label>
-                <input type="url" value={formData.imageUrl} onChange={(e) => setFormData((p) => ({ ...p, imageUrl: e.target.value }))} style={inputStyle} />
+              <div className="adm-grid-3">
+                <div className="adm-field">
+                  <label htmlFor="p-usd" className="adm-label">Precio Venta (USD) *</label>
+                  <input id="p-usd" type="number" step="0.5" required value={form.priceUsd} onChange={(e) => setForm({ ...form, priceUsd: Number(e.target.value) })} className="adm-input adm-num" />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="p-cost" className="adm-label">Costo Privado (USD)</label>
+                  <input id="p-cost" type="number" step="0.5" value={form.costUsd ?? 0} onChange={(e) => setForm({ ...form, costUsd: Number(e.target.value) })} className="adm-input adm-num" />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="p-comp" className="adm-label">Precio Tachado (USD)</label>
+                  <input
+                    id="p-comp"
+                    type="number"
+                    step="0.5"
+                    value={form.compareAtPriceUsd ?? ''}
+                    onChange={(e) => setForm({ ...form, compareAtPriceUsd: e.target.value ? Number(e.target.value) : undefined })}
+                    className="adm-input adm-num"
+                  />
+                </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.84rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <input type="checkbox" checked={formData.isFeatured} onChange={(e) => setFormData((p) => ({ ...p, isFeatured: e.target.checked }))} />
-                  <span>Destacado</span>
+              <div style={{ padding: '8px 12px', borderRadius: 8, background: 'var(--adm-surface-2)', display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                <span>Precio ARS calculado: <strong className="adm-num">{formatCurrencyArs(usdToArs(form.priceUsd || 0))}</strong></span>
+                <span>Margen bruto: <strong className="adm-num">{marginPct}%</strong></span>
+              </div>
+
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="p-stock" className="adm-label">Stock Actual</label>
+                  <input id="p-stock" type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })} className="adm-input adm-num" />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="p-min" className="adm-label">Alerta Stock Mínimo</label>
+                  <input id="p-min" type="number" min="0" value={form.minStockAlert ?? 3} onChange={(e) => setForm({ ...form, minStockAlert: Number(e.target.value) })} className="adm-input adm-num" />
+                </div>
+              </div>
+
+              <div className="adm-field">
+                <label htmlFor="p-img" className="adm-label">URL Imagen Principal</label>
+                <input id="p-img" type="url" value={imageUrlInput} onChange={(e) => setImageUrlInput(e.target.value)} className="adm-input" />
+              </div>
+
+              <div className="adm-field">
+                <label htmlFor="p-desc" className="adm-label">Descripción</label>
+                <textarea id="p-desc" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="adm-textarea" />
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, paddingTop: 4 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.status === 'published'}
+                    onChange={(e) => setForm({ ...form, status: e.target.checked ? 'published' : 'draft' })}
+                  />
+                  <span>Publicado en tienda</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <input type="checkbox" checked={formData.isBestSeller} onChange={(e) => setFormData((p) => ({ ...p, isBestSeller: e.target.checked }))} />
-                  <span>Etiqueta "Más Vendido"</span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <input type="checkbox" checked={formData.isPreorder} onChange={(e) => setFormData((p) => ({ ...p, isPreorder: e.target.checked }))} />
-                  <span>Preventa</span>
-                </label>
+                {(
+                  [
+                    ['isFeatured', 'Destacado en Home'],
+                    ['isNewArrival', 'Etiqueta Nuevo'],
+                    ['isBestSeller', 'Más Vendido'],
+                    ['isPreorder', 'Es Preventa'],
+                    ['hideWhenOutOfStock', 'Ocultar si stock = 0'],
+                  ] as Array<[keyof ProductFormState, string]>
+                ).map(([key, label]) => (
+                  <label key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form[key])}
+                      onChange={(e) => setForm({ ...form, [key]: e.target.checked })}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
               </div>
+            </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.7rem', marginTop: '0.5rem' }}>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Cancelar</button>
-                <button type="submit" className="btn btn-primary">{editingProduct ? 'Guardar' : 'Crear'}</button>
-              </div>
-            </form>
-          </div>
+            <div className="adm-drawer-footer">
+              <button type="button" onClick={() => setDrawerOpen(false)} className="adm-btn adm-btn-secondary">Cancelar</button>
+              <button type="submit" className="adm-btn adm-btn-accent">
+                <Check size={15} /> {editingId ? 'Guardar Cambios' : 'Crear Producto'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
   );
-};
+}

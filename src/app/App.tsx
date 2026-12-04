@@ -3,6 +3,7 @@ import { BrowserRouter, useLocation } from 'react-router-dom';
 import { StoreProvider } from '../context/StoreContext';
 import { ExchangeRateProvider } from '../context/ExchangeRateContext';
 import { CartProvider } from '../context/CartContext';
+import { ToastProvider } from '../components/admin/ToastContext';
 import { AppRoutes } from './routes';
 import '../styles/base.css';
 
@@ -21,7 +22,9 @@ export const App: React.FC = () => {
       <StoreProvider>
         <ExchangeRateProvider>
           <CartProvider>
-            <AppRoutes />
+            <ToastProvider>
+              <AppRoutes />
+            </ToastProvider>
           </CartProvider>
         </ExchangeRateProvider>
       </StoreProvider>

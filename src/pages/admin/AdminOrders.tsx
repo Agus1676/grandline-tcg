@@ -1,215 +1,549 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Search,
+  Plus,
+  LayoutList,
+  Columns3,
+  MessageCircle,
+  CheckCircle2,
+  Printer,
+  Truck,
+  X,
+  ShoppingBag,
+} from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { Search, MessageCircle, Eye, X } from 'lucide-react';
+import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
-import { Order } from '../../types';
+import { FulfillmentStatus, Order, PaymentStatus } from '../../types';
+import { useToast } from '../../components/admin/ToastContext';
 
-export const AdminOrders: React.FC = () => {
-  const { orders, updateOrderStatus } = useStore();
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+const FULFILLMENT_COLS: Array<{ status: FulfillmentStatus; label: string }> = [
+  { status: 'unfulfilled', label: 'Pendiente' },
+  { status: 'preparing', label: 'En Preparación' },
+  { status: 'ready_for_pickup', label: 'Listo para Retirar' },
+  { status: 'shipped', label: 'Despachado' },
+  { status: 'delivered', label: 'Entregado' },
+];
 
-  const filteredOrders = orders.filter((o) => {
-    if (statusFilter === 'approved' && o.paymentStatus !== 'approved') return false;
-    if (statusFilter === 'pending' && o.paymentStatus !== 'pending') return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
+export function AdminOrders() {
+  const { orders, products, updateOrderStatus, addOrder, settings } = useStore();
+  const { settings: exchangeSettings, usdToArs } = useExchangeRate();
+  const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
+
+  const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
+  const [search, setSearch] = useState(searchParams.get('order') || '');
+  const [statusFilter, setStatusFilter] = useState<'all' | FulfillmentStatus>('all');
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(searchParams.get('order'));
+
+  const [trackingCodeInput, setTrackingCodeInput] = useState('');
+  const [trackingCarrierInput, setTrackingCarrierInput] = useState('Andreani');
+
+  const manualDialogRef = useRef<HTMLDialogElement>(null);
+  const [manualName, setManualName] = useState('');
+  const [manualPhone, setManualPhone] = useState('+54 9 11 ');
+  const [manualEmail, setManualEmail] = useState('');
+  const [manualSource, setManualSource] = useState<NonNullable<Order['source']>>('instagram');
+  const [manualPaymentMethod, setManualPaymentMethod] = useState<Order['paymentMethod']>('transferencia');
+  const [manualProductId, setManualProductId] = useState(products[0]?.id || '');
+  const [manualQty, setManualQty] = useState(1);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusFilter !== 'all' && o.fulfillmentStatus !== statusFilter) return false;
+      if (!q) return true;
       return (
         o.orderNumber.toLowerCase().includes(q) ||
+        o.id.toLowerCase().includes(q) ||
         o.customerName.toLowerCase().includes(q) ||
-        o.customerEmail.toLowerCase().includes(q)
+        o.customerEmail.toLowerCase().includes(q) ||
+        o.customerPhone.toLowerCase().includes(q)
       );
+    });
+  }, [orders, search, statusFilter]);
+
+  const activeOrder: Order | undefined = useMemo(
+    () => orders.find((o) => o.id === selectedOrderId || o.orderNumber === selectedOrderId),
+    [orders, selectedOrderId]
+  );
+
+  const openOrderDetail = (o: Order) => {
+    setSelectedOrderId(o.id);
+    setTrackingCodeInput(o.trackingNumber || '');
+    setTrackingCarrierInput(o.shippingCarrier || 'Andreani');
+  };
+
+  const handleApprovePayment = (o: Order) => {
+    updateOrderStatus(o.id, 'approved', o.fulfillmentStatus === 'unfulfilled' ? 'preparing' : o.fulfillmentStatus);
+    showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'success' });
+  };
+
+  const handleSaveTracking = (o: Order) => {
+    updateOrderStatus(o.id, o.paymentStatus, 'shipped', {
+      trackingNumber: trackingCodeInput.trim(),
+      shippingCarrier: trackingCarrierInput,
+    });
+    showToast(`Pedido #${o.orderNumber} marcado como Despachado`, {
+      type: 'success',
+      description: trackingCodeInput ? `Tracking ${trackingCarrierInput}: ${trackingCodeInput}` : undefined,
+    });
+  };
+
+  const handleCreateManualOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    const prod = products.find((p) => p.id === manualProductId);
+    if (!prod || !manualName.trim()) {
+      showToast('Completá cliente y producto', { type: 'warning' });
+      return;
     }
-    return true;
-  });
+    const qty = Math.max(1, manualQty);
+    const totalUsd = Number((prod.priceUsd * qty).toFixed(2));
+    const unitArs = usdToArs(prod.priceUsd);
+    const totalArs = unitArs * qty;
+    const orderNumber = `GL-${Math.floor(100000 + Math.random() * 899999)}`;
+    const id = `ord-${Date.now()}`;
+
+    const newOrder: Order = {
+      id,
+      orderNumber,
+      createdAt: new Date().toISOString(),
+      customerName: manualName.trim(),
+      customerEmail: manualEmail.trim() || 'venta-manual@grandline.com.ar',
+      customerPhone: manualPhone.trim(),
+      customerDni: '00000000',
+      deliveryMethod: 'pickup',
+      source: manualSource,
+      shippingFeeArs: 0,
+      paymentMethod: manualPaymentMethod,
+      paymentStatus: 'approved',
+      fulfillmentStatus: 'delivered',
+      items: [
+        {
+          id: `oi-${Date.now()}`,
+          orderId: id,
+          productId: prod.id,
+          productName: prod.name,
+          variantId: prod.variants[0]?.id || 'default',
+          variantTitle: prod.condition,
+          sku: prod.sku || prod.slug,
+          quantity: qty,
+          unitPriceUsd: prod.priceUsd,
+          unitPriceArs: unitArs,
+          unitCostUsd: prod.costUsd,
+          totalPriceArs: totalArs,
+        },
+      ],
+      subtotalUsd: totalUsd,
+      subtotalArs: totalArs,
+      discountArs: 0,
+      gatewayFeeArs: 0,
+      totalUsd,
+      totalArs,
+      exchangeRateUsed: exchangeSettings.blueRate,
+      notes: `Venta manual registrada desde ${manualSource}`,
+    };
+
+    addOrder(newOrder);
+    manualDialogRef.current?.close();
+    setManualName('');
+    setManualEmail('');
+    setManualQty(1);
+    showToast(`Venta manual #${orderNumber} creada`, {
+      type: 'success',
+      description: `Stock descontado (${qty} u.) y sumado a facturación.`,
+    });
+  };
+
+  const buildWaMessage = (o: Order) => {
+    if (o.fulfillmentStatus === 'ready_for_pickup') {
+      return `Hola ${o.customerName}, tu pedido #${o.orderNumber} de ${settings.storeName} ya está listo para retirar por ${settings.pickupAddress}.`;
+    }
+    if (o.fulfillmentStatus === 'shipped') {
+      return `Hola ${o.customerName}, despachamos tu pedido #${o.orderNumber} por ${o.shippingCarrier || 'correo'}${o.trackingNumber ? ` (código: ${o.trackingNumber})` : ''}. ¡Gracias por tu compra!`;
+    }
+    return `Hola ${o.customerName}, te escribimos de ${settings.storeName} por tu pedido #${o.orderNumber} (${formatCurrencyArs(o.totalArs)}).`;
+  };
+
+  const paymentLabel = (s: PaymentStatus) =>
+    s === 'approved' ? 'Aprobado' : s === 'pending' ? 'Pendiente' : s === 'rejected' ? 'Rechazado' : 'Cancelado';
+
+  const paymentBadgeClass = (s: PaymentStatus) =>
+    s === 'approved' ? 'adm-badge-success' : s === 'pending' ? 'adm-badge-warning' : 'adm-badge-danger';
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ fontSize: '1.65rem', fontWeight: 900 }}>Pedidos & Ventas</h1>
-        <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.2rem' }}>
-          Controlá pagos de Mercado Pago / Transferencia y coordiná envíos por WhatsApp.
-        </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div className="adm-page-header">
+        <div>
+          <h1 className="adm-page-title">Pedidos, Ventas & Despachos</h1>
+          <p className="adm-page-sub">
+            Aprobá transferencias en 1 clic, cargá tracking, imprimí remitos y registrá ventas de mostrador o Instagram.
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="adm-tabs">
+            <button
+              type="button"
+              className={`adm-tab ${viewMode === 'table' ? 'active' : ''}`}
+              onClick={() => setViewMode('table')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <LayoutList size={14} /> Tabla
+            </button>
+            <button
+              type="button"
+              className={`adm-tab ${viewMode === 'kanban' ? 'active' : ''}`}
+              onClick={() => setViewMode('kanban')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <Columns3 size={14} /> Kanban
+            </button>
+          </div>
+
+          <button type="button" onClick={() => manualDialogRef.current?.showModal()} className="adm-btn adm-btn-accent">
+            <Plus size={15} /> Venta Manual (Mostrador / IG)
+          </button>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', padding: '0.9rem 1rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', marginBottom: '1.25rem' }}>
-        <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '320px' }}>
+      <div className="adm-card adm-card-pad" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ position: 'relative', flex: '1 1 260px' }}>
+          <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--adm-muted)' }} />
           <input
             type="text"
-            placeholder="Buscar N° orden o cliente..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem 0.8rem 0.5rem 2.1rem', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }}
+            placeholder="Buscar por #GL-, cliente, email o teléfono..."
+            aria-label="Buscar pedidos"
+            className="adm-input"
+            style={{ paddingLeft: 32 }}
           />
-          <Search size={15} color="#64748B" style={{ position: 'absolute', left: '0.7rem', top: '0.68rem' }} />
         </div>
-
-        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-          {[
-            { id: 'all', label: `Todos (${orders.length})` },
-            { id: 'approved', label: 'Pagados' },
-            { id: 'pending', label: 'Pendientes' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setStatusFilter(tab.id)}
-              style={{
-                padding: '0.4rem 0.8rem',
-                borderRadius: '6px',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                backgroundColor: statusFilter === tab.id ? '#0F172A' : '#F1F5F9',
-                color: statusFilter === tab.id ? '#FFFFFF' : '#334155',
-              }}
-            >
-              {tab.label}
-            </button>
+        <select
+          aria-label="Filtrar por estado de envío"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'all' | FulfillmentStatus)}
+          className="adm-select"
+          style={{ width: 200 }}
+        >
+          <option value="all">Todos los estados</option>
+          {FULFILLMENT_COLS.map((st) => (
+            <option key={st.status} value={st.status}>{st.label}</option>
           ))}
-        </div>
+          <option value="cancelled">Cancelado</option>
+        </select>
       </div>
 
-      <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-          <thead>
-            <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left' }}>
-              <th style={{ padding: '0.75rem 1rem' }}>Orden / Fecha</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Cliente</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Items</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Total</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Pago</th>
-              <th style={{ padding: '0.75rem 1rem' }}>Envío</th>
-              <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredOrders.map((ord) => {
-              const waUrl = getWhatsAppLink(
-                ord.customerPhone || '5491130202194',
-                `¡Hola ${ord.customerName}! Desde Grand Line TCG te avisamos sobre tu orden ${ord.orderNumber}.`
-              );
-              return (
-                <tr key={ord.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '0.75rem 1rem' }}>
-                    <div style={{ fontWeight: 800, color: '#0F172A' }}>{ord.orderNumber}</div>
-                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>
-                      {new Date(ord.createdAt).toLocaleDateString('es-AR')}
-                    </div>
-                  </td>
-                  <td style={{ padding: '0.75rem 1rem' }}>
-                    <div style={{ fontWeight: 600 }}>{ord.customerName}</div>
-                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{ord.customerEmail}</div>
-                  </td>
-                  <td style={{ padding: '0.75rem 1rem' }}>
-                    {ord.items.map((item, i) => (
-                      <div key={i} style={{ fontSize: '0.8rem' }}>{item.quantity}x {item.productName}</div>
-                    ))}
-                  </td>
-                  <td style={{ padding: '0.75rem 1rem' }}>
-                    <div style={{ fontWeight: 800 }}>{formatCurrencyUsd(ord.totalUsd)}</div>
-                    <div style={{ fontSize: '0.74rem', color: '#0284C7', fontWeight: 700 }}>{formatCurrencyArs(ord.totalArs)}</div>
-                  </td>
-                  <td style={{ padding: '0.75rem 1rem' }}>
-                    <select
-                      value={ord.paymentStatus}
-                      onChange={(e) => updateOrderStatus(ord.id, e.target.value as any, undefined)}
-                      style={{ padding: '0.25rem 0.5rem', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.78rem', fontWeight: 700, backgroundColor: ord.paymentStatus === 'approved' ? '#DCFCE7' : '#FEF3C7', color: ord.paymentStatus === 'approved' ? '#15803D' : '#B45309' }}
-                    >
-                      <option value="approved">Aprobado</option>
-                      <option value="pending">Pendiente</option>
-                      <option value="rejected">Rechazado</option>
-                    </select>
-                  </td>
-                  <td style={{ padding: '0.75rem 1rem' }}>
-                    <select
-                      value={ord.fulfillmentStatus}
-                      onChange={(e) => updateOrderStatus(ord.id, undefined, e.target.value as any)}
-                      style={{ padding: '0.25rem 0.5rem', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.78rem', backgroundColor: '#FFFFFF' }}
-                    >
-                      <option value="unfulfilled">Sin Procesar</option>
-                      <option value="preparing">En Preparación</option>
-                      <option value="ready_for_pickup">Listo para Retirar</option>
-                      <option value="shipped">Despachado</option>
-                      <option value="delivered">Entregado</option>
-                    </select>
-                  </td>
-                  <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
-                      <button
-                        onClick={() => setSelectedOrder(ord)}
-                        style={{ padding: '0.32rem 0.55rem', border: '1px solid #CBD5E1', borderRadius: '6px', color: '#0F172A' }}
-                        title="Ver detalle completo"
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp" style={{ padding: '0.32rem 0.65rem', fontSize: '0.74rem' }}>
-                        <MessageCircle size={13} />
-                        <span>WhatsApp</span>
-                      </a>
-                    </div>
-                  </td>
+      {viewMode === 'table' ? (
+        <div className="adm-card" style={{ overflow: 'hidden' }}>
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Cliente & Canal</th>
+                  <th>Total</th>
+                  <th>Pago</th>
+                  <th>Estado Logístico</th>
+                  <th style={{ textAlign: 'right' }}>Acciones</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Modal Detalle de Orden */}
-      {selectedOrder && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 100, backgroundColor: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '580px', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-lg)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #E2E8F0' }}>
-              <div>
-                <h2 style={{ fontSize: '1.2rem' }}>Orden {selectedOrder.orderNumber}</h2>
-                <span style={{ fontSize: '0.76rem', color: '#64748B' }}>
-                  {new Date(selectedOrder.createdAt).toLocaleString('es-AR')}
-                </span>
-              </div>
-              <button onClick={() => setSelectedOrder(null)} style={{ color: '#64748B' }}><X size={20} /></button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.86rem' }}>
-              <div style={{ backgroundColor: '#F8FAFC', padding: '0.9rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-                <div style={{ fontWeight: 800, marginBottom: '0.35rem', color: '#0F172A' }}>Datos del Comprador</div>
-                <div><strong>Nombre:</strong> {selectedOrder.customerName}</div>
-                <div><strong>DNI:</strong> {selectedOrder.customerDni}</div>
-                <div><strong>Email:</strong> {selectedOrder.customerEmail}</div>
-                <div><strong>Teléfono:</strong> {selectedOrder.customerPhone}</div>
-              </div>
-
-              <div style={{ backgroundColor: '#F8FAFC', padding: '0.9rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-                <div style={{ fontWeight: 800, marginBottom: '0.35rem', color: '#0F172A' }}>Entrega & Dirección</div>
-                <div><strong>Modalidad:</strong> {selectedOrder.deliveryMethod === 'shipping' ? 'Envío a Domicilio' : 'Retiro en Recoleta, CABA'}</div>
-                {selectedOrder.shippingAddress && (
-                  <div style={{ marginTop: '0.25rem', color: '#334155' }}>
-                    {selectedOrder.shippingAddress.street} {selectedOrder.shippingAddress.number}{' '}
-                    {selectedOrder.shippingAddress.apartment ? `(${selectedOrder.shippingAddress.apartment})` : ''} ·{' '}
-                    {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.province} (CP {selectedOrder.shippingAddress.postalCode})
-                  </div>
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 36, color: 'var(--adm-muted)' }}>
+                      <ShoppingBag size={24} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
+                      No hay pedidos para mostrar.
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((o) => (
+                    <tr key={o.id} style={{ cursor: 'pointer' }} onClick={() => openOrderDetail(o)}>
+                      <td>
+                        <div className="adm-num" style={{ fontWeight: 700 }}>#{o.orderNumber}</div>
+                        <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>
+                          {new Date(o.createdAt).toLocaleDateString('es-AR')}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{o.customerName}</div>
+                        <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>
+                          {o.source || 'web'} • {o.paymentMethod}
+                        </div>
+                      </td>
+                      <td className="adm-num">
+                        <div style={{ fontWeight: 700 }}>{formatCurrencyArs(o.totalArs)}</div>
+                        <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>{formatCurrencyUsd(o.totalUsd)}</div>
+                      </td>
+                      <td>
+                        <span className={`adm-badge ${paymentBadgeClass(o.paymentStatus)}`}>
+                          {paymentLabel(o.paymentStatus)}
+                        </span>
+                      </td>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <select
+                          aria-label={`Cambiar estado de ${o.orderNumber}`}
+                          value={o.fulfillmentStatus}
+                          onChange={(e) => {
+                            updateOrderStatus(o.id, o.paymentStatus, e.target.value as FulfillmentStatus);
+                            showToast(`Pedido #${o.orderNumber} actualizado`, { type: 'info' });
+                          }}
+                          className="adm-select adm-input-sm"
+                          style={{ width: 165 }}
+                        >
+                          {FULFILLMENT_COLS.map((st) => (
+                            <option key={st.status} value={st.status}>{st.label}</option>
+                          ))}
+                          <option value="cancelled">Cancelado</option>
+                        </select>
+                      </td>
+                      <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          {o.paymentStatus === 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() => handleApprovePayment(o)}
+                              className="adm-btn adm-btn-primary adm-btn-sm"
+                            >
+                              <CheckCircle2 size={12} /> Aprobar
+                            </button>
+                          )}
+                          <a
+                            href={getWhatsAppLink(o.customerPhone, buildWaMessage(o))}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="adm-btn adm-btn-secondary adm-btn-sm"
+                          >
+                            <MessageCircle size={13} color="#059669" /> WA
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
                 )}
-              </div>
-
-              <div>
-                <div style={{ fontWeight: 800, marginBottom: '0.45rem' }}>Productos</div>
-                {selectedOrder.items.map((item, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid #F1F5F9' }}>
-                    <span>{item.quantity}x {item.productName}</span>
-                    <strong>{formatCurrencyUsd(item.unitPriceUsd * item.quantity)} ({formatCurrencyArs(item.totalPriceArs)})</strong>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="adm-kanban">
+          {FULFILLMENT_COLS.map((col) => {
+            const colOrders = filtered.filter((o) => o.fulfillmentStatus === col.status);
+            return (
+              <div key={col.status} className="adm-kanban-col">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 4px' }}>
+                  <span style={{ fontWeight: 700, fontSize: 12 }}>{col.label}</span>
+                  <span className="adm-badge adm-badge-neutral adm-num">{colOrders.length}</span>
+                </div>
+                {colOrders.map((o) => (
+                  <div key={o.id} className="adm-kanban-card" onClick={() => openOrderDetail(o)}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span className="adm-num" style={{ fontWeight: 700, fontSize: 12 }}>#{o.orderNumber}</span>
+                      <span className={`adm-badge ${paymentBadgeClass(o.paymentStatus)}`}>{paymentLabel(o.paymentStatus)}</span>
+                    </div>
+                    <div style={{ fontWeight: 600, fontSize: 12.5 }}>{o.customerName}</div>
+                    <div className="adm-num" style={{ fontSize: 12, fontWeight: 700, color: '#059669' }}>
+                      {formatCurrencyArs(o.totalArs)}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>
+                      {o.items.length} ítem(s) • {o.deliveryMethod === 'pickup' ? 'Retiro' : 'Envío'}
+                    </div>
                   </div>
                 ))}
               </div>
+            );
+          })}
+        </div>
+      )}
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1rem', fontWeight: 900, paddingTop: '0.5rem' }}>
-                <span>Total (Blue {formatCurrencyArs(selectedOrder.exchangeRateUsed)})</span>
-                <span style={{ color: '#0284C7' }}>
-                  {formatCurrencyUsd(selectedOrder.totalUsd)} / {formatCurrencyArs(selectedOrder.totalArs)}
-                </span>
+      {activeOrder && (
+        <div className="adm-drawer-backdrop" onClick={() => setSelectedOrderId(null)}>
+          <div className="adm-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="adm-drawer-header">
+              <div>
+                <h2 className="adm-num" style={{ fontSize: 17, fontWeight: 800 }}>Pedido #{activeOrder.orderNumber}</h2>
+                <p style={{ fontSize: 11.5, color: 'var(--adm-muted)' }}>
+                  {new Date(activeOrder.createdAt).toLocaleString('es-AR')} • Canal: {activeOrder.source || 'web'}
+                </p>
               </div>
+              <button type="button" onClick={() => setSelectedOrderId(null)} aria-label="Cerrar detalle" className="adm-btn-ghost" style={{ padding: 6 }}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="adm-drawer-body">
+              <div className="adm-card adm-card-pad" style={{ background: 'var(--adm-bg)' }}>
+                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{activeOrder.customerName}</div>
+                <div style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
+                  {activeOrder.customerEmail} • {activeOrder.customerPhone}
+                </div>
+                <div style={{ fontSize: 12, marginTop: 6 }}>
+                  <strong>Entrega:</strong> {activeOrder.deliveryMethod === 'pickup' ? 'Retiro en Local' : 'Envío a domicilio'}
+                  {activeOrder.shippingAddress ? ` — ${activeOrder.shippingAddress.street} ${activeOrder.shippingAddress.number}, ${activeOrder.shippingAddress.city}` : ''}
+                </div>
+              </div>
+
+              {activeOrder.paymentStatus === 'pending' && (
+                <div
+                  style={{
+                    padding: 12,
+                    borderRadius: 10,
+                    border: '1px solid rgba(217, 119, 6, 0.3)',
+                    background: 'var(--adm-warning-soft)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ fontSize: 12 }}>
+                    <strong>Pago Pendiente ({activeOrder.paymentMethod})</strong>
+                    <div>Verificá el comprobante y aprobá en 1 clic.</div>
+                  </div>
+                  <button type="button" onClick={() => handleApprovePayment(activeOrder)} className="adm-btn adm-btn-primary adm-btn-sm">
+                    <CheckCircle2 size={13} /> Aprobar Pago
+                  </button>
+                </div>
+              )}
+
+              <div>
+                <h3 style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Ítems del Pedido</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {activeOrder.items.map((it) => (
+                    <div
+                      key={it.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 10px',
+                        borderRadius: 8,
+                        border: '1px solid var(--adm-border)',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 12.5 }}>{it.productName}</div>
+                        <div className="adm-num" style={{ fontSize: 11, color: 'var(--adm-muted)' }}>
+                          {it.quantity} x {formatCurrencyUsd(it.unitPriceUsd)} ({formatCurrencyArs(it.unitPriceArs)})
+                        </div>
+                      </div>
+                      <strong className="adm-num">{formatCurrencyArs(it.totalPriceArs)}</strong>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--adm-border)', fontWeight: 800, fontSize: 15 }}>
+                  <span>Total Cobrado</span>
+                  <span className="adm-num">{formatCurrencyArs(activeOrder.totalArs)}</span>
+                </div>
+              </div>
+
+              <div className="adm-card adm-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
+                  <Truck size={15} /> Código de Seguimiento (Despacho)
+                </div>
+                <div className="adm-grid-2">
+                  <select aria-label="Correo" value={trackingCarrierInput} onChange={(e) => setTrackingCarrierInput(e.target.value)} className="adm-select">
+                    <option value="Andreani">Andreani</option>
+                    <option value="Correo Argentino">Correo Argentino</option>
+                    <option value="OCA">OCA</option>
+                    <option value="Motomensajería">Motomensajería</option>
+                  </select>
+                  <input type="text" value={trackingCodeInput} onChange={(e) => setTrackingCodeInput(e.target.value)} placeholder="Ej: AR-9948210" className="adm-input" />
+                </div>
+                <button type="button" onClick={() => handleSaveTracking(activeOrder)} className="adm-btn adm-btn-secondary adm-btn-sm">
+                  Guardar Tracking & Marcar Despachado
+                </button>
+              </div>
+            </div>
+
+            <div className="adm-drawer-footer">
+              <button type="button" onClick={() => window.print()} className="adm-btn adm-btn-secondary">
+                <Printer size={14} /> Imprimir Remito / PDF
+              </button>
+              <a
+                href={getWhatsAppLink(activeOrder.customerPhone, buildWaMessage(activeOrder))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="adm-btn adm-btn-accent"
+              >
+                <MessageCircle size={14} /> Enviar WhatsApp
+              </a>
             </div>
           </div>
         </div>
       )}
+
+      <dialog
+        ref={manualDialogRef}
+        onClick={(e) => {
+          if (e.target === manualDialogRef.current) manualDialogRef.current?.close();
+        }}
+        className="adm-dialog"
+      >
+        <form onSubmit={handleCreateManualOrder} style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700 }}>Registrar Venta Manual (Mostrador / IG / WA)</h2>
+            <button type="button" onClick={() => manualDialogRef.current?.close()} aria-label="Cerrar" className="adm-btn-ghost" style={{ padding: 4 }}>
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="adm-grid-2">
+            <div className="adm-field">
+              <label htmlFor="m-name" className="adm-label">Nombre del Cliente *</label>
+              <input id="m-name" required value={manualName} onChange={(e) => setManualName(e.target.value)} className="adm-input" />
+            </div>
+            <div className="adm-field">
+              <label htmlFor="m-phone" className="adm-label">WhatsApp / Teléfono</label>
+              <input id="m-phone" value={manualPhone} onChange={(e) => setManualPhone(e.target.value)} className="adm-input" />
+            </div>
+          </div>
+
+          <div className="adm-grid-2">
+            <div className="adm-field">
+              <label htmlFor="m-source" className="adm-label">Canal de Venta</label>
+              <select id="m-source" value={manualSource} onChange={(e) => setManualSource(e.target.value as NonNullable<Order['source']>)} className="adm-select">
+                <option value="instagram">Instagram</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="mostrador">Mostrador / Local</option>
+              </select>
+            </div>
+            <div className="adm-field">
+              <label htmlFor="m-pay" className="adm-label">Medio de Pago</label>
+              <select id="m-pay" value={manualPaymentMethod} onChange={(e) => setManualPaymentMethod(e.target.value as Order['paymentMethod'])} className="adm-select">
+                <option value="transferencia">Transferencia Bancaria</option>
+                <option value="efectivo_retiro">Efectivo en Local</option>
+                <option value="mercadopago">Mercado Pago</option>
+                <option value="cripto_usd">Cripto / USD</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="adm-grid-2">
+            <div className="adm-field">
+              <label htmlFor="m-prod" className="adm-label">Producto / Carta</label>
+              <select id="m-prod" value={manualProductId} onChange={(e) => setManualProductId(e.target.value)} className="adm-select">
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({formatCurrencyUsd(p.priceUsd)} • Stock: {p.stock})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="adm-field">
+              <label htmlFor="m-qty" className="adm-label">Cantidad</label>
+              <input id="m-qty" type="number" min="1" value={manualQty} onChange={(e) => setManualQty(Number(e.target.value))} className="adm-input adm-num" />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 6 }}>
+            <button type="button" onClick={() => manualDialogRef.current?.close()} className="adm-btn adm-btn-secondary">Cancelar</button>
+            <button type="submit" className="adm-btn adm-btn-accent">Registrar Venta & Descontar Stock</button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
-};
+}

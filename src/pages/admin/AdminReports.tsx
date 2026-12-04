@@ -1,146 +1,296 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { Download, Printer, BarChart3, DollarSign, Boxes, History } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { Download, DollarSign, ShoppingBag, CreditCard, TrendingUp } from 'lucide-react';
+import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
+import { useToast } from '../../components/admin/ToastContext';
 
-export const AdminReports: React.FC = () => {
-  const { orders, products } = useStore();
+type ReportTab = 'ventas' | 'rentabilidad' | 'inventario' | 'movimientos';
 
-  const approvedOrders = orders.filter((o) => o.paymentStatus === 'approved');
-  const totalArs = approvedOrders.reduce((s, o) => s + o.totalArs, 0);
-  const totalUsd = approvedOrders.reduce((s, o) => s + o.totalUsd, 0);
+export function AdminReports() {
+  const { orders, products, stockMovements } = useStore();
+  const { usdToArs, settings: exchangeSettings } = useExchangeRate();
+  const { showToast } = useToast();
+  const [tab, setTab] = useState<ReportTab>('ventas');
 
-  const byPayment = [
-    {
-      label: 'Mercado Pago',
-      count: orders.filter((o) => o.paymentMethod === 'mercadopago').length,
-      ars: orders.filter((o) => o.paymentMethod === 'mercadopago').reduce((s, o) => s + o.totalArs, 0),
-    },
-    {
-      label: 'Transferencia Bancaria',
-      count: orders.filter((o) => o.paymentMethod === 'transferencia').length,
-      ars: orders.filter((o) => o.paymentMethod === 'transferencia').reduce((s, o) => s + o.totalArs, 0),
-    },
-    {
-      label: 'Efectivo / Dólares al retirar',
-      count: orders.filter((o) => o.paymentMethod === 'efectivo_retiro').length,
-      ars: orders.filter((o) => o.paymentMethod === 'efectivo_retiro').reduce((s, o) => s + o.totalArs, 0),
-    },
-  ];
+  const inventoryStats = useMemo(() => {
+    const totalCostUsd = products.reduce((acc, p) => acc + (p.costUsd ?? 0) * p.stock, 0);
+    const totalSaleUsd = products.reduce((acc, p) => acc + p.priceUsd * p.stock, 0);
+    return {
+      totalCostUsd,
+      totalSaleUsd,
+      totalSaleArs: usdToArs(totalSaleUsd),
+      potentialProfitUsd: Math.max(0, totalSaleUsd - totalCostUsd),
+    };
+  }, [products, usdToArs]);
 
-  const downloadCsv = (filename: string, rows: string[][]) => {
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const profitabilityRows = useMemo(() => {
+    return products.map((p) => {
+      const cost = p.costUsd ?? 0;
+      const profitUsd = p.priceUsd - cost;
+      const margin = p.priceUsd > 0 ? (profitUsd / p.priceUsd) * 100 : 0;
+      return {
+        ...p,
+        cost,
+        profitUsd,
+        margin,
+      };
+    });
+  }, [products]);
+
+  const downloadCsv = (filename: string, headers: string[], rows: Array<Array<string | number>>) => {
+    const csv = [
+      headers.join(','),
+      ...rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')),
+    ].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
     URL.revokeObjectURL(url);
+    showToast(`Reporte ${filename} descargado`, { type: 'success' });
   };
 
-  const handleExportOrders = () => {
-    const header = ['Orden', 'Fecha', 'Cliente', 'Email', 'Teléfono', 'Método Pago', 'Estado Pago', 'Estado Envío', 'Total USD', 'Total ARS'];
-    const rows = orders.map((o) => [
-      o.orderNumber,
-      new Date(o.createdAt).toLocaleDateString('es-AR'),
-      o.customerName,
-      o.customerEmail,
-      o.customerPhone,
-      o.paymentMethod,
-      o.paymentStatus,
-      o.fulfillmentStatus,
-      o.totalUsd.toFixed(2),
-      String(o.totalArs),
-    ]);
-    downloadCsv('grandline-pedidos.csv', [header, ...rows]);
-  };
-
-  const handleExportProducts = () => {
-    const header = ['ID', 'Nombre', 'Juego', 'Expansión', 'Idioma', 'Condición', 'Precio USD', 'Stock'];
-    const rows = products.map((p) => [
-      p.id,
-      p.name,
-      p.game,
-      p.expansion,
-      p.language,
-      p.condition,
-      String(p.priceUsd),
-      String(p.stock),
-    ]);
-    downloadCsv('grandline-catalogo.csv', [header, ...rows]);
-  };
-
-  const cardStyle: React.CSSProperties = {
-    backgroundColor: '#FFFFFF',
-    padding: '1.35rem',
-    borderRadius: '12px',
-    border: '1px solid #E2E8F0',
+  const handleExportCurrent = () => {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    if (tab === 'ventas') {
+      downloadCsv(
+        `libro-ventas-${dateStr}.csv`,
+        ['Pedido', 'Fecha', 'Cliente', 'Canal', 'MedioPago', 'EstadoPago', 'TotalUSD', 'TotalARS'],
+        orders.map((o) => [
+          o.orderNumber,
+          o.createdAt,
+          o.customerName,
+          o.source || 'web',
+          o.paymentMethod,
+          o.paymentStatus,
+          o.totalUsd,
+          o.totalArs,
+        ])
+      );
+    } else if (tab === 'rentabilidad') {
+      downloadCsv(
+        `rentabilidad-productos-${dateStr}.csv`,
+        ['SKU', 'Producto', 'Juego', 'CostoUSD', 'VentaUSD', 'GananciaUSD', 'MargenPct'],
+        profitabilityRows.map((r) => [r.sku || '', r.name, r.game, r.cost, r.priceUsd, r.profitUsd.toFixed(2), `${r.margin.toFixed(1)}%`])
+      );
+    } else if (tab === 'inventario') {
+      downloadCsv(
+        `inventario-valorizado-${dateStr}.csv`,
+        ['SKU', 'Producto', 'Stock', 'CostoTotalUSD', 'VentaTotalUSD', 'VentaTotalARS'],
+        products.map((p) => [
+          p.sku || '',
+          p.name,
+          p.stock,
+          ((p.costUsd ?? 0) * p.stock).toFixed(2),
+          (p.priceUsd * p.stock).toFixed(2),
+          usdToArs(p.priceUsd * p.stock),
+        ])
+      );
+    } else {
+      downloadCsv(
+        `auditoria-stock-${dateStr}.csv`,
+        ['Fecha', 'Producto', 'Motivo', 'Delta', 'StockFinal'],
+        stockMovements.map((m) => [m.createdAt, m.productName, m.reason, m.delta, m.newStock])
+      );
+    }
   };
 
   return (
-    <div style={{ maxWidth: '1150px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="adm-page-header no-print">
         <div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 900 }}>Reportes & Exportación</h1>
-          <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            Métricas detalladas de facturación y exportación a Excel / CSV.
+          <h1 className="adm-page-title">Reportes Contables & Auditoría</h1>
+          <p className="adm-page-sub">
+            Libro de ventas, rentabilidad por carta, inventario valorizado al Dólar Blue ({formatCurrencyArs(exchangeSettings.blueRate)}) y exportación CSV/PDF.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-          <button onClick={handleExportOrders} className="btn btn-primary" style={{ fontSize: '0.84rem' }}>
-            <Download size={16} />
-            <span>Exportar Pedidos (CSV)</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" onClick={() => window.print()} className="adm-btn adm-btn-secondary">
+            <Printer size={14} /> Imprimir / PDF
           </button>
-          <button onClick={handleExportProducts} className="btn btn-secondary" style={{ fontSize: '0.84rem' }}>
-            <Download size={16} />
-            <span>Exportar Catálogo (CSV)</span>
+          <button type="button" onClick={handleExportCurrent} className="adm-btn adm-btn-accent">
+            <Download size={14} /> Exportar CSV / Excel
           </button>
         </div>
       </div>
 
-      <div className="gl-grid-3" style={{ marginBottom: '1.5rem' }}>
-        <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>INGRESOS APROBADOS (ARS)</span>
-            <DollarSign size={18} color="#16A34A" />
+      {/* Summary Cards */}
+      <div className="adm-grid-3">
+        <div className="adm-card adm-card-pad">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: 'var(--adm-muted)', textTransform: 'uppercase' }}>
+            <DollarSign size={14} /> Capital en Costo (Stock)
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900 }}>{formatCurrencyArs(totalArs)}</div>
+          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, marginTop: 4 }}>
+            {formatCurrencyUsd(inventoryStats.totalCostUsd)}
+          </div>
         </div>
-        <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>INGRESOS APROBADOS (USD)</span>
-            <TrendingUp size={18} color="#0284C7" />
+        <div className="adm-card adm-card-pad">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: 'var(--adm-muted)', textTransform: 'uppercase' }}>
+            <Boxes size={14} /> Valor Venta Potencial
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900 }}>{formatCurrencyUsd(totalUsd)}</div>
+          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, marginTop: 4 }}>
+            {formatCurrencyUsd(inventoryStats.totalSaleUsd)}
+          </div>
+          <div className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
+            {formatCurrencyArs(inventoryStats.totalSaleArs)}
+          </div>
         </div>
-        <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>ÓRDENES PROCESADAS</span>
-            <ShoppingBag size={18} color="#0F172A" />
+        <div className="adm-card adm-card-pad">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: 'var(--adm-muted)', textTransform: 'uppercase' }}>
+            <BarChart3 size={14} /> Ganancia Bruta Latente
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900 }}>{orders.length}</div>
+          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, marginTop: 4, color: '#059669' }}>
+            {formatCurrencyUsd(inventoryStats.potentialProfitUsd)}
+          </div>
         </div>
       </div>
 
-      <div style={cardStyle}>
-        <h3 style={{ fontSize: '1.05rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-          <CreditCard size={18} color="#0284C7" />
-          <span>Ventas por Medio de Pago</span>
-        </h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {byPayment.map((row) => (
-            <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.8rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-              <div>
-                <div style={{ fontWeight: 700 }}>{row.label}</div>
-                <div style={{ fontSize: '0.76rem', color: '#64748B' }}>{row.count} órdenes</div>
-              </div>
-              <div style={{ fontWeight: 800, color: '#0F172A' }}>{formatCurrencyArs(row.ars)}</div>
-            </div>
-          ))}
+      {/* Report Tabs */}
+      <div className="adm-tabs no-print">
+        <button type="button" className={`adm-tab ${tab === 'ventas' ? 'active' : ''}`} onClick={() => setTab('ventas')}>
+          Libro de Ventas
+        </button>
+        <button type="button" className={`adm-tab ${tab === 'rentabilidad' ? 'active' : ''}`} onClick={() => setTab('rentabilidad')}>
+          Rentabilidad por Carta
+        </button>
+        <button type="button" className={`adm-tab ${tab === 'inventario' ? 'active' : ''}`} onClick={() => setTab('inventario')}>
+          Inventario Valorizado
+        </button>
+        <button type="button" className={`adm-tab ${tab === 'movimientos' ? 'active' : ''}`} onClick={() => setTab('movimientos')}>
+          Auditoría de Stock
+        </button>
+      </div>
+
+      <div className="adm-card" style={{ overflow: 'hidden' }}>
+        <div className="adm-table-wrap">
+          {tab === 'ventas' && (
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Canal</th>
+                  <th>Pago</th>
+                  <th>Total USD</th>
+                  <th>Total ARS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="adm-num" style={{ fontWeight: 700 }}>#{o.orderNumber}</td>
+                    <td className="adm-num" style={{ fontSize: 12 }}>{new Date(o.createdAt).toLocaleDateString('es-AR')}</td>
+                    <td>{o.customerName}</td>
+                    <td>{o.source || 'web'}</td>
+                    <td>
+                      <span className={`adm-badge ${o.paymentStatus === 'approved' ? 'adm-badge-success' : 'adm-badge-warning'}`}>
+                        {o.paymentStatus === 'approved' ? 'Aprobado' : 'Pendiente'}
+                      </span>
+                    </td>
+                    <td className="adm-num">{formatCurrencyUsd(o.totalUsd)}</td>
+                    <td className="adm-num" style={{ fontWeight: 700 }}>{formatCurrencyArs(o.totalArs)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'rentabilidad' && (
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Producto / Carta</th>
+                  <th>Costo USD</th>
+                  <th>Venta USD</th>
+                  <th>Ganancia Unit.</th>
+                  <th>Margen %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {profitabilityRows.map((r) => (
+                  <tr key={r.id}>
+                    <td style={{ fontWeight: 600 }}>{r.name}</td>
+                    <td className="adm-num">{formatCurrencyUsd(r.cost)}</td>
+                    <td className="adm-num">{formatCurrencyUsd(r.priceUsd)}</td>
+                    <td className="adm-num" style={{ color: '#059669', fontWeight: 700 }}>{formatCurrencyUsd(r.profitUsd)}</td>
+                    <td className="adm-num">
+                      <span className={`adm-badge ${r.margin >= 25 ? 'adm-badge-success' : 'adm-badge-warning'}`}>
+                        {r.margin.toFixed(1)}%
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'inventario' && (
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Stock</th>
+                  <th>Costo Val. USD</th>
+                  <th>Venta Val. USD</th>
+                  <th>Venta Val. ARS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p.id}>
+                    <td style={{ fontWeight: 600 }}>{p.name}</td>
+                    <td className="adm-num">{p.stock} u.</td>
+                    <td className="adm-num">{formatCurrencyUsd((p.costUsd ?? 0) * p.stock)}</td>
+                    <td className="adm-num">{formatCurrencyUsd(p.priceUsd * p.stock)}</td>
+                    <td className="adm-num" style={{ fontWeight: 700 }}>{formatCurrencyArs(usdToArs(p.priceUsd * p.stock))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'movimientos' && (
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Producto</th>
+                  <th>Motivo</th>
+                  <th>Cambio</th>
+                  <th>Stock Final</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stockMovements.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', padding: 32, color: 'var(--adm-muted)' }}>
+                      <History size={20} style={{ margin: '0 auto 6px', opacity: 0.4 }} />
+                      Sin movimientos registrados aún.
+                    </td>
+                  </tr>
+                ) : (
+                  stockMovements.map((m) => (
+                    <tr key={m.id}>
+                      <td className="adm-num" style={{ fontSize: 12 }}>{new Date(m.createdAt).toLocaleString('es-AR')}</td>
+                      <td style={{ fontWeight: 600 }}>{m.productName}</td>
+                      <td><span className="adm-badge adm-badge-neutral">{m.reason}</span></td>
+                      <td className="adm-num" style={{ fontWeight: 700, color: m.delta >= 0 ? '#059669' : '#DC2626' }}>
+                        {m.delta >= 0 ? `+${m.delta}` : m.delta}
+                      </td>
+                      <td className="adm-num">{m.newStock} u.</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>
   );
-};
+}

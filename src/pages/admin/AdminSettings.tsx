@@ -1,280 +1,246 @@
 import React, { useState } from 'react';
+import { Settings, Globe, Shield, Save, Plus, RotateCcw, AlertTriangle } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { Check, Truck, Instagram, Building, ShieldCheck, RotateCcw, Layout } from 'lucide-react';
-import { HeroSlide } from '../../types';
+import { AdminRole } from '../../types';
+import { useToast } from '../../components/admin/ToastContext';
 
-export const AdminSettings: React.FC = () => {
-  const { settings, updateSettings, resetToDefaults } = useStore();
+export function AdminSettings() {
+  const { settings, updateSettings, adminUsers, addAdminUser, toggleAdminUser, resetToDefaults } = useStore();
+  const { showToast } = useToast();
 
-  const [formData, setFormData] = useState({
-    storeName: settings.storeName,
-    topBannerText: settings.topBannerText,
-    sealedSectionTitle: settings.sealedSectionTitle || 'Material Sellado & Booster Boxes',
-    singlesSectionTitle: settings.singlesSectionTitle || 'Singles & Cartas Sueltas Destacadas',
-    accessoriesSectionTitle: settings.accessoriesSectionTitle || 'Accesorios para Coleccionistas',
-    freeShippingThresholdArs: settings.freeShippingThresholdArs,
-    flatShippingRateArs: settings.flatShippingRateArs,
-    supportPhone: settings.supportPhone,
-    supportPhoneRaw: settings.supportPhoneRaw,
-    instagram: settings.instagram,
-    instagramHandle: settings.instagramHandle,
-    pickupAddress: settings.pickupAddress,
-    bankAlias: settings.bankAlias,
-    bankCbu: settings.bankCbu,
-    bankHolder: settings.bankHolder,
-    transferDiscountPercent: settings.transferDiscountPercent,
-    installmentsCount: settings.installmentsCount || 6,
-    developerCredit: settings.developerCredit || 'Agustín Pollán',
-  });
+  // Contact & SEO & Tracking
+  const [supportPhoneRaw, setSupportPhoneRaw] = useState(settings.supportPhoneRaw);
+  const [instagramHandle, setInstagramHandle] = useState(settings.instagramHandle);
+  const [supportEmail, setSupportEmail] = useState(settings.supportEmail);
+  const [seoTitle, setSeoTitle] = useState(settings.seoTitle || '');
+  const [seoDescription, setSeoDescription] = useState(settings.seoDescription || '');
+  const [ga4Id, setGa4Id] = useState(settings.ga4Id || '');
+  const [metaPixelId, setMetaPixelId] = useState(settings.metaPixelId || '');
+  const [tiktokPixelId, setTiktokPixelId] = useState(settings.tiktokPixelId || '');
+  const [maintenanceMode, setMaintenanceMode] = useState(settings.maintenanceMode ?? false);
 
-  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(settings.heroSlides || []);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  // New user form
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserRole, setNewUserRole] = useState<AdminRole>('deposito');
 
-  const handleSlideChange = (idx: number, field: keyof HeroSlide, value: string) => {
-    setHeroSlides((prev) => prev.map((s, i) => (i === idx ? { ...s, [field]: value } : s)));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings({
-      ...formData,
-      freeShippingThresholdArs: Number(formData.freeShippingThresholdArs),
-      flatShippingRateArs: Number(formData.flatShippingRateArs),
-      transferDiscountPercent: Number(formData.transferDiscountPercent),
-      installmentsCount: Number(formData.installmentsCount),
-      supportPhoneRaw: formData.supportPhoneRaw.replace(/\D/g, ''),
-      heroSlides,
+      supportPhoneRaw,
+      instagramHandle,
+      supportEmail,
+      seoTitle,
+      seoDescription,
+      ga4Id,
+      metaPixelId,
+      tiktokPixelId,
+      maintenanceMode,
     });
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2500);
+    showToast('Configuración general, SEO y tracking guardados', { type: 'success' });
   };
 
-  const cardStyle: React.CSSProperties = {
-    backgroundColor: '#FFFFFF',
-    padding: '1.5rem',
-    borderRadius: '12px',
-    border: '1px solid #E2E8F0',
-  };
-
-  const inputStyle: React.CSSProperties = {
-    width: '100%',
-    padding: '0.58rem 0.8rem',
-    border: '1px solid #CBD5E1',
-    borderRadius: '8px',
-    fontSize: '0.88rem',
-    backgroundColor: '#FFFFFF',
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: 'block',
-    fontSize: '0.8rem',
-    fontWeight: 700,
-    color: '#334155',
-    marginBottom: '0.3rem',
+  const handleCreateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUserName.trim() || !newUserEmail.trim()) {
+      showToast('Completá nombre y email del operador', { type: 'warning' });
+      return;
+    }
+    addAdminUser({
+      name: newUserName.trim(),
+      email: newUserEmail.trim(),
+      role: newUserRole,
+      active: true,
+    });
+    setNewUserName('');
+    setNewUserEmail('');
+    showToast('Operador agregado con éxito', { type: 'success' });
   };
 
   return (
-    <div style={{ maxWidth: '940px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="adm-page-header">
         <div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 900 }}>Editor Web & Configuración</h1>
-          <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            Editá los banners de la Home, textos, envíos gratis, redes sociales y datos bancarios.
+          <h1 className="adm-page-title">Configuración General, SEO & Seguridad</h1>
+          <p className="adm-page-sub">
+            Datos de contacto, meta tags SEO, píxeles de conversión (GA4, Meta, TikTok), roles de equipo y modo mantenimiento.
           </p>
         </div>
-
         <button
           type="button"
           onClick={() => {
-            if (window.confirm('¿Restaurar toda la web a los valores iniciales?')) {
-              resetToDefaults();
-              window.location.reload();
-            }
+            resetToDefaults();
+            showToast('Datos restaurados a valores iniciales', { type: 'warning' });
           }}
-          className="btn btn-secondary"
-          style={{ fontSize: '0.8rem', padding: '0.45rem 0.85rem' }}
+          className="adm-btn adm-btn-danger-soft"
         >
-          <RotateCcw size={14} />
-          <span>Restaurar Valores</span>
+          <RotateCcw size={14} /> Restaurar Demo
         </button>
       </div>
 
-      {savedSuccess && (
-        <div style={{ padding: '0.9rem 1rem', backgroundColor: '#DCFCE7', border: '1px solid #BBF7D0', borderRadius: '8px', color: '#15803D', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', fontWeight: 700 }}>
-          <Check size={18} />
-          <span>¡Cambios guardados y aplicados en toda la tienda!</span>
-        </div>
-      )}
+      <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div className="adm-grid-2">
+          {/* Contact & Maintenance */}
+          <div className="adm-card adm-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Settings size={16} />
+              <h2 style={{ fontSize: 15, fontWeight: 700 }}>Contacto & Modo Mantenimiento</h2>
+            </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        {/* Textos Generales y Secciones */}
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.08rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Layout size={18} color="#DC2626" />
-            <span>Textos de la Tienda & Secciones</span>
-          </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div>
-              <label style={labelStyle}>Nombre de la Tienda</label>
-              <input type="text" value={formData.storeName} onChange={(e) => setFormData((p) => ({ ...p, storeName: e.target.value }))} style={inputStyle} />
+            <div className="adm-field">
+              <label htmlFor="cfg-wa" className="adm-label">WhatsApp Comercial (sin +)</label>
+              <input id="cfg-wa" value={supportPhoneRaw} onChange={(e) => setSupportPhoneRaw(e.target.value)} className="adm-input adm-num" />
             </div>
-            <div>
-              <label style={labelStyle}>Firma / Desarrollador (Footer)</label>
-              <input type="text" value={formData.developerCredit} onChange={(e) => setFormData((p) => ({ ...p, developerCredit: e.target.value }))} style={inputStyle} />
-            </div>
-            <div>
-              <label style={labelStyle}>Texto Barra Superior (Topbar)</label>
-              <input type="text" value={formData.topBannerText} onChange={(e) => setFormData((p) => ({ ...p, topBannerText: e.target.value }))} style={inputStyle} />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.9rem' }}>
-              <div>
-                <label style={labelStyle}>Título Sección Sellado</label>
-                <input type="text" value={formData.sealedSectionTitle} onChange={(e) => setFormData((p) => ({ ...p, sealedSectionTitle: e.target.value }))} style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Título Sección Singles</label>
-                <input type="text" value={formData.singlesSectionTitle} onChange={(e) => setFormData((p) => ({ ...p, singlesSectionTitle: e.target.value }))} style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Título Sección Accesorios</label>
-                <input type="text" value={formData.accessoriesSectionTitle} onChange={(e) => setFormData((p) => ({ ...p, accessoriesSectionTitle: e.target.value }))} style={inputStyle} />
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Editor de Banners Hero */}
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.08rem', marginBottom: '1rem' }}>Banners Principales (Hero Slider)</h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-            {heroSlides.map((slide, idx) => (
-              <div key={slide.id} style={{ padding: '1rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#DC2626' }}>BANNER #{idx + 1}</div>
-                <div className="gl-grid-2">
-                  <div>
-                    <label style={labelStyle}>Etiqueta (Badge)</label>
-                    <input type="text" value={slide.badge} onChange={(e) => handleSlideChange(idx, 'badge', e.target.value)} style={inputStyle} />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Título Principal</label>
-                    <input type="text" value={slide.title} onChange={(e) => handleSlideChange(idx, 'title', e.target.value)} style={inputStyle} />
-                  </div>
+            <div className="adm-grid-2">
+              <div className="adm-field">
+                <label htmlFor="cfg-ig" className="adm-label">Instagram</label>
+                <input id="cfg-ig" value={instagramHandle} onChange={(e) => setInstagramHandle(e.target.value)} className="adm-input" />
+              </div>
+              <div className="adm-field">
+                <label htmlFor="cfg-email" className="adm-label">Email de Contacto</label>
+                <input id="cfg-email" type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} className="adm-input" />
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: 12,
+                borderRadius: 10,
+                border: '1px solid rgba(220, 38, 38, 0.25)',
+                background: 'var(--adm-accent-soft)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 12.5, color: '#DC2626' }}>
+                  <AlertTriangle size={14} /> Modo Mantenimiento
                 </div>
-                <div>
-                  <label style={labelStyle}>Subtítulo</label>
-                  <input type="text" value={slide.subtitle} onChange={(e) => handleSlideChange(idx, 'subtitle', e.target.value)} style={inputStyle} />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.5fr', gap: '0.75rem' }}>
-                  <div>
-                    <label style={labelStyle}>Texto Botón</label>
-                    <input type="text" value={slide.ctaText} onChange={(e) => handleSlideChange(idx, 'ctaText', e.target.value)} style={inputStyle} />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Enlace Botón</label>
-                    <input type="text" value={slide.ctaLink} onChange={(e) => handleSlideChange(idx, 'ctaLink', e.target.value)} style={inputStyle} />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>URL Imagen Destacada</label>
-                    <input type="url" value={slide.imageUrl} onChange={(e) => handleSlideChange(idx, 'imageUrl', e.target.value)} style={inputStyle} />
-                  </div>
+                <div style={{ fontSize: 11.5, color: 'var(--adm-muted)' }}>
+                  Pausa la tienda pública temporalmente mientras actualizás stock o precios.
                 </div>
               </div>
-            ))}
+              <input
+                type="checkbox"
+                aria-label="Activar modo mantenimiento"
+                checked={maintenanceMode}
+                onChange={(e) => setMaintenanceMode(e.target.checked)}
+                style={{ width: 18, height: 18 }}
+              />
+            </div>
           </div>
-        </div>
 
-        {/* Envíos */}
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.08rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Truck size={18} color="#16A34A" />
-            <span>Envíos y Retiros</span>
-          </h2>
-          <div className="gl-grid-2" style={{ marginBottom: '0.9rem' }}>
-            <div>
-              <label style={labelStyle}>Envío Gratis desde (ARS)</label>
-              <input type="number" value={formData.freeShippingThresholdArs} onChange={(e) => setFormData((p) => ({ ...p, freeShippingThresholdArs: Number(e.target.value) }))} style={inputStyle} />
+          {/* SEO & Tracking Pixels */}
+          <div className="adm-card adm-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Globe size={16} color="#0284C7" />
+              <h2 style={{ fontSize: 15, fontWeight: 700 }}>SEO & Píxeles de Medición</h2>
             </div>
-            <div>
-              <label style={labelStyle}>Costo Envío Fijo (ARS)</label>
-              <input type="number" value={formData.flatShippingRateArs} onChange={(e) => setFormData((p) => ({ ...p, flatShippingRateArs: Number(e.target.value) }))} style={inputStyle} />
-            </div>
-          </div>
-          <div>
-            <label style={labelStyle}>Dirección / Nota de Retiro</label>
-            <input type="text" value={formData.pickupAddress} onChange={(e) => setFormData((p) => ({ ...p, pickupAddress: e.target.value }))} style={inputStyle} />
-          </div>
-        </div>
 
-        {/* Redes y WhatsApp */}
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.08rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Instagram size={18} color="#E1306C" />
-            <span>Redes Sociales & WhatsApp</span>
-          </h2>
-          <div className="gl-grid-2">
-            <div>
-              <label style={labelStyle}>URL Instagram</label>
-              <input type="url" value={formData.instagram} onChange={(e) => setFormData((p) => ({ ...p, instagram: e.target.value }))} style={inputStyle} />
+            <div className="adm-field">
+              <label htmlFor="cfg-seo-t" className="adm-label">Meta Title (Google)</label>
+              <input id="cfg-seo-t" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className="adm-input" />
             </div>
-            <div>
-              <label style={labelStyle}>Handle Instagram</label>
-              <input type="text" value={formData.instagramHandle} onChange={(e) => setFormData((p) => ({ ...p, instagramHandle: e.target.value }))} style={inputStyle} />
-            </div>
-            <div>
-              <label style={labelStyle}>WhatsApp Visual</label>
-              <input type="text" value={formData.supportPhone} onChange={(e) => setFormData((p) => ({ ...p, supportPhone: e.target.value }))} style={inputStyle} />
-            </div>
-            <div>
-              <label style={labelStyle}>Número WhatsApp (solo dígitos)</label>
-              <input type="text" value={formData.supportPhoneRaw} onChange={(e) => setFormData((p) => ({ ...p, supportPhoneRaw: e.target.value }))} style={inputStyle} />
-            </div>
-          </div>
-        </div>
 
-        {/* Datos Bancarios & Cuotas */}
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.08rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Building size={18} color="#0284C7" />
-            <span>Transferencia, Cuotas & Mercado Pago</span>
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-            <div>
-              <label style={labelStyle}>Alias Bancario</label>
-              <input type="text" value={formData.bankAlias} onChange={(e) => setFormData((p) => ({ ...p, bankAlias: e.target.value }))} style={inputStyle} />
+            <div className="adm-field">
+              <label htmlFor="cfg-seo-d" className="adm-label">Meta Description</label>
+              <textarea id="cfg-seo-d" rows={2} value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} className="adm-textarea" />
             </div>
-            <div>
-              <label style={labelStyle}>CBU / CVU</label>
-              <input type="text" value={formData.bankCbu} onChange={(e) => setFormData((p) => ({ ...p, bankCbu: e.target.value }))} style={inputStyle} />
-            </div>
-            <div>
-              <label style={labelStyle}>Titular de Cuenta</label>
-              <input type="text" value={formData.bankHolder} onChange={(e) => setFormData((p) => ({ ...p, bankHolder: e.target.value }))} style={inputStyle} />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div>
-                <label style={labelStyle}>% OFF Transf.</label>
-                <input type="number" value={formData.transferDiscountPercent} onChange={(e) => setFormData((p) => ({ ...p, transferDiscountPercent: Number(e.target.value) }))} style={inputStyle} />
+
+            <div className="adm-grid-3">
+              <div className="adm-field">
+                <label htmlFor="cfg-ga4" className="adm-label">Google Analytics 4</label>
+                <input id="cfg-ga4" placeholder="G-XXXXXXXX" value={ga4Id} onChange={(e) => setGa4Id(e.target.value)} className="adm-input" />
               </div>
-              <div>
-                <label style={labelStyle}>Cuotas sin int.</label>
-                <input type="number" value={formData.installmentsCount} onChange={(e) => setFormData((p) => ({ ...p, installmentsCount: Number(e.target.value) }))} style={inputStyle} />
+              <div className="adm-field">
+                <label htmlFor="cfg-meta" className="adm-label">Meta Pixel ID</label>
+                <input id="cfg-meta" placeholder="1234567890" value={metaPixelId} onChange={(e) => setMetaPixelId(e.target.value)} className="adm-input" />
+              </div>
+              <div className="adm-field">
+                <label htmlFor="cfg-tt" className="adm-label">TikTok Pixel ID</label>
+                <input id="cfg-tt" placeholder="CXXXXXXXXX" value={tiktokPixelId} onChange={(e) => setTiktokPixelId(e.target.value)} className="adm-input" />
               </div>
             </div>
           </div>
-
-          <div style={{ padding: '0.85rem 1rem', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '8px', fontSize: '0.8rem', color: '#15803D', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <ShieldCheck size={17} />
-            <span>Credenciales de Mercado Pago (Suplementos Nico) vinculadas y activas: <code>APP_USR-dacdc98f...</code></span>
-          </div>
         </div>
 
-        <div>
-          <button type="submit" className="btn btn-primary" style={{ padding: '0.85rem 2rem', fontSize: '0.96rem' }}>
-            <Check size={18} />
-            <span>Guardar Toda la Configuración</span>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="submit" className="adm-btn adm-btn-accent">
+            <Save size={15} /> Guardar Configuración General
           </button>
         </div>
       </form>
+
+      {/* Multi-user Roles */}
+      <div className="adm-card adm-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Shield size={16} color="#059669" />
+          <h2 style={{ fontSize: 15, fontWeight: 700 }}>Equipo & Permisos por Rol</h2>
+        </div>
+
+        <form onSubmit={handleCreateUser} className="adm-grid-4" style={{ alignItems: 'end' }}>
+          <div className="adm-field">
+            <label htmlFor="u-name" className="adm-label">Nombre</label>
+            <input id="u-name" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} placeholder="Ej: Lucas" className="adm-input" />
+          </div>
+          <div className="adm-field">
+            <label htmlFor="u-email" className="adm-label">Email</label>
+            <input id="u-email" type="email" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} placeholder="lucas@grandline.com.ar" className="adm-input" />
+          </div>
+          <div className="adm-field">
+            <label htmlFor="u-role" className="adm-label">Rol</label>
+            <select id="u-role" value={newUserRole} onChange={(e) => setNewUserRole(e.target.value as AdminRole)} className="adm-select">
+              <option value="admin_total">Admin Total</option>
+              <option value="deposito">Depósito (Stock y Despacho)</option>
+              <option value="editor_catalogo">Editor de Catálogo</option>
+            </select>
+          </div>
+          <button type="submit" className="adm-btn adm-btn-primary">
+            <Plus size={14} /> Agregar Operador
+          </button>
+        </form>
+
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Rol</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {adminUsers.map((u) => (
+                <tr key={u.id}>
+                  <td style={{ fontWeight: 600 }}>{u.name}</td>
+                  <td style={{ color: 'var(--adm-muted)' }}>{u.email}</td>
+                  <td>
+                    <span className="adm-badge adm-badge-neutral">
+                      {u.role === 'admin_total' ? 'Admin Total' : u.role === 'deposito' ? 'Depósito' : 'Editor Catálogo'}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleAdminUser(u.id);
+                        showToast(`Usuario ${u.name} ${u.active ? 'desactivado' : 'activado'}`, { type: 'info' });
+                      }}
+                      className={`adm-badge ${u.active ? 'adm-badge-success' : 'adm-badge-neutral'}`}
+                    >
+                      {u.active ? 'Activo' : 'Inactivo'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
-};
+}

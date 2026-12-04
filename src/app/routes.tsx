@@ -21,6 +21,10 @@ const AdminCurrency = named(() => import('../pages/admin/AdminCurrency'), 'Admin
 const AdminProducts = named(() => import('../pages/admin/AdminProducts'), 'AdminProducts');
 const AdminStock = named(() => import('../pages/admin/AdminStock'), 'AdminStock');
 const AdminOrders = named(() => import('../pages/admin/AdminOrders'), 'AdminOrders');
+const AdminCustomers = named(() => import('../pages/admin/AdminCustomers'), 'AdminCustomers');
+const AdminMarketing = named(() => import('../pages/admin/AdminMarketing'), 'AdminMarketing');
+const AdminCms = named(() => import('../pages/admin/AdminCms'), 'AdminCms');
+const AdminLogisticsPayments = named(() => import('../pages/admin/AdminLogisticsPayments'), 'AdminLogisticsPayments');
 const AdminReports = named(() => import('../pages/admin/AdminReports'), 'AdminReports');
 const AdminSettings = named(() => import('../pages/admin/AdminSettings'), 'AdminSettings');
 
@@ -65,6 +69,10 @@ export const AppRoutes: React.FC = () => {
           <Route path="productos" element={<AdminProducts />} />
           <Route path="stock" element={<AdminStock />} />
           <Route path="pedidos" element={<AdminOrders />} />
+          <Route path="clientes" element={<AdminCustomers />} />
+          <Route path="marketing" element={<AdminMarketing />} />
+          <Route path="cms" element={<AdminCms />} />
+          <Route path="logistica" element={<AdminLogisticsPayments />} />
           <Route path="reportes" element={<AdminReports />} />
           <Route path="configuracion" element={<AdminSettings />} />
         </Route>

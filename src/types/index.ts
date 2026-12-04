@@ -1,6 +1,6 @@
 export type ProductStatus = 'draft' | 'published' | 'archived';
 
-export type GameType = 'pokemon' | 'onepiece' | 'accessories' | 'other';
+export type GameType = 'pokemon' | 'onepiece' | 'yugioh' | 'magic' | 'dragonball' | 'accessories' | 'other';
 
 export type TcgCategory =
   | 'booster_box'
@@ -45,21 +45,25 @@ export interface Product {
   id: string;
   name: string;
   slug: string;
+  sku?: string;
   game: GameType;
   tcgCategory: TcgCategory;
   expansion: string;
   cardRarity?: string;
   cardNumber?: string;
   language: 'Japonés' | 'Inglés' | 'Español' | 'Multi';
-  condition: 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)';
+  condition: 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)' | 'Graded PSA 10' | 'Graded PSA 9';
   tagline: string;
   description: string;
   status: ProductStatus;
   images: ProductImage[];
   variants: ProductVariant[];
   priceUsd: number;
+  costUsd?: number;              // Costo privado para calcular ganancia neta
   compareAtPriceUsd?: number;
   stock: number;
+  minStockAlert?: number;
+  hideWhenOutOfStock?: boolean;
   isFeatured?: boolean;
   isNewArrival?: boolean;
   isBestSeller?: boolean;
@@ -119,6 +123,7 @@ export interface OrderItem {
   sku: string;
   unitPriceUsd: number;
   unitPriceArs: number;
+  unitCostUsd?: number;
   quantity: number;
   totalPriceArs: number;
 }
@@ -138,12 +143,14 @@ export interface Order {
   subtotalArs: number;
   shippingFeeArs: number;
   discountArs: number;
+  gatewayFeeArs?: number;
   totalArs: number;
   totalUsd: number;
   exchangeRateUsed: number;
   paymentStatus: PaymentStatus;
   fulfillmentStatus: FulfillmentStatus;
-  paymentMethod: 'mercadopago' | 'transferencia' | 'efectivo_retiro';
+  paymentMethod: 'mercadopago' | 'transferencia' | 'efectivo_retiro' | 'cripto_usd';
+  source?: 'web' | 'instagram' | 'whatsapp' | 'mostrador';
   mercadopagoPaymentId?: string;
   trackingNumber?: string;
   shippingCarrier?: string;
@@ -154,6 +161,7 @@ export interface ExchangeRateSettings {
   blueRate: number;
   isAuto: boolean;
   spreadPercent: number;
+  spreadFixedArs?: number;
   lastUpdated: string;
   officialRate?: number;
 }
@@ -171,28 +179,120 @@ export interface HeroSlide {
   accentColor?: string;
 }
 
+export interface Coupon {
+  id: string;
+  code: string;
+  type: 'percent' | 'fixed_ars' | 'fixed_usd' | 'free_shipping';
+  value: number;
+  minPurchaseUsd: number;
+  maxUses: number;
+  usedCount: number;
+  expiresAt: string;
+  active: boolean;
+  categoryScope: 'all' | GameType;
+}
+
+export interface PriceHistoryEntry {
+  id: string;
+  createdAt: string;
+  description: string;
+  affectedCount: number;
+  previousPrices: Record<string, { priceUsd: number; compareAtPriceUsd?: number }>;
+  rolledBack?: boolean;
+}
+
+export interface StockMovement {
+  id: string;
+  createdAt: string;
+  productId: string;
+  productName: string;
+  delta: number;
+  previousStock: number;
+  newStock: number;
+  reason: 'venta_web' | 'venta_manual' | 'reposicion' | 'ajuste_admin';
+  note?: string;
+}
+
+export interface CustomerRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  dni: string;
+  totalSpentArs: number;
+  totalSpentUsd: number;
+  ordersCount: number;
+  lastOrderAt: string;
+  tag: 'VIP' | 'Mayorista' | 'Habitual' | 'Nuevo';
+  notes?: string;
+}
+
+export type AdminRole = 'admin_total' | 'deposito' | 'editor_catalogo';
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminRole;
+  active: boolean;
+}
+
+export interface HomeSectionConfig {
+  id: string;
+  label: string;
+  enabled: boolean;
+  order: number;
+}
+
 export interface StoreSettings {
   storeName: string;
   legalName: string;
+  slogan?: string;
   supportPhone: string;
   supportPhoneRaw: string;
   supportEmail: string;
+  whatsappDefaultMsg?: string;
   instagram: string;
   instagramHandle: string;
+  tiktokUrl?: string;
+  youtubeUrl?: string;
   hoursDescription: string;
   pickupAddress: string;
   freeShippingThresholdArs: number;
   flatShippingRateArs: number;
+  cabaShippingArs?: number;
+  gbaShippingArs?: number;
+  interiorShippingArs?: number;
   transferDiscountPercent: number;
+  volumeDiscountThresholdUsd: number;
+  volumeDiscountPercent: number;
   installmentsCount: number;
   bankAlias: string;
   bankCbu: string;
   bankHolder: string;
+  bankName?: string;
+  cuit?: string;
+  mpEnabled?: boolean;
+  mpPublicKey?: string;
+  mpAccessToken?: string;
+  transferEnabled?: boolean;
+  cashEnabled?: boolean;
   topBannerText: string;
+  topBannerEnabled?: boolean;
   heroSlides: HeroSlide[];
+  homeSections?: HomeSectionConfig[];
   sealedSectionTitle: string;
   singlesSectionTitle: string;
   accessoriesSectionTitle: string;
   developerCredit?: string;
+  maintenanceMode?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  ga4Id?: string;
+  metaPixelId?: string;
+  tiktokPixelId?: string;
+  faqContent?: string;
+  shippingPolicyContent?: string;
+  termsContent?: string;
   exchangeRate: ExchangeRateSettings;
 }
