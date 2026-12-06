@@ -99,12 +99,12 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           'Sin stock'
         ) : added ? (
           <>
-            <Check size={15} aria-hidden="true" />
+            <Check size={18} strokeWidth={2.4} aria-hidden="true" />
             <span>Agregado</span>
           </>
         ) : (
           <>
-            <ShoppingCart size={15} aria-hidden="true" />
+            <ShoppingCart size={18} strokeWidth={2.2} aria-hidden="true" />
             <span>Agregar al carrito</span>
           </>
         )}
@@ -258,16 +258,19 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         }
         .st-card-btn {
           width: 100%;
-          padding: 0.66rem 0.75rem;
-          border-radius: 9px;
+          padding: 0.66rem 0.6rem;
+          border-radius: 10px;
           background: linear-gradient(90deg, #FF9800 0%, #FF3D00 100%);
           color: #FFFFFF;
-          font-size: 0.84rem;
-          font-weight: 800;
+          font-family: var(--font-body);
+          font-size: clamp(0.74rem, 2.3vw, 0.84rem);
+          font-weight: 700;
+          letter-spacing: -0.01em;
+          white-space: nowrap;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 0.4rem;
+          gap: 0.48rem;
           box-shadow: 0 4px 14px rgba(255, 61, 0, 0.32);
           transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
         }
