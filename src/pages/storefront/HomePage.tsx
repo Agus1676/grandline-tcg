@@ -41,31 +41,31 @@ export const HomePage: React.FC = () => {
             />
           </Link>
 
-          {/* 4-Column Pirate Gold & Crimson Feature Bar */}
+          {/* 4-Column Pirate Navy / Gold / Cream Feature Bar */}
           <div className="st-dark-stats-bar">
             <div className="st-dark-stat">
-              <Layers size={17} color="#FBBF24" strokeWidth={2} aria-hidden="true" />
+              <Layers size={17} color="#F5B02E" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>+100 SETS DISPONIBLES</strong>
                 <span>Amplio catálogo actualizado</span>
               </div>
             </div>
             <div className="st-dark-stat">
-              <MapPin size={17} color="#FBBF24" strokeWidth={2} aria-hidden="true" />
+              <MapPin size={17} color="#F5B02E" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>RETIRO PRESENCIAL</strong>
                 <span>Recoleta, CABA (a coordinar)</span>
               </div>
             </div>
             <div className="st-dark-stat tabular-nums">
-              <DollarSign size={17} color="#FBBF24" strokeWidth={2} aria-hidden="true" />
+              <DollarSign size={17} color="#F5B02E" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>DÓLAR BLUE: {formatCurrencyArs(exchangeSettings.blueRate)}</strong>
                 <span>Referencia para precios en USD</span>
               </div>
             </div>
             <div className="st-dark-stat">
-              <PackageCheck size={17} color="#FBBF24" strokeWidth={2} aria-hidden="true" />
+              <PackageCheck size={17} color="#F5B02E" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>STOCK REAL ACTUALIZADO</strong>
                 <span>Disponibilidad verificada</span>
@@ -101,7 +101,7 @@ export const HomePage: React.FC = () => {
             {/* OFERTAS al final */}
             <Link to="/catalogo" className="st-circle-item st-circle-offer">
               <div className="st-circle-bubble st-bubble-offer">
-                <Tag size={40} color="#DC2626" strokeWidth={2.2} aria-hidden="true" />
+                <Tag size={40} color="#B41E27" strokeWidth={2.2} aria-hidden="true" />
               </div>
               <span>OFERTAS</span>
             </Link>
@@ -109,7 +109,7 @@ export const HomePage: React.FC = () => {
             {/* PREVENTA al final */}
             <Link to="/categoria/preventas" className="st-circle-item">
               <div className="st-circle-bubble">
-                <Hourglass size={40} color="#D97706" strokeWidth={2.2} aria-hidden="true" />
+                <Hourglass size={40} color="#F5B02E" strokeWidth={2.2} aria-hidden="true" />
               </div>
               <span>PREVENTA</span>
             </Link>
@@ -174,10 +174,10 @@ export const HomePage: React.FC = () => {
 
       <style>{`
         .st-hero-zone {
-          background: linear-gradient(180deg, #070B14 0%, #0A111F 100%);
+          background: #0B1E3A;
           padding: 0 0 0.85rem;
-          color: #FFFFFF;
-          border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+          color: #F6E7C8;
+          border-bottom: 2px solid #F5B02E;
         }
         .st-hero-compact {
           position: relative;
@@ -200,14 +200,14 @@ export const HomePage: React.FC = () => {
           object-fit: cover;
         }
 
-        /* Compact 4-Col Bar (Pirate Gold + Crimson accents, flattened & tight) */
+        /* Compact 4-Col Bar */
         .st-dark-stats-bar {
-          background: #141720;
-          border: 1px solid rgba(245, 158, 11, 0.28);
+          background: #08162C;
+          border: 1px solid rgba(245, 176, 46, 0.38);
           border-radius: 10px;
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
         }
         .st-dark-stat {
           padding: 0.68rem 0.75rem;
@@ -216,10 +216,10 @@ export const HomePage: React.FC = () => {
           align-items: center;
           text-align: center;
           gap: 0.32rem;
-          border-right: 1px solid rgba(255, 255, 255, 0.08);
+          border-right: 1px solid rgba(246, 231, 200, 0.12);
         }
         .st-dark-stat svg {
-          filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+          filter: drop-shadow(0 0 6px rgba(245, 176, 46, 0.55));
         }
         .st-dark-stat:last-child {
           border-right: none;
@@ -230,7 +230,7 @@ export const HomePage: React.FC = () => {
           font-size: 0.72rem;
           font-weight: 800;
           letter-spacing: 0.03em;
-          color: #FFFFFF;
+          color: #F6E7C8;
           line-height: 1.15;
           margin-bottom: 0.1rem;
         }
@@ -239,7 +239,7 @@ export const HomePage: React.FC = () => {
           font-family: var(--font-body);
           font-size: 0.64rem;
           font-weight: 400;
-          color: #94A3B8;
+          color: rgba(246, 231, 200, 0.72);
           line-height: 1.15;
         }
 
@@ -263,14 +263,13 @@ export const HomePage: React.FC = () => {
         .st-sec-line {
           flex: 1;
           height: 2.5px;
-          background: linear-gradient(90deg, #F59E0B 0%, #DC2626 60%, #991B1B 100%);
-          box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+          background: linear-gradient(90deg, #F5B02E 0%, #B41E27 100%);
           border-radius: 2px;
         }
         .st-sec-more {
           font-size: 0.82rem;
           font-weight: 800;
-          color: #DC2626;
+          color: #B41E27;
           white-space: nowrap;
         }
 
@@ -335,17 +334,17 @@ export const HomePage: React.FC = () => {
           color: #DC2626;
         }
 
-        /* Crimson & Gold Promo Banner — Always 1 Horizontal Line */
+        /* Navy, Gold & Cream Promo Banner — Always 1 Horizontal Line */
         .st-orange-strip {
-          background: linear-gradient(90deg, #991B1B 0%, #DC2626 50%, #D97706 100%);
-          border: 1px solid rgba(251, 191, 36, 0.45);
-          color: #FFFFFF;
+          background: #0B1E3A;
+          border: 1.5px solid #F5B02E;
+          color: #F6E7C8;
           border-radius: 12px;
           padding: 0.85rem 1rem;
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           align-items: center;
-          box-shadow: 0 8px 24px -4px rgba(220, 38, 38, 0.42);
+          box-shadow: 0 8px 22px -4px rgba(11, 30, 58, 0.35);
         }
         .st-orange-item {
           display: flex;
@@ -360,7 +359,8 @@ export const HomePage: React.FC = () => {
         }
         .st-orange-item svg {
           flex-shrink: 0;
-          filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+          color: #F5B02E;
+          filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
         }
         .st-orange-item strong {
           display: block;

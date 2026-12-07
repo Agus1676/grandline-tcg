@@ -232,10 +232,10 @@ export const Header: React.FC = () => {
           position: sticky;
           top: 0;
           z-index: 50;
-          background: #070B14;
-          border-bottom: 1px solid rgba(245, 158, 11, 0.25);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
-          color: #FFFFFF;
+          background: #0B1E3A;
+          border-bottom: 1px solid rgba(245, 176, 46, 0.35);
+          box-shadow: 0 4px 18px rgba(11, 30, 58, 0.45);
+          color: #F6E7C8;
         }
         .st-header-row {
           display: flex;
@@ -277,17 +277,17 @@ export const Header: React.FC = () => {
           font-size: 0.8rem;
           font-weight: 800;
           letter-spacing: 0.05em;
-          color: #E2E8F0;
+          color: #F6E7C8;
           white-space: nowrap;
           transition: color 0.15s, text-shadow 0.15s;
         }
         .st-nav-link:hover,
         .st-nav-link.active {
-          color: #FBBF24;
-          text-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+          color: #F5B02E;
+          text-shadow: 0 0 8px rgba(245, 176, 46, 0.4);
         }
-        .st-nav-orange { color: #F87171; }
-        .st-nav-amber { color: #FBBF24; }
+        .st-nav-orange { color: #B41E27; background: #F6E7C8; padding: 2px 7px; border-radius: 5px; }
+        .st-nav-amber { color: #F5B02E; }
         .st-actions {
           position: relative;
           display: flex;
@@ -297,7 +297,7 @@ export const Header: React.FC = () => {
         }
         .st-icon-btn {
           position: relative;
-          color: #E2E8F0;
+          color: #F6E7C8;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -305,8 +305,8 @@ export const Header: React.FC = () => {
           transition: color 0.15s, filter 0.15s;
         }
         .st-icon-btn:hover {
-          color: #FBBF24;
-          filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+          color: #F5B02E;
+          filter: drop-shadow(0 0 6px rgba(245, 176, 46, 0.55));
         }
         .st-cart-badge {
           position: absolute;
@@ -316,14 +316,14 @@ export const Header: React.FC = () => {
           height: 18px;
           padding: 0 4px;
           border-radius: 9999px;
-          background: linear-gradient(135deg, #DC2626, #F59E0B);
-          color: #FFFFFF;
+          background: #B41E27;
+          border: 1px solid #F5B02E;
+          color: #F6E7C8;
           font-size: 0.66rem;
           font-weight: 900;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 0 10px rgba(220, 38, 38, 0.55);
         }
         .st-search-popover {
           position: absolute;

@@ -135,10 +135,10 @@ export const Footer: React.FC = () => {
 
       <style>{`
         .st-footer {
-          background: #070B14;
-          color: #A1A1AA;
-          border-top: 2px solid rgba(245, 158, 11, 0.45);
-          box-shadow: 0 -6px 24px rgba(220, 38, 38, 0.12);
+          background: #0B1E3A;
+          color: rgba(246, 231, 200, 0.78);
+          border-top: 2px solid #F5B02E;
+          box-shadow: 0 -6px 24px rgba(11, 30, 58, 0.25);
           padding: 2.25rem 0 1.25rem;
           margin-top: auto;
           font-size: 0.8rem;
@@ -177,8 +177,9 @@ export const Footer: React.FC = () => {
           width: 34px;
           height: 34px;
           border-radius: 6px;
-          background: linear-gradient(135deg, #DC2626, #F59E0B);
-          color: #FFFFFF;
+          background: #B41E27;
+          border: 1px solid #F5B02E;
+          color: #F6E7C8;
           font-family: var(--font-display);
           font-size: 0.86rem;
           font-weight: 900;
