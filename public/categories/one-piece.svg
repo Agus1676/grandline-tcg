@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96">
+  <g transform="translate(10,12)">
+    <circle cx="34" cy="36" r="22" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/>
+    <path d="M22 36h24M34 24v24" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="34" cy="36" r="6" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="66" y="34" font-family="Georgia, serif" font-size="24" font-weight="900" letter-spacing="0.5" fill="#0F172A">ONE PIECE</text>
+    <rect x="66" y="42" width="146" height="17" rx="3" fill="#0F172A"/>
+    <text x="139" y="54" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="800" letter-spacing="2.2" fill="#FBBF24">CARD GAME</text>
+  </g>
+</svg>

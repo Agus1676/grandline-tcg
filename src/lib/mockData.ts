@@ -95,7 +95,7 @@ export const CATEGORIES: Category[] = [
     slug: 'pokemon',
     game: 'pokemon',
     description: 'Cartas, Booster Boxes, ETBs y Singles de Pokémon TCG.',
-    imageUrl: 'https://images.pokemontcg.io/sv3pt5/logo.png',
+    imageUrl: '/categories/pokemon.svg',
     sortOrder: 1,
   },
   {
@@ -104,7 +104,7 @@ export const CATEGORIES: Category[] = [
     slug: 'one-piece',
     game: 'onepiece',
     description: 'Booster Boxes oficiales Bandai importadas de Japón y versión en Inglés.',
-    imageUrl: 'https://images.pokemontcg.io/sv8/logo.png',
+    imageUrl: '/categories/one-piece.svg',
     sortOrder: 2,
   },
   {
@@ -113,7 +113,7 @@ export const CATEGORIES: Category[] = [
     slug: 'sellados',
     game: 'pokemon',
     description: 'Booster Boxes, Elite Trainer Boxes (ETB) y colecciones 100% selladas de fábrica.',
-    imageUrl: 'https://images.pokemontcg.io/sv8/238_hires.png',
+    imageUrl: '/categories/sellados-etb.jpg',
     sortOrder: 3,
   },
   {
@@ -122,7 +122,7 @@ export const CATEGORIES: Category[] = [
     slug: 'graduadas',
     game: 'pokemon',
     description: 'Cartas certificadas PSA / BGS y singles de colección de alta rareza.',
-    imageUrl: 'https://images.pokemontcg.io/sv3pt5/199_hires.png',
+    imageUrl: '/categories/psa.svg',
     sortOrder: 4,
   },
   {
@@ -130,8 +130,8 @@ export const CATEGORIES: Category[] = [
     name: 'Accesorios',
     slug: 'accesorios',
     game: 'accessories',
-    description: 'Folios Dragon Shield, carpetas Vault X, toploaders y protectores.',
-    imageUrl: 'https://images.pokemontcg.io/sv3pt5/205_hires.png',
+    description: 'Folios Ultra Pro, carpetas Vault X, toploaders y protectores.',
+    imageUrl: '/categories/ultrapro.jpg',
     sortOrder: 5,
   },
 ];

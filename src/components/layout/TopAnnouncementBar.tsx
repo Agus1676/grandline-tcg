@@ -40,13 +40,15 @@ export const TopAnnouncementBar: React.FC = () => {
 
       <style>{`
         .st-topbar {
-          background: linear-gradient(90deg, #EA580C 0%, #FF5722 50%, #EA580C 100%);
-          color: #FFFFFF;
+          background: linear-gradient(90deg, #061224 0%, #0D3566 50%, #061224 100%);
+          border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+          box-shadow: 0 2px 14px rgba(14, 165, 233, 0.28);
+          color: #F8FAFC;
           font-family: var(--font-display);
           font-size: 0.78rem;
           font-weight: 800;
-          letter-spacing: 0.02em;
-          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+          letter-spacing: 0.03em;
+          text-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
           height: 34px;
           width: 100%;
           max-width: 100vw;

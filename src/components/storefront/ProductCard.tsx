@@ -258,25 +258,27 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         }
         .st-card-btn {
           width: 100%;
-          padding: 0.66rem 0.6rem;
+          padding: 0.68rem 0.6rem;
           border-radius: 10px;
-          background: linear-gradient(90deg, #FF9800 0%, #FF3D00 100%);
+          background: linear-gradient(90deg, #0284C7 0%, #06B6D4 100%);
           color: #FFFFFF;
-          font-family: var(--font-body);
-          font-size: clamp(0.74rem, 2.3vw, 0.84rem);
+          font-family: 'Space Grotesk', var(--font-body), sans-serif;
+          font-size: clamp(0.68rem, 2.05vw, 0.79rem);
           font-weight: 700;
-          letter-spacing: -0.01em;
+          letter-spacing: 0.03em;
+          text-transform: uppercase;
           white-space: nowrap;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 0.48rem;
-          box-shadow: 0 4px 14px rgba(255, 61, 0, 0.32);
+          gap: 0.45rem;
+          border: 1px solid rgba(125, 211, 252, 0.4);
+          box-shadow: 0 4px 16px rgba(6, 182, 212, 0.38);
           transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
         }
         .st-card-btn:hover:not(:disabled) {
-          filter: brightness(1.06);
-          box-shadow: 0 6px 18px rgba(255, 61, 0, 0.48);
+          filter: brightness(1.08);
+          box-shadow: 0 6px 22px rgba(0, 229, 255, 0.55);
           transform: translateY(-1px);
         }
         .st-card-btn.added {

@@ -79,10 +79,9 @@ export const Header: React.FC = () => {
   return (
     <header className="st-header">
       <div className="container st-header-row">
-        {/* Clean Monogram Logo (always scrolls to top) */}
-        <Link to="/" className="st-brand" onClick={handleLogoClick}>
-          <div className="st-logo-monogram">GL</div>
-          <span className="st-brand-name">GRAND LINE</span>
+        {/* Official Transparent Logo PNG (compact left, no duplicate text) */}
+        <Link to="/" className="st-brand" onClick={handleLogoClick} aria-label="Grand Line TCG Inicio">
+          <img src="/logo.png" alt="Grand Line TCG" className="st-logo-png" />
         </Link>
 
         {/* Centered Single-Line Nav */}
@@ -233,16 +232,17 @@ export const Header: React.FC = () => {
           position: sticky;
           top: 0;
           z-index: 50;
-          background: #0A0A0A;
-          border-bottom: 1px solid #1F1F1F;
+          background: #070B14;
+          border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
           color: #FFFFFF;
         }
         .st-header-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          height: 64px;
-          gap: 1rem;
+          height: 66px;
+          gap: 0.9rem;
         }
         .st-mobile-btn {
           display: none;
@@ -252,51 +252,41 @@ export const Header: React.FC = () => {
         .st-brand {
           display: inline-flex;
           align-items: center;
-          gap: 0.6rem;
           flex-shrink: 0;
         }
-        .st-logo-monogram {
-          width: 34px;
-          height: 34px;
-          border-radius: 7px;
-          background: #EA580C;
-          color: #FFFFFF;
-          font-family: var(--font-display);
-          font-size: 0.88rem;
-          font-weight: 900;
-          letter-spacing: 0.04em;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+        .st-logo-png {
+          height: 52px;
+          width: auto;
+          object-fit: contain;
+          filter: drop-shadow(0 2px 10px rgba(56, 189, 248, 0.28));
+          transition: transform 0.2s ease;
         }
-        .st-brand-name {
-          font-family: var(--font-display);
-          font-size: 0.95rem;
-          font-weight: 900;
-          letter-spacing: 0.05em;
-          color: #FFFFFF;
-          white-space: nowrap;
+        .st-brand:hover .st-logo-png {
+          transform: scale(1.04);
         }
         .st-nav {
           display: flex;
           align-items: center;
-          justify-content: center;
-          gap: 1.45rem;
+          justify-content: flex-start;
+          gap: 1.25rem;
           flex: 1;
+          margin-left: 0.65rem;
         }
         .st-nav-link {
-          font-size: 0.76rem;
-          font-weight: 700;
-          letter-spacing: 0.06em;
-          color: #D4D4D8;
+          font-family: var(--font-display);
+          font-size: 0.8rem;
+          font-weight: 800;
+          letter-spacing: 0.05em;
+          color: #E2E8F0;
           white-space: nowrap;
-          transition: color 0.15s;
+          transition: color 0.15s, text-shadow 0.15s;
         }
         .st-nav-link:hover,
         .st-nav-link.active {
-          color: #FFFFFF;
+          color: #38BDF8;
+          text-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
         }
-        .st-nav-orange { color: #FB923C; }
+        .st-nav-orange { color: #38BDF8; }
         .st-nav-amber { color: #FBBF24; }
         .st-actions {
           position: relative;
@@ -307,31 +297,33 @@ export const Header: React.FC = () => {
         }
         .st-icon-btn {
           position: relative;
-          color: #E4E4E7;
+          color: #E2E8F0;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           padding: 0.35rem;
-          transition: color 0.15s;
+          transition: color 0.15s, filter 0.15s;
         }
         .st-icon-btn:hover {
-          color: #FB923C;
+          color: #38BDF8;
+          filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
         }
         .st-cart-badge {
           position: absolute;
           top: -3px;
           right: -5px;
-          min-width: 17px;
-          height: 17px;
+          min-width: 18px;
+          height: 18px;
           padding: 0 4px;
           border-radius: 9999px;
-          background: #EA580C;
-          color: #FFFFFF;
-          font-size: 0.65rem;
-          font-weight: 800;
+          background: linear-gradient(135deg, #0284C7, #00E5FF);
+          color: #061224;
+          font-size: 0.66rem;
+          font-weight: 900;
           display: flex;
           align-items: center;
           justify-content: center;
+          box-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
         }
         .st-search-popover {
           position: absolute;

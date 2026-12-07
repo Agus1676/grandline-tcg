@@ -4,9 +4,6 @@ import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { ProductCard } from '../../components/storefront/ProductCard';
 import {
-  ShieldCheck,
-  Plane,
-  Award,
   Layers,
   MapPin,
   DollarSign,
@@ -31,86 +28,44 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="st-home">
-      {/* DARK HERO ZONE — Compact Full-Width Banner + Deep Dark-Gray 4-Col Trust Bar */}
+      {/* DARK HERO ZONE — Clean Illustrated Banner + Neon-Cyan Oceanic 4-Col Trust Bar */}
       <section className="st-hero-zone">
         <div className="container">
-          <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-hero-compact">
+          <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-hero-compact" aria-label="Explorar catálogo de Grand Line TCG">
             <img
               src="/hero-banner.jpg"
-              alt="Grand Line TCG - Mar Pirata Épico"
+              alt="Grand Line TCG - Los Mejores TCG Originales de Japón y China"
               fetchPriority="high"
               decoding="async"
               className="st-hero-bg-img"
             />
-            <div className="st-hero-scrim" aria-hidden="true" />
-
-            <div className="st-hero-content">
-              <div className="st-hero-top-row">
-                {/* Logo compacto con texto abajo */}
-                <div className="st-hero-brand-lockup">
-                  <div className="st-hero-logo-badge">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M12 2L14.8 8.2L21.5 9L16.5 13.6L17.9 20.2L12 16.9L6.1 20.2L7.5 13.6L2.5 9L9.2 8.2L12 2Z" stroke="#FFFFFF" strokeWidth="1.9" strokeLinejoin="round" />
-                      <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
-                    </svg>
-                  </div>
-                  <span className="st-hero-brand-name">GRAND LINE</span>
-                  <span className="st-hero-brand-sub">TCG</span>
-                </div>
-
-                {/* Título al costado */}
-                <div className="st-hero-headline">
-                  <span className="st-hero-kicker">LOS MEJORES</span>
-                  <h1>
-                    TCG ORIGINALES
-                    <span>DE JAPÓN Y USA</span>
-                  </h1>
-                </div>
-              </div>
-
-              {/* 3 Sellos compactos */}
-              <div className="st-hero-trust-row">
-                <div className="st-hero-trust-item">
-                  <ShieldCheck size={16} color="#F59E0B" strokeWidth={2.1} aria-hidden="true" />
-                  <span>100%<br />ORIGINALES</span>
-                </div>
-                <div className="st-hero-trust-item">
-                  <Plane size={16} color="#F59E0B" strokeWidth={2.1} aria-hidden="true" />
-                  <span>IMPORTADOS<br />DIRECTAMENTE</span>
-                </div>
-                <div className="st-hero-trust-item">
-                  <Award size={16} color="#F59E0B" strokeWidth={2.1} aria-hidden="true" />
-                  <span>CALIDAD<br />GARANTIZADA</span>
-                </div>
-              </div>
-            </div>
           </Link>
 
-          {/* 4-Column Dark-Gray Feature Bar */}
+          {/* 4-Column Oceanic Neon Feature Bar */}
           <div className="st-dark-stats-bar">
             <div className="st-dark-stat">
-              <Layers size={19} color="#F97316" strokeWidth={1.85} aria-hidden="true" />
+              <Layers size={21} color="#00E5FF" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>+100 SETS DISPONIBLES</strong>
                 <span>Amplio catálogo actualizado</span>
               </div>
             </div>
             <div className="st-dark-stat">
-              <MapPin size={19} color="#F97316" strokeWidth={1.85} aria-hidden="true" />
+              <MapPin size={21} color="#00E5FF" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>RETIRO PRESENCIAL</strong>
                 <span>Recoleta, CABA (a coordinar)</span>
               </div>
             </div>
             <div className="st-dark-stat tabular-nums">
-              <DollarSign size={19} color="#F97316" strokeWidth={1.85} aria-hidden="true" />
+              <DollarSign size={21} color="#00E5FF" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>DÓLAR BLUE: {formatCurrencyArs(exchangeSettings.blueRate)}</strong>
                 <span>Referencia para precios en USD</span>
               </div>
             </div>
             <div className="st-dark-stat">
-              <PackageCheck size={19} color="#F97316" strokeWidth={1.85} aria-hidden="true" />
+              <PackageCheck size={21} color="#00E5FF" strokeWidth={2} aria-hidden="true" />
               <div>
                 <strong>STOCK REAL ACTUALIZADO</strong>
                 <span>Disponibilidad verificada</span>
@@ -219,274 +174,78 @@ export const HomePage: React.FC = () => {
 
       <style>{`
         .st-hero-zone {
-          background: #0A0A0A;
-          padding: 0.9rem 0 1.35rem;
+          background: linear-gradient(180deg, #070B14 0%, #0A1324 100%);
+          padding: 0.9rem 0 1.4rem;
           color: #FFFFFF;
+          border-bottom: 1px solid rgba(56, 189, 248, 0.25);
         }
         .st-hero-compact {
           position: relative;
-          border-radius: 14px;
-          padding: 1.45rem 2rem;
-          background: #0B192C;
-          border: 1px solid #262626;
-          display: flex;
-          align-items: center;
+          border-radius: 16px;
+          background: #070D19;
+          border: 1.5px solid rgba(56, 189, 248, 0.35);
+          box-shadow: 0 0 30px rgba(14, 165, 233, 0.22), 0 12px 30px rgba(0, 0, 0, 0.45);
+          display: block;
           overflow: hidden;
-          min-height: 218px;
-          margin-bottom: 0.95rem;
+          margin-bottom: 1rem;
           transition: border-color 0.25s ease, box-shadow 0.3s ease, transform 0.25s ease;
         }
-        .st-hero-compact::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: -75%;
-          width: 45%;
-          height: 100%;
-          background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%);
-          transform: skewX(-20deg);
-          pointer-events: none;
-          z-index: 3;
-          transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-        }
         .st-hero-compact:hover {
-          border-color: #F97316;
-          box-shadow: 0 14px 34px -10px rgba(249, 115, 22, 0.35);
+          border-color: #00E5FF;
+          box-shadow: 0 0 36px rgba(0, 229, 255, 0.38), 0 14px 34px rgba(0, 0, 0, 0.55);
           transform: translateY(-2px);
         }
-        .st-hero-compact:hover::after {
-          left: 130%;
-        }
         .st-hero-bg-img {
-          position: absolute;
-          inset: 0;
           width: 100%;
-          height: 100%;
+          height: auto;
+          display: block;
           object-fit: cover;
-          object-position: center right;
-          z-index: 0;
           transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .st-hero-compact:hover .st-hero-bg-img {
-          transform: scale(1.06);
-        }
-        .st-bento-side {
-          display: flex;
-          flex-direction: column;
-          gap: 0.85rem;
-        }
-        .st-side-card {
-          position: relative;
-          flex: 1;
-          border-radius: 12px;
-          padding: 1.15rem 1.35rem;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
-          border: 1px solid #262626;
-          overflow: hidden;
-          transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-        }
-        .st-side-card::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: -80%;
-          width: 50%;
-          height: 100%;
-          background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%);
-          transform: skewX(-20deg);
-          pointer-events: none;
-          transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .st-side-card:hover {
-          transform: translateY(-3px);
-          border-color: #F97316;
-          box-shadow: 0 12px 26px -8px rgba(249, 115, 22, 0.35);
-        }
-        .st-side-card:hover::after {
-          left: 135%;
-        }
-        .st-side-offers {
-          background: linear-gradient(115deg, #141414 15%, #9A3412 68%, #EA580C 100%);
-        }
-        .st-side-preorder {
-          background: linear-gradient(115deg, #141414 15%, #3F2A08 75%, #5C3D0C 100%);
-        }
-        .st-side-bg-icon {
-          position: absolute;
-          top: 16%;
-          left: 50%;
-          transform: translateX(-50%);
-          color: rgba(255, 255, 255, 0.2);
-          pointer-events: none;
-          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
-        }
-        .st-side-card:hover .st-side-bg-icon {
-          transform: translateX(-50%) scale(1.18) rotate(-6deg);
-          color: rgba(255, 255, 255, 0.42);
-        }
-        .st-side-text {
-          position: relative;
-          z-index: 2;
-        }
-        .st-side-text h3 {
-          font-size: 1.05rem;
-          font-weight: 900;
-          color: #FFFFFF;
-          line-height: 1.1;
-          margin-bottom: 0.15rem;
-        }
-        .st-side-text span {
-          display: block;
-          font-size: 0.65rem;
-          font-weight: 700;
-          color: #E4E4E7;
-          letter-spacing: 0.04em;
-        }
-        .st-hero-compact:hover {
-          border-color: #F97316;
-        }
-        .st-hero-bg-img {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center right;
-          z-index: 0;
-        }
-        .st-hero-scrim {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(90deg, rgba(10, 18, 32, 0.92) 0%, rgba(10, 18, 32, 0.72) 44%, rgba(10, 18, 32, 0.08) 82%);
-          z-index: 1;
-        }
-        .st-hero-content {
-          position: relative;
-          z-index: 2;
-          display: flex;
-          flex-direction: column;
-          gap: 0.95rem;
-          max-width: 620px;
-        }
-        .st-hero-top-row {
-          display: flex;
-          align-items: center;
-          gap: 1.5rem;
-          flex-wrap: wrap;
-        }
-        .st-hero-brand-lockup {
-          display: inline-flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          gap: 0.22rem;
-          flex-shrink: 0;
-        }
-        .st-hero-logo-badge {
-          width: 46px;
-          height: 46px;
-          border-radius: 12px;
-          background: linear-gradient(135deg, #FF9800 0%, #FF3D00 100%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 4px 16px rgba(255, 61, 0, 0.45);
-          margin-bottom: 0.15rem;
-        }
-        .st-hero-brand-name {
-          display: block;
-          font-family: var(--font-display);
-          font-size: 0.78rem;
-          font-weight: 800;
-          color: #FFFFFF;
-          letter-spacing: 0.08em;
-          line-height: 1;
-        }
-        .st-hero-brand-sub {
-          display: block;
-          font-size: 0.62rem;
-          font-weight: 700;
-          color: #FBBF24;
-          letter-spacing: 0.2em;
-          line-height: 1;
-        }
-        .st-hero-headline {
-          border-left: 2px solid rgba(251, 191, 36, 0.45);
-          padding-left: 1.25rem;
-        }
-        .st-hero-kicker {
-          display: block;
-          font-family: var(--font-display);
-          font-size: 0.84rem;
-          font-weight: 900;
-          color: #FBBF24;
-          letter-spacing: 0.06em;
-        }
-        .st-hero-headline h1 {
-          font-size: clamp(1.3rem, 2.5vw, 1.85rem);
-          font-weight: 900;
-          color: #FFFFFF;
-          line-height: 1.08;
-          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
-        }
-        .st-hero-headline h1 span {
-          display: block;
-          color: #FDE68A;
-        }
-        .st-hero-trust-row {
-          display: flex;
-          align-items: center;
-          gap: 1.35rem;
-          flex-wrap: wrap;
-        }
-        .st-hero-trust-item {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.35rem;
-          font-size: 0.68rem;
-          font-weight: 800;
-          color: #F8FAFC;
-          letter-spacing: 0.03em;
-          text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+          transform: scale(1.02);
         }
 
-        /* Dark-Gray 4-Col Bar (wider padding, thinner font, more icon-text gap, deeper contrast) */
+        /* Oceanic Neon 4-Col Bar */
         .st-dark-stats-bar {
-          background: #1C1D22;
-          border: 1px solid #2E3039;
-          border-radius: 12px;
+          background: linear-gradient(180deg, #0F172A 0%, #111D35 100%);
+          border: 1.5px solid rgba(56, 189, 248, 0.35);
+          border-radius: 14px;
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+          box-shadow: 0 0 24px rgba(14, 165, 233, 0.16), 0 10px 26px rgba(0, 0, 0, 0.42);
         }
         .st-dark-stat {
-          padding: 1.05rem 1.35rem;
+          padding: 1.1rem 1.35rem;
           display: flex;
           flex-direction: column;
           align-items: center;
           text-align: center;
-          gap: 0.65rem;
-          border-right: 1px solid #2E3039;
+          gap: 0.7rem;
+          border-right: 1px solid rgba(56, 189, 248, 0.18);
+        }
+        .st-dark-stat svg {
+          filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.7));
         }
         .st-dark-stat:last-child {
           border-right: none;
         }
         .st-dark-stat strong {
           display: block;
-          font-family: var(--font-body);
-          font-size: 0.76rem;
-          font-weight: 600;
+          font-family: var(--font-display);
+          font-size: 0.82rem;
+          font-weight: 800;
           letter-spacing: 0.04em;
-          color: #F8FAFC;
-          margin-bottom: 0.18rem;
+          color: #FFFFFF;
+          text-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
+          margin-bottom: 0.2rem;
         }
         .st-dark-stat span {
           display: block;
-          font-size: 0.7rem;
+          font-family: var(--font-body);
+          font-size: 0.72rem;
           font-weight: 400;
-          color: #A1A1AA;
+          color: #94A3B8;
         }
 
         /* White Zone */
@@ -508,14 +267,15 @@ export const HomePage: React.FC = () => {
         }
         .st-sec-line {
           flex: 1;
-          height: 2px;
-          background: linear-gradient(90deg, #F59E0B 0%, #EA580C 50%, #DC2626 100%);
+          height: 2.5px;
+          background: linear-gradient(90deg, #0284C7 0%, #00E5FF 55%, #F59E0B 100%);
+          box-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
           border-radius: 2px;
         }
         .st-sec-more {
           font-size: 0.82rem;
           font-weight: 800;
-          color: #EA580C;
+          color: #0284C7;
           white-space: nowrap;
         }
 
@@ -579,16 +339,17 @@ export const HomePage: React.FC = () => {
           color: #DC2626;
         }
 
-        /* Orange Promo Banner — Always 1 Horizontal Line */
+        /* Oceanic Neon Promo Banner — Always 1 Horizontal Line */
         .st-orange-strip {
-          background: linear-gradient(90deg, #FF5722 0%, #FF8A00 50%, #FF5722 100%);
+          background: linear-gradient(90deg, #075985 0%, #0284C7 50%, #0369A1 100%);
+          border: 1px solid rgba(125, 211, 252, 0.45);
           color: #FFFFFF;
-          border-radius: 10px;
-          padding: 0.8rem 1rem;
+          border-radius: 12px;
+          padding: 0.85rem 1rem;
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           align-items: center;
-          box-shadow: 0 8px 20px -6px rgba(255, 87, 34, 0.5);
+          box-shadow: 0 8px 24px -4px rgba(14, 165, 233, 0.42);
         }
         .st-orange-item {
           display: flex;
