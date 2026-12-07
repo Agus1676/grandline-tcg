@@ -88,6 +88,18 @@ function loadJson<T>(key: string, fallback: T): T {
   return fallback;
 }
 
+async function syncDb(action: string, payload: unknown): Promise<void> {
+  try {
+    await fetch('/api/store', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload }),
+    });
+  } catch (err) {
+    console.warn(`[Neon SQL sync:${action}]`, err);
+  }
+}
+
 export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>(() => loadJson(PROD_KEY, PRODUCTS));
   const [categories] = useState<Category[]>(CATEGORIES);
@@ -115,6 +127,46 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   });
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/store');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!active || !data?.ok) return;
+
+        if (!data.products || data.products.length === 0) {
+          await syncDb('seed_initial', {
+            categories: CATEGORIES,
+            products: PRODUCTS,
+            orders: INITIAL_ORDERS,
+            coupons: INITIAL_COUPONS,
+            customers: INITIAL_CUSTOMERS,
+            stockMovements: INITIAL_STOCK_MOVEMENTS,
+            adminUsers: INITIAL_ADMIN_USERS,
+            settings: STORE_SETTINGS,
+          });
+          return;
+        }
+
+        setProducts(data.products);
+        if (data.orders) setOrders(data.orders);
+        if (data.coupons) setCoupons(data.coupons);
+        if (data.customers) setCustomers(data.customers);
+        if (data.priceHistory) setPriceHistory(data.priceHistory);
+        if (data.stockMovements) setStockMovements(data.stockMovements);
+        if (data.adminUsers?.length) setAdminUsers(data.adminUsers);
+        if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }));
+      } catch {
+        // Fallback silencioso a localStorage en modo offline/local sin Vercel Functions
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => { try { localStorage.setItem(PROD_KEY, JSON.stringify(products)); } catch {} }, [products]);
   useEffect(() => { try { localStorage.setItem(ORDERS_KEY, JSON.stringify(orders)); } catch {} }, [orders]);
   useEffect(() => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {} }, [settings]);
@@ -132,22 +184,24 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const newId = `pkm-${Date.now().toString(36)}`;
     const newProduct: Product = { ...prodData, id: newId };
     setProducts((prev) => [newProduct, ...prev]);
-    if (newProduct.stock > 0) {
-      setStockMovements((prev) => [
-        {
-          id: `mov-${Date.now()}`,
-          createdAt: new Date().toISOString(),
-          productId: newId,
-          productName: newProduct.name,
-          delta: newProduct.stock,
-          previousStock: 0,
-          newStock: newProduct.stock,
-          reason: 'reposicion',
-          note: 'Alta inicial de producto',
-        },
-        ...prev,
-      ]);
+    const mov: StockMovement | undefined =
+      newProduct.stock > 0
+        ? {
+            id: `mov-${Date.now()}`,
+            createdAt: new Date().toISOString(),
+            productId: newId,
+            productName: newProduct.name,
+            delta: newProduct.stock,
+            previousStock: 0,
+            newStock: newProduct.stock,
+            reason: 'reposicion',
+            note: 'Alta inicial de producto',
+          }
+        : undefined;
+    if (mov) {
+      setStockMovements((prev) => [mov, ...prev]);
     }
+    void syncDb('upsert_product', { product: newProduct, stockMovement: mov });
     return newProduct;
   };
 
@@ -156,33 +210,38 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     updates: Partial<Product>,
     reason: StockMovement['reason'] = 'ajuste_admin'
   ) => {
+    let updatedProd: Product | undefined;
+    let mov: StockMovement | undefined;
     setProducts((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p;
         if (typeof updates.stock === 'number' && updates.stock !== p.stock) {
           const delta = updates.stock - p.stock;
-          setStockMovements((m) => [
-            {
-              id: `mov-${Date.now()}-${id}`,
-              createdAt: new Date().toISOString(),
-              productId: id,
-              productName: updates.name || p.name,
-              delta,
-              previousStock: p.stock,
-              newStock: updates.stock!,
-              reason: delta > 0 ? 'reposicion' : reason,
-              note: delta > 0 ? 'Reposición desde Admin' : 'Ajuste manual',
-            },
-            ...m,
-          ]);
+          mov = {
+            id: `mov-${Date.now()}-${id}`,
+            createdAt: new Date().toISOString(),
+            productId: id,
+            productName: updates.name || p.name,
+            delta,
+            previousStock: p.stock,
+            newStock: updates.stock,
+            reason: delta > 0 ? 'reposicion' : reason,
+            note: delta > 0 ? 'Reposición desde Admin' : 'Ajuste manual',
+          };
+          setStockMovements((m) => [mov!, ...m]);
         }
-        return { ...p, ...updates };
+        updatedProd = { ...p, ...updates };
+        return updatedProd;
       })
     );
+    if (updatedProd) {
+      void syncDb('upsert_product', { product: updatedProd, stockMovement: mov });
+    }
   };
 
   const deleteProduct = (id: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
+    void syncDb('delete_product', { id });
   };
 
   const bulkUpdatePrices = (input: BulkPriceInput): PriceHistoryEntry => {
@@ -190,6 +249,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     let affectedCount = 0;
     const rate = input.blueRate || 1700;
 
+    const updatesList: Array<{ id: string; priceUsd: number; variants: Product['variants'] }> = [];
     setProducts((prev) =>
       prev.map((p) => {
         const matches =
@@ -219,6 +279,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           idx === 0 ? { ...v, priceUsd: nextUsd } : v
         );
 
+        updatesList.push({ id: p.id, priceUsd: nextUsd, variants: updatedVariants });
         return { ...p, priceUsd: nextUsd, variants: updatedVariants };
       })
     );
@@ -237,6 +298,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     };
 
     setPriceHistory((prev) => [entry, ...prev]);
+    void syncDb('bulk_update_prices', { updates: updatesList, historyEntry: entry });
     return entry;
   };
 
@@ -244,6 +306,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const entry = priceHistory.find((h) => h.id === historyId && !h.rolledBack);
     if (!entry) return false;
 
+    const updatesList: Array<{ id: string; priceUsd: number; variants: Product['variants'] }> = [];
     setProducts((prev) =>
       prev.map((p) => {
         const prevSnap = entry.previousPrices[p.id];
@@ -251,11 +314,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         const updatedVariants = p.variants.map((v, idx) =>
           idx === 0 ? { ...v, priceUsd: prevSnap.priceUsd } : v
         );
+        updatesList.push({ id: p.id, priceUsd: prevSnap.priceUsd, variants: updatedVariants });
         return { ...p, priceUsd: prevSnap.priceUsd, compareAtPriceUsd: prevSnap.compareAtPriceUsd, variants: updatedVariants };
       })
     );
 
     setPriceHistory((prev) => prev.map((h) => (h.id === historyId ? { ...h, rolledBack: true } : h)));
+    void syncDb('rollback_price', { historyId, updates: updatesList });
     return true;
   };
 
@@ -277,10 +342,20 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         };
       })
     );
+    void syncDb('update_order_status', {
+      orderId,
+      paymentStatus,
+      fulfillmentStatus,
+      trackingNumber: trackingInfo?.trackingNumber,
+      shippingCarrier: trackingInfo?.shippingCarrier,
+    });
   };
 
   const addOrder = (order: Order) => {
     setOrders((prev) => [order, ...prev]);
+
+    const stockUpdates: Array<{ productId: string; newStock: number }> = [];
+    const newMovs: StockMovement[] = [];
 
     // Descontar stock automáticamente
     setProducts((prevProds) =>
@@ -290,44 +365,44 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           .reduce((s, i) => s + i.quantity, 0);
         if (boughtQty <= 0) return p;
         const nextStock = Math.max(0, p.stock - boughtQty);
-        setStockMovements((m) => [
-          {
-            id: `mov-${Date.now()}-${p.id}`,
-            createdAt: new Date().toISOString(),
-            productId: p.id,
-            productName: p.name,
-            delta: -boughtQty,
-            previousStock: p.stock,
-            newStock: nextStock,
-            reason: order.source && order.source !== 'web' ? 'venta_manual' : 'venta_web',
-            note: `Orden ${order.orderNumber}`,
-          },
-          ...m,
-        ]);
+        stockUpdates.push({ productId: p.id, newStock: nextStock });
+        const mov: StockMovement = {
+          id: `mov-${Date.now()}-${p.id}`,
+          createdAt: new Date().toISOString(),
+          productId: p.id,
+          productName: p.name,
+          delta: -boughtQty,
+          previousStock: p.stock,
+          newStock: nextStock,
+          reason: order.source && order.source !== 'web' ? 'venta_manual' : 'venta_web',
+          note: `Orden ${order.orderNumber}`,
+        };
+        newMovs.push(mov);
         const updatedVariants = p.variants.map((v, idx) =>
           idx === 0 ? { ...v, stock: nextStock } : v
         );
         return { ...p, stock: nextStock, variants: updatedVariants };
       })
     );
+    if (newMovs.length > 0) {
+      setStockMovements((m) => [...newMovs, ...m]);
+    }
 
+    let syncedCustomer: CustomerRecord | undefined;
     // Registrar o actualizar CRM del cliente
     setCustomers((prevCusts) => {
       const existing = prevCusts.find(
         (c) => c.email.toLowerCase() === order.customerEmail.toLowerCase() || c.phone === order.customerPhone
       );
       if (existing) {
-        return prevCusts.map((c) =>
-          c.id === existing.id
-            ? {
-                ...c,
-                totalSpentArs: c.totalSpentArs + order.totalArs,
-                totalSpentUsd: c.totalSpentUsd + order.totalUsd,
-                ordersCount: c.ordersCount + 1,
-                lastOrderAt: order.createdAt,
-              }
-            : c
-        );
+        syncedCustomer = {
+          ...existing,
+          totalSpentArs: existing.totalSpentArs + order.totalArs,
+          totalSpentUsd: existing.totalSpentUsd + order.totalUsd,
+          ordersCount: existing.ordersCount + 1,
+          lastOrderAt: order.createdAt,
+        };
+        return prevCusts.map((c) => (c.id === existing.id ? syncedCustomer! : c));
       }
       const newCust: CustomerRecord = {
         id: `cust-${Date.now()}`,
@@ -341,36 +416,77 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         lastOrderAt: order.createdAt,
         tag: order.totalUsd >= 300 ? 'VIP' : 'Nuevo',
       };
+      syncedCustomer = newCust;
       return [newCust, ...prevCusts];
+    });
+
+    void syncDb('create_order', {
+      order,
+      stockUpdates,
+      stockMovements: newMovs,
+      customer: syncedCustomer,
     });
   };
 
   const addCoupon = (c: Omit<Coupon, 'id' | 'usedCount'>) => {
-    setCoupons((prev) => [{ ...c, id: `cup-${Date.now()}`, usedCount: 0 }, ...prev]);
+    const newCoupon: Coupon = { ...c, id: `cup-${Date.now()}`, usedCount: 0 };
+    setCoupons((prev) => [newCoupon, ...prev]);
+    void syncDb('upsert_coupon', { coupon: newCoupon });
   };
 
   const toggleCoupon = (id: string) => {
-    setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c)));
+    let toggled: Coupon | undefined;
+    setCoupons((prev) =>
+      prev.map((c) => {
+        if (c.id !== id) return c;
+        toggled = { ...c, active: !c.active };
+        return toggled;
+      })
+    );
+    if (toggled) void syncDb('upsert_coupon', { coupon: toggled });
   };
 
   const deleteCoupon = (id: string) => {
     setCoupons((prev) => prev.filter((c) => c.id !== id));
+    void syncDb('delete_coupon', { id });
   };
 
   const updateCustomer = (id: string, updates: Partial<CustomerRecord>) => {
-    setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+    let updated: CustomerRecord | undefined;
+    setCustomers((prev) =>
+      prev.map((c) => {
+        if (c.id !== id) return c;
+        updated = { ...c, ...updates };
+        return updated;
+      })
+    );
+    if (updated) void syncDb('update_customer', { customer: updated });
   };
 
   const addAdminUser = (u: Omit<AdminUser, 'id'>) => {
-    setAdminUsers((prev) => [...prev, { ...u, id: `usr-${Date.now()}` }]);
+    const newUser: AdminUser = { ...u, id: `usr-${Date.now()}` };
+    setAdminUsers((prev) => [...prev, newUser]);
+    void syncDb('upsert_admin_user', { user: newUser });
   };
 
   const toggleAdminUser = (id: string) => {
-    setAdminUsers((prev) => prev.map((u) => (u.id === id ? { ...u, active: !u.active } : u)));
+    let updated: AdminUser | undefined;
+    setAdminUsers((prev) =>
+      prev.map((u) => {
+        if (u.id !== id) return u;
+        updated = { ...u, active: !u.active };
+        return updated;
+      })
+    );
+    if (updated) void syncDb('upsert_admin_user', { user: updated });
   };
 
   const updateSettings = (newSettings: Partial<StoreSettings>) => {
-    setSettings((prev) => ({ ...prev, ...newSettings }));
+    setSettings((prev) => {
+      const next = { ...prev, ...newSettings };
+      void syncDb('update_settings', { settings: next });
+      return next;
+    });
   };
 
   const resetToDefaults = () => {
