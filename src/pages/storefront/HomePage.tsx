@@ -91,7 +91,7 @@ export const HomePage: React.FC = () => {
                 to={`/categoria/${cat.slug}`}
                 className="st-circle-item"
               >
-                <div className="st-circle-bubble">
+                <div className={`st-circle-bubble st-bubble--${cat.slug}`}>
                   <img src={cat.imageUrl} alt={cat.name} loading="lazy" decoding="async" />
                 </div>
                 <span>{cat.name.toUpperCase()}</span>
@@ -101,15 +101,15 @@ export const HomePage: React.FC = () => {
             {/* OFERTAS al final */}
             <Link to="/catalogo" className="st-circle-item st-circle-offer">
               <div className="st-circle-bubble st-bubble-offer">
-                <Tag size={40} color="#B41E27" strokeWidth={2.2} aria-hidden="true" />
+                <Tag size={42} color="#FFFFFF" strokeWidth={2.3} aria-hidden="true" />
               </div>
               <span>OFERTAS</span>
             </Link>
 
             {/* PREVENTA al final */}
             <Link to="/categoria/preventas" className="st-circle-item">
-              <div className="st-circle-bubble">
-                <Hourglass size={40} color="#F5B02E" strokeWidth={2.2} aria-hidden="true" />
+              <div className="st-circle-bubble st-bubble-preventa">
+                <Hourglass size={42} color="#0B1E3A" strokeWidth={2.3} aria-hidden="true" />
               </div>
               <span>PREVENTA</span>
             </Link>
@@ -314,22 +314,50 @@ export const HomePage: React.FC = () => {
           height: 112px;
           border-radius: 50%;
           background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #E5E7EB 100%);
-          border: 1px solid #D1D5DB;
-          box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12), inset 0 -4px 10px rgba(0, 0, 0, 0.06);
+          border: 2px solid #D1D5DB;
+          box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14), inset 0 -4px 10px rgba(0, 0, 0, 0.08);
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0.9rem;
+          padding: 0.45rem;
           overflow: hidden;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
+        .st-bubble--pokemon {
+          background: radial-gradient(circle at 30% 25%, #FFFDF0 0%, #FEF08A 100%);
+          border-color: #F59E0B;
+        }
+        .st-bubble--one-piece {
+          background: radial-gradient(circle at 30% 25%, #1E3A8A 0%, #0B1E3A 100%);
+          border-color: #F5B02E;
+        }
+        .st-bubble--sellados {
+          background: radial-gradient(circle at 30% 25%, #FFFBEB 0%, #FDE68A 100%);
+          border-color: #D97706;
+        }
+        .st-bubble--graduadas {
+          background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #FEE2E2 100%);
+          border-color: #DC2626;
+        }
+        .st-bubble--accesorios {
+          background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #DBEAFE 100%);
+          border-color: #2563EB;
+        }
+        .st-bubble-offer {
+          background: radial-gradient(circle at 30% 25%, #EF4444 0%, #B41E27 100%);
+          border-color: #FCA5A5;
+        }
+        .st-bubble-preventa {
+          background: radial-gradient(circle at 30% 25%, #FDE047 0%, #F59E0B 100%);
+          border-color: #FEF08A;
+        }
         .st-circle-item:hover .st-circle-bubble {
           transform: translateY(-4px);
-          box-shadow: 0 12px 24px rgba(220, 38, 38, 0.24), inset 0 -4px 10px rgba(0, 0, 0, 0.06);
+          box-shadow: 0 12px 24px rgba(255, 107, 0, 0.25), inset 0 -4px 10px rgba(0, 0, 0, 0.08);
         }
         .st-circle-bubble img {
-          max-width: 100%;
-          max-height: 100%;
+          width: 100%;
+          height: 100%;
           object-fit: contain;
         }
         .st-circle-item span {
@@ -461,7 +489,7 @@ export const HomePage: React.FC = () => {
           .st-circle-bubble {
             width: 86px;
             height: 86px;
-            padding: 0.75rem;
+            padding: 0.35rem;
           }
           .st-circle-item span {
             font-size: 0.7rem;

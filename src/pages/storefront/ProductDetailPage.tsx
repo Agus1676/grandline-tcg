@@ -193,8 +193,25 @@ export const ProductDetailPage: React.FC = () => {
               <button
                 onClick={handleAddToCart}
                 disabled={activeVariant.stock <= 0}
-                className="btn btn-primary"
-                style={{ flex: 1, backgroundColor: added ? '#16A34A' : undefined }}
+                className="btn"
+                style={{
+                  flex: 1,
+                  background: added
+                    ? '#16A34A'
+                    : activeVariant.stock <= 0
+                      ? '#E5E7EB'
+                      : 'linear-gradient(135deg, #FF6B00 0%, #FF8C00 100%)',
+                  color: activeVariant.stock <= 0 ? '#9CA3AF' : '#FFFFFF',
+                  fontFamily: 'var(--font-display)',
+                  fontWeight: 800,
+                  letterSpacing: '0.03em',
+                  textTransform: 'uppercase',
+                  boxShadow: added
+                    ? '0 4px 14px rgba(22, 163, 74, 0.35)'
+                    : activeVariant.stock <= 0
+                      ? 'none'
+                      : '0 4px 14px rgba(255, 107, 0, 0.38)',
+                }}
               >
                 {added ? <><Check size={18} /> Agregado</> : <><ShoppingBag size={18} /> Agregar al carrito</>}
               </button>

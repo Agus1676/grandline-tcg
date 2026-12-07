@@ -259,13 +259,13 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         }
         .st-card-btn {
           width: 100%;
-          padding: 0.68rem 0.6rem;
+          padding: 0.72rem 0.6rem;
           border-radius: 10px;
-          background: #0B1E3A;
-          color: #F6E7C8;
-          font-family: 'Space Grotesk', var(--font-body), sans-serif;
-          font-size: clamp(0.68rem, 2.05vw, 0.79rem);
-          font-weight: 700;
+          background: linear-gradient(135deg, #FF6B00 0%, #FF8C00 100%);
+          color: #FFFFFF;
+          font-family: var(--font-display);
+          font-size: clamp(0.7rem, 2.05vw, 0.8rem);
+          font-weight: 800;
           letter-spacing: 0.03em;
           text-transform: uppercase;
           white-space: nowrap;
@@ -273,13 +273,13 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           align-items: center;
           justify-content: center;
           gap: 0.45rem;
-          border: 1.5px solid #F5B02E;
-          box-shadow: 0 4px 14px rgba(11, 30, 58, 0.25);
-          transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+          border: none;
+          box-shadow: 0 4px 14px rgba(255, 107, 0, 0.38);
+          transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
         }
         .st-card-btn:hover:not(:disabled) {
-          background: #B41E27;
-          box-shadow: 0 6px 18px rgba(180, 30, 39, 0.38);
+          background: linear-gradient(135deg, #F95700 0%, #FF7700 100%);
+          box-shadow: 0 6px 20px rgba(255, 107, 0, 0.5);
           transform: translateY(-1px);
         }
         .st-card-btn.added {
