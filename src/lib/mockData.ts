@@ -95,7 +95,7 @@ export const CATEGORIES: Category[] = [
     slug: 'pokemon',
     game: 'pokemon',
     description: 'Cartas, Booster Boxes, ETBs y Singles de Pokémon TCG.',
-    imageUrl: '/categories/pokemon.svg',
+    imageUrl: '/categories/pokemon.png',
     sortOrder: 1,
   },
   {
@@ -104,7 +104,7 @@ export const CATEGORIES: Category[] = [
     slug: 'one-piece',
     game: 'onepiece',
     description: 'Booster Boxes oficiales Bandai importadas de Japón y versión en Inglés.',
-    imageUrl: '/categories/one-piece.svg',
+    imageUrl: '/categories/one-piece.png',
     sortOrder: 2,
   },
   {

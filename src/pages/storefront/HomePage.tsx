@@ -210,13 +210,13 @@ export const HomePage: React.FC = () => {
 
         /* Compact Floating 4-Col Bar */
         .st-dark-stats-bar {
-          background: rgba(8, 22, 44, 0.94);
-          backdrop-filter: blur(10px);
-          border: 1.5px solid rgba(245, 176, 46, 0.5);
+          background: rgba(8, 22, 44, 0.96);
+          backdrop-filter: blur(12px);
+          border: 1.5px solid rgba(245, 176, 46, 0.65);
           border-radius: 12px;
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 18px rgba(245, 176, 46, 0.14);
         }
         .st-dark-stat {
           padding: 0.68rem 0.75rem;
@@ -324,12 +324,14 @@ export const HomePage: React.FC = () => {
           transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .st-bubble--pokemon {
-          background: radial-gradient(circle at 30% 25%, #FFFDF0 0%, #FEF08A 100%);
-          border-color: #F59E0B;
+          background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #DBEAFE 100%);
+          border-color: #2563EB;
+          padding: 0.55rem;
         }
         .st-bubble--one-piece {
-          background: radial-gradient(circle at 30% 25%, #1E3A8A 0%, #0B1E3A 100%);
+          background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #FEF3C7 100%);
           border-color: #F5B02E;
+          padding: 0.55rem;
         }
         .st-bubble--sellados {
           background: radial-gradient(circle at 30% 25%, #FFFBEB 0%, #FDE68A 100%);
@@ -418,13 +420,13 @@ export const HomePage: React.FC = () => {
         /* Products Grid — 4 cols Desktop, 2 full cols Mobile (multi-row) */
         .st-products-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 1.15rem;
         }
 
         @media (max-width: 1024px) {
           .st-products-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
           .st-dark-stats-bar {
             grid-template-columns: repeat(2, 1fr);
@@ -440,7 +442,7 @@ export const HomePage: React.FC = () => {
             border-radius: 0;
           }
           .st-stats-float-wrap {
-            margin-top: -14px;
+            margin-top: 0.65rem;
           }
           .st-dark-stats-bar {
             grid-template-columns: repeat(2, 1fr);
@@ -514,8 +516,8 @@ export const HomePage: React.FC = () => {
           }
           .st-products-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.7rem;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
           }
           .st-dark-stats-bar {
             grid-template-columns: repeat(2, 1fr);

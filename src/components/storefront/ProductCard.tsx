@@ -118,6 +118,8 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           display: flex;
           flex-direction: column;
           height: 100%;
+          min-width: 0;
+          overflow: hidden;
           padding: 0.85rem;
           box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
           transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -291,6 +293,37 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           color: #9CA3AF;
           box-shadow: none;
           cursor: not-allowed;
+        }
+        @media (max-width: 480px) {
+          .st-card {
+            padding: 0.6rem;
+            border-radius: 13px;
+          }
+          .st-card-media {
+            padding: 0.55rem;
+            margin-bottom: 0.55rem;
+          }
+          .st-card-title {
+            font-size: 0.82rem;
+            min-height: 2.15rem;
+          }
+          .st-price-usd {
+            font-size: 1.02rem;
+          }
+          .st-price-ars {
+            font-size: 0.76rem;
+          }
+          .st-card-btn {
+            padding: 0.58rem 0.35rem;
+            font-size: 0.63rem;
+            gap: 0.28rem;
+            letter-spacing: 0.01em;
+          }
+          .st-card-btn svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+          }
         }
         @media (prefers-reduced-motion: reduce) {
           .st-card,
