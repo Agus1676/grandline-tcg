@@ -10,6 +10,8 @@ import {
   CustomerRecord,
   AdminUser,
   GameType,
+  AbandonedCart,
+  AuditLogEntry,
 } from '../types';
 import {
   PRODUCTS,
@@ -31,6 +33,13 @@ interface BulkPriceInput {
   blueRate?: number;
 }
 
+interface AdminSessionState {
+  authenticated: boolean;
+  loading: boolean;
+  user: AdminUser | null;
+  csrfToken: string | null;
+}
+
 interface StoreContextType {
   products: Product[];
   categories: Category[];
@@ -40,8 +49,14 @@ interface StoreContextType {
   priceHistory: PriceHistoryEntry[];
   stockMovements: StockMovement[];
   customers: CustomerRecord[];
+  abandonedCarts: AbandonedCart[];
+  auditLogs: AuditLogEntry[];
   adminUsers: AdminUser[];
   activeAdminUser: AdminUser;
+  adminSession: AdminSessionState;
+  loginAdmin: (email: string, password: string, totpCode?: string) => Promise<{ ok: boolean; requires2FA?: boolean; error?: string }>;
+  logoutAdmin: () => Promise<void>;
+  refreshStoreFromDb: () => Promise<void>;
   setActiveAdminUser: (userId: string) => void;
   visitCount: number;
   addProduct: (product: Omit<Product, 'id'>) => Product;
@@ -88,11 +103,16 @@ function loadJson<T>(key: string, fallback: T): T {
   return fallback;
 }
 
-async function syncDb(action: string, payload: unknown): Promise<void> {
+async function syncDb(action: string, payload: unknown, csrfToken?: string | null): Promise<void> {
   try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (csrfToken) {
+      headers['x-csrf-token'] = csrfToken;
+    }
     await fetch('/api/store', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      headers,
       body: JSON.stringify({ action, payload }),
     });
   } catch (err) {
@@ -114,8 +134,16 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     loadJson(STOCK_MOV_KEY, INITIAL_STOCK_MOVEMENTS)
   );
   const [customers, setCustomers] = useState<CustomerRecord[]>(() => loadJson(CUSTOMERS_KEY, INITIAL_CUSTOMERS));
+  const [abandonedCarts, setAbandonedCarts] = useState<AbandonedCart[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>(() => loadJson(USERS_KEY, INITIAL_ADMIN_USERS));
   const [activeUserId, setActiveUserId] = useState<string>(INITIAL_ADMIN_USERS[0].id);
+  const [adminSession, setAdminSession] = useState<AdminSessionState>({
+    authenticated: false,
+    loading: true,
+    user: null,
+    csrfToken: null,
+  });
 
   const [visitCount] = useState<number>(() => {
     try {
@@ -127,45 +155,116 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   });
 
+  const refreshStoreFromDb = async () => {
+    try {
+      const res = await fetch('/api/store', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data?.ok) return;
+
+      if (!data.products || data.products.length === 0) {
+        await syncDb('seed_initial', {
+          categories: CATEGORIES,
+          products: PRODUCTS,
+          orders: INITIAL_ORDERS,
+          coupons: INITIAL_COUPONS,
+          customers: INITIAL_CUSTOMERS,
+          stockMovements: INITIAL_STOCK_MOVEMENTS,
+          adminUsers: INITIAL_ADMIN_USERS,
+          settings: STORE_SETTINGS,
+        });
+        return;
+      }
+
+      setProducts(data.products);
+      if (data.orders) setOrders(data.orders);
+      if (data.coupons) setCoupons(data.coupons);
+      if (data.customers) setCustomers(data.customers);
+      if (data.priceHistory) setPriceHistory(data.priceHistory);
+      if (data.stockMovements) setStockMovements(data.stockMovements);
+      if (data.abandonedCarts) setAbandonedCarts(data.abandonedCarts);
+      if (data.auditLogs) setAuditLogs(data.auditLogs);
+      if (data.adminUsers?.length) setAdminUsers(data.adminUsers);
+      if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }));
+    } catch {
+      // Fallback silencioso a localStorage en modo offline/local sin Vercel Functions
+    }
+  };
+
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const res = await fetch('/api/store');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!active || !data?.ok) return;
-
-        if (!data.products || data.products.length === 0) {
-          await syncDb('seed_initial', {
-            categories: CATEGORIES,
-            products: PRODUCTS,
-            orders: INITIAL_ORDERS,
-            coupons: INITIAL_COUPONS,
-            customers: INITIAL_CUSTOMERS,
-            stockMovements: INITIAL_STOCK_MOVEMENTS,
-            adminUsers: INITIAL_ADMIN_USERS,
-            settings: STORE_SETTINGS,
-          });
-          return;
+        const authRes = await fetch('/api/auth?action=me', { credentials: 'same-origin' });
+        if (authRes.ok) {
+          const authData = await authRes.json();
+          if (active) {
+            setAdminSession({
+              authenticated: Boolean(authData.authenticated),
+              loading: false,
+              user: authData.user || null,
+              csrfToken: authData.csrfToken || null,
+            });
+          }
+        } else if (active) {
+          setAdminSession((s) => ({ ...s, loading: false }));
         }
-
-        setProducts(data.products);
-        if (data.orders) setOrders(data.orders);
-        if (data.coupons) setCoupons(data.coupons);
-        if (data.customers) setCustomers(data.customers);
-        if (data.priceHistory) setPriceHistory(data.priceHistory);
-        if (data.stockMovements) setStockMovements(data.stockMovements);
-        if (data.adminUsers?.length) setAdminUsers(data.adminUsers);
-        if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }));
       } catch {
-        // Fallback silencioso a localStorage en modo offline/local sin Vercel Functions
+        if (active) setAdminSession((s) => ({ ...s, loading: false }));
+      }
+      if (active) {
+        await refreshStoreFromDb();
       }
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  const loginAdmin = async (
+    email: string,
+    password: string,
+    totpCode?: string
+  ): Promise<{ ok: boolean; requires2FA?: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth?action=login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, totpCode }),
+      });
+      const data = await res.json();
+      if (data.requires2FA && !data.authenticated) {
+        return { ok: false, requires2FA: true, error: data.error };
+      }
+      if (!res.ok || !data.authenticated) {
+        return { ok: false, error: data.error || 'Error de autenticación' };
+      }
+      setAdminSession({
+        authenticated: true,
+        loading: false,
+        user: data.user,
+        csrfToken: data.csrfToken,
+      });
+      await refreshStoreFromDb();
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'No se pudo conectar con /api/auth (¿estás usando vercel dev o producción?)' };
+    }
+  };
+
+  const logoutAdmin = async () => {
+    try {
+      await fetch('/api/auth?action=logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: adminSession.csrfToken ? { 'x-csrf-token': adminSession.csrfToken } : {},
+      });
+    } catch {
+      // ignore
+    }
+    setAdminSession({ authenticated: false, loading: false, user: null, csrfToken: null });
+  };
 
   useEffect(() => { try { localStorage.setItem(PROD_KEY, JSON.stringify(products)); } catch {} }, [products]);
   useEffect(() => { try { localStorage.setItem(ORDERS_KEY, JSON.stringify(orders)); } catch {} }, [orders]);
@@ -176,7 +275,8 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   useEffect(() => { try { localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers)); } catch {} }, [customers]);
   useEffect(() => { try { localStorage.setItem(USERS_KEY, JSON.stringify(adminUsers)); } catch {} }, [adminUsers]);
 
-  const activeAdminUser = adminUsers.find((u) => u.id === activeUserId) || adminUsers[0];
+  const activeAdminUser = adminSession.user || adminUsers.find((u) => u.id === activeUserId) || adminUsers[0];
+  const csrf = adminSession.csrfToken;
 
   const setActiveAdminUser = (userId: string) => setActiveUserId(userId);
 
@@ -201,7 +301,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (mov) {
       setStockMovements((prev) => [mov, ...prev]);
     }
-    void syncDb('upsert_product', { product: newProduct, stockMovement: mov });
+    void syncDb('upsert_product', { product: newProduct, stockMovement: mov }, csrf);
     return newProduct;
   };
 
@@ -235,13 +335,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       })
     );
     if (updatedProd) {
-      void syncDb('upsert_product', { product: updatedProd, stockMovement: mov });
+      void syncDb('upsert_product', { product: updatedProd, stockMovement: mov }, csrf);
     }
   };
 
   const deleteProduct = (id: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
-    void syncDb('delete_product', { id });
+    void syncDb('delete_product', { id }, csrf);
   };
 
   const bulkUpdatePrices = (input: BulkPriceInput): PriceHistoryEntry => {
@@ -298,7 +398,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     };
 
     setPriceHistory((prev) => [entry, ...prev]);
-    void syncDb('bulk_update_prices', { updates: updatesList, historyEntry: entry });
+    void syncDb('bulk_update_prices', { updates: updatesList, historyEntry: entry }, csrf);
     return entry;
   };
 
@@ -320,7 +420,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     );
 
     setPriceHistory((prev) => prev.map((h) => (h.id === historyId ? { ...h, rolledBack: true } : h)));
-    void syncDb('rollback_price', { historyId, updates: updatesList });
+    void syncDb('rollback_price', { historyId, updates: updatesList }, csrf);
     return true;
   };
 
@@ -342,13 +442,17 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         };
       })
     );
-    void syncDb('update_order_status', {
-      orderId,
-      paymentStatus,
-      fulfillmentStatus,
-      trackingNumber: trackingInfo?.trackingNumber,
-      shippingCarrier: trackingInfo?.shippingCarrier,
-    });
+    void syncDb(
+      'update_order_status',
+      {
+        orderId,
+        paymentStatus,
+        fulfillmentStatus,
+        trackingNumber: trackingInfo?.trackingNumber,
+        shippingCarrier: trackingInfo?.shippingCarrier,
+      },
+      csrf
+    );
   };
 
   const addOrder = (order: Order) => {
@@ -420,18 +524,22 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       return [newCust, ...prevCusts];
     });
 
-    void syncDb('create_order', {
-      order,
-      stockUpdates,
-      stockMovements: newMovs,
-      customer: syncedCustomer,
-    });
+    void syncDb(
+      'create_order',
+      {
+        order,
+        stockUpdates,
+        stockMovements: newMovs,
+        customer: syncedCustomer,
+      },
+      csrf
+    );
   };
 
   const addCoupon = (c: Omit<Coupon, 'id' | 'usedCount'>) => {
     const newCoupon: Coupon = { ...c, id: `cup-${Date.now()}`, usedCount: 0 };
     setCoupons((prev) => [newCoupon, ...prev]);
-    void syncDb('upsert_coupon', { coupon: newCoupon });
+    void syncDb('upsert_coupon', { coupon: newCoupon }, csrf);
   };
 
   const toggleCoupon = (id: string) => {
@@ -443,12 +551,12 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         return toggled;
       })
     );
-    if (toggled) void syncDb('upsert_coupon', { coupon: toggled });
+    if (toggled) void syncDb('upsert_coupon', { coupon: toggled }, csrf);
   };
 
   const deleteCoupon = (id: string) => {
     setCoupons((prev) => prev.filter((c) => c.id !== id));
-    void syncDb('delete_coupon', { id });
+    void syncDb('delete_coupon', { id }, csrf);
   };
 
   const updateCustomer = (id: string, updates: Partial<CustomerRecord>) => {
@@ -460,13 +568,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         return updated;
       })
     );
-    if (updated) void syncDb('update_customer', { customer: updated });
+    if (updated) void syncDb('update_customer', { customer: updated }, csrf);
   };
 
   const addAdminUser = (u: Omit<AdminUser, 'id'>) => {
     const newUser: AdminUser = { ...u, id: `usr-${Date.now()}` };
     setAdminUsers((prev) => [...prev, newUser]);
-    void syncDb('upsert_admin_user', { user: newUser });
+    void syncDb('upsert_admin_user', { user: newUser }, csrf);
   };
 
   const toggleAdminUser = (id: string) => {
@@ -478,13 +586,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         return updated;
       })
     );
-    if (updated) void syncDb('upsert_admin_user', { user: updated });
+    if (updated) void syncDb('upsert_admin_user', { user: updated }, csrf);
   };
 
   const updateSettings = (newSettings: Partial<StoreSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...newSettings };
-      void syncDb('update_settings', { settings: next });
+      void syncDb('update_settings', { settings: next }, csrf);
       return next;
     });
   };
@@ -514,8 +622,14 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         priceHistory,
         stockMovements,
         customers,
+        abandonedCarts,
+        auditLogs,
         adminUsers,
         activeAdminUser,
+        adminSession,
+        loginAdmin,
+        logoutAdmin,
+        refreshStoreFromDb,
         setActiveAdminUser,
         visitCount,
         addProduct,

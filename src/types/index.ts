@@ -52,7 +52,9 @@ export interface Product {
   cardRarity?: string;
   cardNumber?: string;
   language: 'Japonés' | 'Inglés' | 'Español' | 'Multi';
-  condition: 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)' | 'Graded PSA 10' | 'Graded PSA 9';
+  condition: 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)' | 'Moderately Played (MP)' | 'Graded PSA 10' | 'Graded PSA 9';
+  finish?: 'Normal' | 'Reverse Holo' | 'Holo' | 'Full Art';
+  realPhotoUrl?: string;
   tagline: string;
   description: string;
   status: ProductStatus;
@@ -111,7 +113,7 @@ export interface CustomerShippingAddress {
 }
 
 export type PaymentStatus = 'pending' | 'approved' | 'rejected' | 'refunded' | 'cancelled';
-export type FulfillmentStatus = 'unfulfilled' | 'preparing' | 'ready_for_pickup' | 'shipped' | 'delivered' | 'cancelled';
+export type FulfillmentStatus = 'unfulfilled' | 'reviewing_receipt' | 'preparing' | 'ready_for_pickup' | 'shipped' | 'delivered' | 'cancelled';
 
 export interface OrderItem {
   id: string;
@@ -186,9 +188,11 @@ export interface Coupon {
   value: number;
   minPurchaseUsd: number;
   maxUses: number;
+  maxUsesPerUser?: number;
   usedCount: number;
   expiresAt: string;
   active: boolean;
+  excludePreorder?: boolean;
   categoryScope: 'all' | GameType;
 }
 
@@ -235,6 +239,35 @@ export interface AdminUser {
   email: string;
   role: AdminRole;
   active: boolean;
+  totpEnabled?: boolean;
+  lastLoginAt?: string;
+}
+
+export interface AbandonedCart {
+  id: string;
+  sessionId: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  items: Array<{ productId: string; productName: string; quantity: number; priceUsd: number }>;
+  totalUsd: number;
+  totalArs: number;
+  recovered: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  createdAt: string;
+  userId?: string;
+  userEmail?: string;
+  ip?: string;
+  action: string;
+  entityType: string;
+  entityId?: string;
+  oldValue?: unknown;
+  newValue?: unknown;
 }
 
 export interface HomeSectionConfig {

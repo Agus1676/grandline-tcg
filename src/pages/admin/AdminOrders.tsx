@@ -20,6 +20,7 @@ import { useToast } from '../../components/admin/ToastContext';
 
 const FULFILLMENT_COLS: Array<{ status: FulfillmentStatus; label: string }> = [
   { status: 'unfulfilled', label: 'Pendiente' },
+  { status: 'reviewing_receipt', label: 'Comprobante a Revisar' },
   { status: 'preparing', label: 'En Preparación' },
   { status: 'ready_for_pickup', label: 'Listo para Retirar' },
   { status: 'shipped', label: 'Despachado' },
@@ -27,12 +28,12 @@ const FULFILLMENT_COLS: Array<{ status: FulfillmentStatus; label: string }> = [
 ];
 
 export function AdminOrders() {
-  const { orders, products, updateOrderStatus, addOrder, settings } = useStore();
+  const { orders, products, abandonedCarts, updateOrderStatus, addOrder, settings } = useStore();
   const { settings: exchangeSettings, usdToArs } = useExchangeRate();
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
 
-  const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'kanban' | 'abandoned'>('table');
   const [search, setSearch] = useState(searchParams.get('order') || '');
   const [statusFilter, setStatusFilter] = useState<'all' | FulfillmentStatus>('all');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(searchParams.get('order'));
@@ -200,6 +201,14 @@ export function AdminOrders() {
             >
               <Columns3 size={14} /> Kanban
             </button>
+            <button
+              type="button"
+              className={`adm-tab ${viewMode === 'abandoned' ? 'active' : ''}`}
+              onClick={() => setViewMode('abandoned')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              Carritos Abandonados ({abandonedCarts.length})
+            </button>
           </div>
 
           <button type="button" onClick={() => manualDialogRef.current?.showModal()} className="adm-btn adm-btn-accent">
@@ -236,7 +245,63 @@ export function AdminOrders() {
         </select>
       </div>
 
-      {viewMode === 'table' ? (
+      {viewMode === 'abandoned' ? (
+        <div className="adm-card" style={{ overflow: 'hidden' }}>
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Sesión / Fecha</th>
+                  <th>Cliente</th>
+                  <th>Cartas Dejadas</th>
+                  <th>Total Estimado</th>
+                  <th style={{ textAlign: 'right' }}>Recuperar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {abandonedCarts.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', padding: 36, color: 'var(--adm-muted)' }}>
+                      No hay carritos abandonados pendientes de recuperación.
+                    </td>
+                  </tr>
+                ) : (
+                  abandonedCarts.map((ac) => (
+                    <tr key={ac.id}>
+                      <td className="adm-num" style={{ fontSize: 12 }}>
+                        <div>{new Date(ac.updatedAt).toLocaleString('es-AR')}</div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{ac.customerName || 'Visitante'}</div>
+                        <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>{ac.customerEmail || ac.customerPhone || 'Sin contacto'}</div>
+                      </td>
+                      <td style={{ fontSize: 12 }}>
+                        {ac.items.map((it) => `${it.quantity}x ${it.productName}`).join(', ')}
+                      </td>
+                      <td className="adm-num" style={{ fontWeight: 700 }}>{formatCurrencyArs(ac.totalArs)}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        {ac.customerPhone && (
+                          <a
+                            href={getWhatsAppLink(
+                              ac.customerPhone,
+                              `¡Hola ${ac.customerName || ''}! Vimos que dejaste cartas en tu carrito de ${settings.storeName}. Podés retomar tu compra acá: ${window.location.origin}/checkout`
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="adm-btn adm-btn-secondary adm-btn-sm"
+                          >
+                            <MessageCircle size={13} color="#059669" /> Recuperar WA
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : viewMode === 'table' ? (
         <div className="adm-card" style={{ overflow: 'hidden' }}>
           <div className="adm-table-wrap">
             <table className="adm-table">

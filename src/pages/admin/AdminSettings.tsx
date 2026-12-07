@@ -5,8 +5,10 @@ import { AdminRole } from '../../types';
 import { useToast } from '../../components/admin/ToastContext';
 
 export function AdminSettings() {
-  const { settings, updateSettings, adminUsers, addAdminUser, toggleAdminUser, resetToDefaults } = useStore();
+  const { settings, updateSettings, adminUsers, addAdminUser, toggleAdminUser, resetToDefaults, adminSession, activeAdminUser } = useStore();
   const { showToast } = useToast();
+  const [totpSetup, setTotpSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
+  const [totpConfirmCode, setTotpConfirmCode] = useState('');
 
   // Contact & SEO & Tracking
   const [supportPhoneRaw, setSupportPhoneRaw] = useState(settings.supportPhoneRaw);
@@ -173,6 +175,81 @@ export function AdminSettings() {
           </button>
         </div>
       </form>
+
+      {/* 2FA TOTP Security Card */}
+      <div className="adm-card adm-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <h2 style={{ fontSize: 15, fontWeight: 700 }}>Autenticación de Dos Factores (2FA / TOTP)</h2>
+            <p style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
+              Protegé tu cuenta ({activeAdminUser.email}) con Google Authenticator, Authy o 1Password.
+            </p>
+          </div>
+          {activeAdminUser.totpEnabled ? (
+            <span className="adm-badge adm-badge-success">2FA Activo</span>
+          ) : (
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await fetch('/api/auth?action=setup-2fa', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: adminSession.csrfToken ? { 'x-csrf-token': adminSession.csrfToken } : {},
+                });
+                const d = await res.json();
+                if (res.ok && d.secret) setTotpSetup(d);
+                else showToast(d.error || 'No se pudo iniciar 2FA', { type: 'error' });
+              }}
+              className="adm-btn adm-btn-primary adm-btn-sm"
+            >
+              Configurar 2FA TOTP
+            </button>
+          )}
+        </div>
+
+        {totpSetup && !activeAdminUser.totpEnabled && (
+          <div style={{ padding: 12, borderRadius: 10, background: 'var(--adm-surface-2)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ fontSize: 12 }}>
+              <strong>Clave Secreta (Base32):</strong> <code className="adm-num">{totpSetup.secret}</code>
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                maxLength={6}
+                placeholder="Código de 6 dígitos"
+                value={totpConfirmCode}
+                onChange={(e) => setTotpConfirmCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="adm-input adm-input-sm adm-num"
+                style={{ width: 160 }}
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await fetch('/api/auth?action=enable-2fa', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      ...(adminSession.csrfToken ? { 'x-csrf-token': adminSession.csrfToken } : {}),
+                    },
+                    body: JSON.stringify({ code: totpConfirmCode }),
+                  });
+                  const d = await res.json();
+                  if (res.ok && d.totpEnabled) {
+                    setTotpSetup(null);
+                    showToast('2FA TOTP activado correctamente', { type: 'success' });
+                  } else {
+                    showToast(d.error || 'Código incorrecto', { type: 'error' });
+                  }
+                }}
+                className="adm-btn adm-btn-accent adm-btn-sm"
+              >
+                Confirmar y Activar 2FA
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Multi-user Roles */}
       <div className="adm-card adm-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

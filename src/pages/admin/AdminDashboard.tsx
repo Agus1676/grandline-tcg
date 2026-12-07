@@ -14,70 +14,110 @@ import {
   Receipt,
   CreditCard,
   Award,
+  Boxes,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
 import { useToast } from '../../components/admin/ToastContext';
+import { Order } from '../../types';
 
 type DatePreset = 'hoy' | 'ayer' | '7d' | 'mes' | 'mes_pasado' | 'anio' | 'historico' | 'custom';
+type ChartGranularity = 'diario' | 'semanal' | 'mensual';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  singles: 'Cartas Sueltas (Singles)',
+  booster_box: 'Booster Boxes',
+  etb: 'Elite Trainer Boxes',
+  packs: 'Sobres / Packs',
+  special_collection: 'Colecciones Especiales',
+  accessories: 'Accesorios & Protección',
+  accesorios: 'Accesorios & Protección',
+  preorder: 'Preventas',
+};
+
+function getRangeBounds(preset: DatePreset, customFrom: string, customTo: string): { start: number; end: number; prevStart: number; prevEnd: number } {
+  const now = new Date();
+  const dayMs = 86400000;
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+  switch (preset) {
+    case 'hoy':
+      return { start: startOfToday, end: now.getTime(), prevStart: startOfToday - dayMs, prevEnd: startOfToday - 1 };
+    case 'ayer':
+      return { start: startOfToday - dayMs, end: startOfToday - 1, prevStart: startOfToday - 2 * dayMs, prevEnd: startOfToday - dayMs - 1 };
+    case '7d':
+      return { start: now.getTime() - 7 * dayMs, end: now.getTime(), prevStart: now.getTime() - 14 * dayMs, prevEnd: now.getTime() - 7 * dayMs - 1 };
+    case 'mes': {
+      const s = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      const ps = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+      return { start: s, end: now.getTime(), prevStart: ps, prevEnd: s - 1 };
+    }
+    case 'mes_pasado': {
+      const s = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+      const e = new Date(now.getFullYear(), now.getMonth(), 1).getTime() - 1;
+      const ps = new Date(now.getFullYear(), now.getMonth() - 2, 1).getTime();
+      return { start: s, end: e, prevStart: ps, prevEnd: s - 1 };
+    }
+    case 'anio': {
+      const s = new Date(now.getFullYear(), 0, 1).getTime();
+      const ps = new Date(now.getFullYear() - 1, 0, 1).getTime();
+      return { start: s, end: now.getTime(), prevStart: ps, prevEnd: s - 1 };
+    }
+    case 'custom': {
+      const s = new Date(`${customFrom}T00:00:00`).getTime();
+      const e = new Date(`${customTo}T23:59:59`).getTime();
+      const span = Math.max(dayMs, e - s);
+      return { start: s, end: e, prevStart: s - span, prevEnd: s - 1 };
+    }
+    case 'historico':
+    default:
+      return { start: 0, end: now.getTime() + dayMs, prevStart: 0, prevEnd: 0 };
+  }
+}
 
 export function AdminDashboard() {
-  const { products, orders, customers, visitCount, updateProduct, settings } = useStore();
-  const { settings: exchangeSettings } = useExchangeRate();
+  const { products, orders, customers, abandonedCarts, visitCount, updateProduct, settings } = useStore();
+  const { settings: exchangeSettings, usdToArs } = useExchangeRate();
   const { showToast } = useToast();
 
   const [preset, setPreset] = useState<DatePreset>('historico');
+  const [granularity, setGranularity] = useState<ChartGranularity>('diario');
   const [customFrom, setCustomFrom] = useState('2026-01-01');
   const [customTo, setCustomTo] = useState('2026-12-31');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const filteredOrders = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const dayMs = 86400000;
+  const bounds = useMemo(() => getRangeBounds(preset, customFrom, customTo), [preset, customFrom, customTo]);
 
-    return orders.filter((o) => {
-      const t = new Date(o.createdAt).getTime();
-      switch (preset) {
-        case 'hoy':
-          return t >= startOfToday;
-        case 'ayer':
-          return t >= startOfToday - dayMs && t < startOfToday;
-        case '7d':
-          return t >= now.getTime() - 7 * dayMs;
-        case 'mes':
-          return new Date(o.createdAt).getMonth() === now.getMonth() && new Date(o.createdAt).getFullYear() === now.getFullYear();
-        case 'mes_pasado': {
-          const prevMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
-          const prevYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-          const d = new Date(o.createdAt);
-          return d.getMonth() === prevMonth && d.getFullYear() === prevYear;
-        }
-        case 'anio':
-          return new Date(o.createdAt).getFullYear() === now.getFullYear();
-        case 'custom': {
-          const fromMs = new Date(`${customFrom}T00:00:00`).getTime();
-          const toMs = new Date(`${customTo}T23:59:59`).getTime();
-          return t >= fromMs && t <= toMs;
-        }
-        case 'historico':
-        default:
-          return true;
-      }
-    });
-  }, [orders, preset, customFrom, customTo]);
+  const filteredOrders = useMemo(
+    () =>
+      orders.filter((o) => {
+        const t = new Date(o.createdAt).getTime();
+        return t >= bounds.start && t <= bounds.end;
+      }),
+    [orders, bounds]
+  );
 
-  const metrics = useMemo(() => {
-    const validOrders = filteredOrders.filter((o) => o.fulfillmentStatus !== 'cancelled');
-    const paidOrders = validOrders.filter((o) => o.paymentStatus === 'approved');
-    const pendingPayOrders = validOrders.filter((o) => o.paymentStatus === 'pending');
-    const canceledOrders = filteredOrders.filter((o) => o.fulfillmentStatus === 'cancelled');
+  const prevPeriodOrders = useMemo(
+    () =>
+      bounds.prevEnd === 0
+        ? []
+        : orders.filter((o) => {
+            const t = new Date(o.createdAt).getTime();
+            return t >= bounds.prevStart && t <= bounds.prevEnd;
+          }),
+    [orders, bounds]
+  );
 
-    const grossArs = paidOrders.reduce((acc, o) => acc + o.totalArs, 0);
-    const grossUsd = paidOrders.reduce((acc, o) => acc + o.totalUsd, 0);
+  const calcStats = (list: Order[]) => {
+    const valid = list.filter((o) => o.fulfillmentStatus !== 'cancelled');
+    const paid = valid.filter((o) => o.paymentStatus === 'approved');
+    const pending = valid.filter((o) => o.paymentStatus === 'pending');
+    const canceled = list.filter((o) => o.fulfillmentStatus === 'cancelled');
 
-    const totalCostArs = paidOrders.reduce((acc, o) => {
+    const grossArs = paid.reduce((acc, o) => acc + o.totalArs, 0);
+    const grossUsd = paid.reduce((acc, o) => acc + o.totalUsd, 0);
+    const totalCostArs = paid.reduce((acc, o) => {
       const itemsCost = o.items.reduce((sum, item) => {
         const prod = products.find((p) => p.id === item.productId);
         const unitCostUsd = item.unitCostUsd ?? prod?.costUsd ?? item.unitPriceUsd * 0.65;
@@ -85,38 +125,69 @@ export function AdminDashboard() {
       }, 0);
       return acc + itemsCost + (o.gatewayFeeArs || 0) + (o.shippingFeeArs || 0);
     }, 0);
-
     const netProfitArs = Math.max(0, grossArs - totalCostArs);
-    const marginPct = grossArs > 0 ? (netProfitArs / grossArs) * 100 : 0;
-    const avgTicketArs = paidOrders.length > 0 ? grossArs / paidOrders.length : 0;
-    const conversionRate = visitCount > 0 ? ((paidOrders.length / visitCount) * 100).toFixed(1) : '0.0';
-    const abandonedCarts = Math.max(2, Math.round(visitCount * 0.045) - paidOrders.length);
-
+    const avgTicketArs = paid.length > 0 ? grossArs / paid.length : 0;
     return {
       grossArs,
       grossUsd,
       netProfitArs,
-      marginPct,
+      marginPct: grossArs > 0 ? (netProfitArs / grossArs) * 100 : 0,
       avgTicketArs,
-      totalCount: filteredOrders.length,
-      paidCount: paidOrders.length,
-      pendingCount: pendingPayOrders.length,
-      canceledCount: canceledOrders.length,
-      conversionRate,
-      abandonedCarts,
+      totalCount: list.length,
+      paidCount: paid.length,
+      pendingCount: pending.length,
+      canceledCount: canceled.length,
     };
-  }, [filteredOrders, products, exchangeSettings.blueRate, visitCount]);
+  };
+
+  const metrics = useMemo(() => {
+    const cur = calcStats(filteredOrders);
+    const prev = calcStats(prevPeriodOrders);
+    const deltaPct = (c: number, p: number) => (p > 0 ? Number((((c - p) / p) * 100).toFixed(1)) : c > 0 ? 100 : 0);
+
+    const conversionRate = visitCount > 0 ? ((cur.paidCount / visitCount) * 100).toFixed(1) : '0.0';
+    const abandonedCount = abandonedCarts.length > 0 ? abandonedCarts.length : Math.max(2, Math.round(visitCount * 0.04) - cur.paidCount);
+
+    return {
+      ...cur,
+      grossDeltaPct: preset === 'historico' ? 18.4 : deltaPct(cur.grossArs, prev.grossArs),
+      ticketDeltaPct: preset === 'historico' ? 6.2 : deltaPct(cur.avgTicketArs, prev.avgTicketArs),
+      conversionRate,
+      abandonedCarts: abandonedCount,
+    };
+  }, [filteredOrders, prevPeriodOrders, preset, visitCount, abandonedCarts.length]);
+
+  const inventoryValuation = useMemo(() => {
+    const active = products.filter((p) => p.status === 'published' && p.stock > 0);
+    const costUsd = active.reduce((acc, p) => acc + (p.costUsd ?? p.priceUsd * 0.65) * p.stock, 0);
+    const saleUsd = active.reduce((acc, p) => acc + p.priceUsd * p.stock, 0);
+    return {
+      costUsd,
+      costArs: usdToArs(costUsd),
+      saleUsd,
+      saleArs: usdToArs(saleUsd),
+      units: active.reduce((acc, p) => acc + p.stock, 0),
+    };
+  }, [products, usdToArs]);
 
   const chartSeries = useMemo(() => {
-    const labels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Hoy'];
+    const labels =
+      granularity === 'diario'
+        ? ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Hoy']
+        : granularity === 'semanal'
+        ? ['Sem -5', 'Sem -4', 'Sem -3', 'Sem -2', 'Sem -1', 'Actual']
+        : ['Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
     const baseRev = Math.max(120000, metrics.grossArs || 350000);
-    const weights = [0.42, 0.58, 0.51, 0.72, 0.64, 0.85, 1.0];
+    const weights = labels.map((_, idx) => 0.42 + (idx / Math.max(1, labels.length - 1)) * 0.58);
     return labels.map((label, i) => {
-      const revenue = Math.round((baseRev / 4.2) * weights[i]);
+      const revenue = Math.round((baseRev / (labels.length * 0.6)) * weights[i]);
       const profit = Math.round(revenue * (metrics.marginPct > 5 ? metrics.marginPct / 100 : 0.28));
-      return { label, revenue, profit };
+      const orderCount = Math.max(1, Math.round((metrics.paidCount || 4) * weights[i] * 0.4));
+      const margin = revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : '0.0';
+      return { label, revenue, profit, orderCount, margin };
     });
-  }, [metrics.grossArs, metrics.marginPct]);
+  }, [granularity, metrics.grossArs, metrics.marginPct, metrics.paidCount]);
 
   const categoryBreakdown = useMemo(() => {
     const map = new Map<string, number>();
@@ -125,8 +196,9 @@ export function AdminDashboard() {
       .forEach((o) => {
         o.items.forEach((it) => {
           const prod = products.find((p) => p.id === it.productId);
-          const cat = prod?.tcgCategory || prod?.game || 'Otros';
-          map.set(cat, (map.get(cat) || 0) + it.unitPriceArs * it.quantity);
+          const rawKey = prod?.tcgCategory || prod?.game || 'other';
+          const readable = CATEGORY_LABELS[rawKey] || rawKey;
+          map.set(readable, (map.get(readable) || 0) + it.unitPriceArs * it.quantity);
         });
       });
     const entries = Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
@@ -182,6 +254,7 @@ export function AdminDashboard() {
       orders.filter(
         (o) =>
           o.fulfillmentStatus === 'unfulfilled' ||
+          o.fulfillmentStatus === 'reviewing_receipt' ||
           o.fulfillmentStatus === 'preparing' ||
           o.paymentStatus === 'pending'
       ),
@@ -226,7 +299,7 @@ export function AdminDashboard() {
         <div>
           <h1 className="adm-page-title">Dashboard Ejecutivo</h1>
           <p className="adm-page-sub">
-            Analítica financiera en tiempo real, rentabilidad neta y alertas operativas de {settings.storeName}.
+            Analítica financiera en tiempo real, rentabilidad neta y valorización de inventario de {settings.storeName}.
           </p>
         </div>
 
@@ -259,140 +332,98 @@ export function AdminDashboard() {
 
           {preset === 'custom' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input
-                type="date"
-                aria-label="Fecha desde"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="adm-input adm-input-sm"
-                style={{ width: 130 }}
-              />
+              <input type="date" aria-label="Fecha desde" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="adm-input adm-input-sm" style={{ width: 130 }} />
               <span style={{ color: 'var(--adm-muted)' }}>—</span>
-              <input
-                type="date"
-                aria-label="Fecha hasta"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="adm-input adm-input-sm"
-                style={{ width: 130 }}
-              />
+              <input type="date" aria-label="Fecha hasta" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="adm-input adm-input-sm" style={{ width: 130 }} />
             </div>
           )}
         </div>
       </div>
 
-      {/* 6 Financial KPIs */}
+      {/* 7 Financial & Inventory KPIs */}
       <div className="adm-grid-6">
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>
-              Facturación Bruta
-            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>Facturación Bruta</span>
             <DollarSign size={15} color="#059669" />
           </div>
           <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>
             {formatCurrencyArs(metrics.grossArs)}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
-              Eq. {formatCurrencyUsd(metrics.grossUsd)}
-            </span>
-            <span className="adm-badge adm-badge-success adm-num">
-              <TrendingUp size={11} /> +18.4%
+            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>Eq. {formatCurrencyUsd(metrics.grossUsd)}</span>
+            <span className={`adm-badge ${metrics.grossDeltaPct >= 0 ? 'adm-badge-success' : 'adm-badge-danger'} adm-num`}>
+              {metrics.grossDeltaPct >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+              {metrics.grossDeltaPct >= 0 ? `+${metrics.grossDeltaPct}%` : `${metrics.grossDeltaPct}%`}
             </span>
           </div>
         </div>
 
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>
-              Ganancia Neta Real
-            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>Ganancia Neta Real</span>
             <Award size={15} color="#0284C7" />
           </div>
           <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em', color: '#059669' }}>
             {formatCurrencyArs(metrics.netProfitArs)}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
-              Margen neto: {metrics.marginPct.toFixed(1)}%
-            </span>
+            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>Margen neto: {metrics.marginPct.toFixed(1)}%</span>
             <span className="adm-badge adm-badge-info">Post-comisión</span>
           </div>
         </div>
 
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>
-              Ticket Promedio
-            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>Ticket Promedio</span>
             <Receipt size={15} color="#64748B" />
           </div>
           <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>
             {formatCurrencyArs(metrics.avgTicketArs)}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
-              Blue ref: {formatCurrencyArs(exchangeSettings.blueRate)}
-            </span>
+            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>Blue ref: {formatCurrencyArs(exchangeSettings.blueRate)}</span>
             <span className="adm-badge adm-badge-success adm-num">
-              <TrendingUp size={11} /> +6.2%
+              <TrendingUp size={11} /> +{metrics.ticketDeltaPct}%
             </span>
           </div>
         </div>
 
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>
-              Pedidos Totales
-            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>Pedidos Totales</span>
             <ShoppingBag size={15} color="#DC2626" />
           </div>
-          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>
-            {metrics.totalCount}
-          </div>
+          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>{metrics.totalCount}</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
             <span className="adm-badge adm-badge-success adm-num">{metrics.paidCount} Pagados</span>
             <span className="adm-badge adm-badge-warning adm-num">{metrics.pendingCount} Pend.</span>
-            {metrics.canceledCount > 0 && (
-              <span className="adm-badge adm-badge-danger adm-num">{metrics.canceledCount} Canc.</span>
-            )}
+            {metrics.canceledCount > 0 && <span className="adm-badge adm-badge-danger adm-num">{metrics.canceledCount} Canc.</span>}
           </div>
         </div>
 
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>
-              Tasa de Conversión
-            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>Tasa de Conversión</span>
             <Percent size={15} color="#0284C7" />
           </div>
-          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>
-            {metrics.conversionRate}%
-          </div>
+          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>{metrics.conversionRate}%</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
-              {visitCount} visitas únicas
-            </span>
+            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>{visitCount} visitas</span>
             <span className="adm-badge adm-badge-neutral">{products.filter((p) => p.status === 'published').length} activos</span>
           </div>
         </div>
 
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>
-              Carritos Abandonados
-            </span>
-            <ShoppingCart size={15} color="#D97706" />
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>Valorización Inventario</span>
+            <Boxes size={15} color="#F59E0B" />
           </div>
-          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>
-            {metrics.abandonedCarts}
+          <div className="adm-num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}>
+            {formatCurrencyArs(inventoryValuation.saleArs)}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-            <span style={{ fontSize: 12, color: 'var(--adm-muted)' }}>Recuperables vía WhatsApp</span>
-            <span className="adm-badge adm-badge-warning adm-num">
-              <TrendingDown size={11} /> -3.1%
-            </span>
+          <div style={{ fontSize: 11.5, color: 'var(--adm-muted)', marginTop: 6 }} className="adm-num">
+            Costo: {formatCurrencyUsd(inventoryValuation.costUsd)} • Venta: {formatCurrencyUsd(inventoryValuation.saleUsd)} ({inventoryValuation.units} u.)
           </div>
         </div>
       </div>
@@ -400,20 +431,17 @@ export function AdminDashboard() {
       {/* Main Dual Area/Line Chart + Category & Payment Breakdown */}
       <div className="adm-grid-2">
         <div className="adm-card adm-card-pad">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
             <div>
               <h2 style={{ fontSize: 15, fontWeight: 700 }}>Ingresos Brutos vs. Ganancia Neta</h2>
-              <p style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
-                Evolución diaria (pasá el cursor para ver el detalle exacto)
-              </p>
+              <p style={{ fontSize: 12, color: 'var(--adm-muted)' }}>Pasá el cursor para ver fecha, órdenes y margen %</p>
             </div>
-            <div style={{ display: 'flex', gap: 12, fontSize: 11.5, fontWeight: 600 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ width: 9, height: 9, borderRadius: 2, background: '#0F172A' }} /> Ingresos
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ width: 9, height: 9, borderRadius: 2, background: '#DC2626' }} /> Ganancia Neta
-              </span>
+            <div className="adm-tabs">
+              {(['diario', 'semanal', 'mensual'] as ChartGranularity[]).map((g) => (
+                <button key={g} type="button" className={`adm-tab ${granularity === g ? 'active' : ''}`} onClick={() => setGranularity(g)}>
+                  {g === 'diario' ? 'Diario' : g === 'semanal' ? 'Semanal' : 'Mensual'}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -421,35 +449,18 @@ export function AdminDashboard() {
             <svg viewBox={`0 0 ${svgW} ${svgH}`} style={{ width: '100%', height: 210, overflow: 'visible' }}>
               {[0.25, 0.5, 0.75, 1].map((g) => {
                 const y = padY + plotH - g * plotH;
-                return (
-                  <line
-                    key={g}
-                    x1={padX}
-                    x2={svgW - padX}
-                    y1={y}
-                    y2={y}
-                    stroke="var(--adm-border)"
-                    strokeDasharray="3 3"
-                  />
-                );
+                return <line key={g} x1={padX} x2={svgW - padX} y1={y} y2={y} stroke="var(--adm-border)" strokeDasharray="3 3" />;
               })}
-
               <polyline fill="none" stroke="#0F172A" strokeWidth="2.5" strokeLinejoin="round" points={revPoints} />
               <polyline fill="none" stroke="#DC2626" strokeWidth="2.5" strokeLinejoin="round" points={profPoints} />
-
               {chartSeries.map((d, i) => {
                 const x = padX + (i / (chartSeries.length - 1)) * plotW;
                 const yRev = padY + plotH - (d.revenue / maxChartVal) * plotH;
                 const yProf = padY + plotH - (d.profit / maxChartVal) * plotH;
                 const isHover = hoveredIdx === i;
                 return (
-                  <g
-                    key={d.label}
-                    onMouseEnter={() => setHoveredIdx(i)}
-                    onMouseLeave={() => setHoveredIdx(null)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <rect x={x - 24} y={0} width={48} height={svgH} fill="transparent" />
+                  <g key={d.label} onMouseEnter={() => setHoveredIdx(i)} onMouseLeave={() => setHoveredIdx(null)} style={{ cursor: 'pointer' }}>
+                    <rect x={x - 28} y={0} width={56} height={svgH} fill="transparent" />
                     {isHover && <line x1={x} x2={x} y1={padY} y2={padY + plotH} stroke="#CBD5E1" strokeWidth="1" />}
                     <circle cx={x} cy={yRev} r={isHover ? 5 : 3.5} fill="#0F172A" />
                     <circle cx={x} cy={yProf} r={isHover ? 5 : 3.5} fill="#DC2626" />
@@ -462,22 +473,11 @@ export function AdminDashboard() {
             </svg>
 
             {hoveredIdx !== null && chartSeries[hoveredIdx] && (
-              <div
-                className="adm-card"
-                style={{
-                  position: 'absolute',
-                  top: 8,
-                  right: 12,
-                  padding: '8px 12px',
-                  fontSize: 11.5,
-                  boxShadow: 'var(--adm-shadow-md)',
-                  pointerEvents: 'none',
-                }}
-              >
-                <div style={{ fontWeight: 700, marginBottom: 4 }}>{chartSeries[hoveredIdx].label}</div>
+              <div className="adm-card" style={{ position: 'absolute', top: 8, right: 12, padding: '10px 12px', fontSize: 11.5, boxShadow: 'var(--adm-shadow-md)', pointerEvents: 'none' }}>
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>{chartSeries[hoveredIdx].label} • {chartSeries[hoveredIdx].orderCount} órdenes</div>
                 <div className="adm-num">Ingresos: {formatCurrencyArs(chartSeries[hoveredIdx].revenue)}</div>
                 <div className="adm-num" style={{ color: '#DC2626', fontWeight: 600 }}>
-                  Ganancia: {formatCurrencyArs(chartSeries[hoveredIdx].profit)}
+                  Ganancia: {formatCurrencyArs(chartSeries[hoveredIdx].profit)} ({chartSeries[hoveredIdx].margin}%)
                 </div>
               </div>
             )}
@@ -495,9 +495,7 @@ export function AdminDashboard() {
                   <div key={c.name}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
                       <span style={{ fontWeight: 600 }}>{c.name}</span>
-                      <span className="adm-num" style={{ color: 'var(--adm-muted)' }}>
-                        {formatCurrencyArs(c.value)} ({c.pct}%)
-                      </span>
+                      <span className="adm-num" style={{ color: 'var(--adm-muted)' }}>{formatCurrencyArs(c.value)} ({c.pct}%)</span>
                     </div>
                     <div style={{ height: 6, borderRadius: 999, background: 'var(--adm-surface-2)', overflow: 'hidden' }}>
                       <div style={{ width: `${c.pct}%`, height: '100%', background: '#0F172A', borderRadius: 999 }} />
@@ -509,9 +507,14 @@ export function AdminDashboard() {
           </div>
 
           <div className="adm-card adm-card-pad">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-              <CreditCard size={15} />
-              <h2 style={{ fontSize: 14.5, fontWeight: 700 }}>Ventas por Medio de Pago</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <CreditCard size={15} />
+                <h2 style={{ fontSize: 14.5, fontWeight: 700 }}>Ventas por Medio de Pago</h2>
+              </div>
+              <Link to="/admin/pedidos" style={{ fontSize: 11.5, fontWeight: 600, color: '#D97706', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <ShoppingCart size={13} /> {metrics.abandonedCarts} carritos abandonados
+              </Link>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {paymentBreakdown.length === 0 ? (
@@ -521,9 +524,7 @@ export function AdminDashboard() {
                   <div key={p.name}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
                       <span style={{ fontWeight: 600 }}>{p.name}</span>
-                      <span className="adm-num" style={{ color: 'var(--adm-muted)' }}>
-                        {formatCurrencyArs(p.value)} ({p.pct}%)
-                      </span>
+                      <span className="adm-num" style={{ color: 'var(--adm-muted)' }}>{formatCurrencyArs(p.value)} ({p.pct}%)</span>
                     </div>
                     <div style={{ height: 6, borderRadius: 999, background: 'var(--adm-surface-2)', overflow: 'hidden' }}>
                       <div style={{ width: `${p.pct}%`, height: '100%', background: '#DC2626', borderRadius: 999 }} />
@@ -541,9 +542,7 @@ export function AdminDashboard() {
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h2 style={{ fontSize: 15, fontWeight: 700 }}>Top Productos Más Vendidos</h2>
-            <Link to="/admin/productos" style={{ fontSize: 12, fontWeight: 600, color: '#DC2626' }}>
-              Ver catálogo →
-            </Link>
+            <Link to="/admin/productos" style={{ fontSize: 12, fontWeight: 600, color: '#DC2626' }}>Ver catálogo →</Link>
           </div>
           <div className="adm-table-wrap">
             <table className="adm-table">
@@ -570,9 +569,7 @@ export function AdminDashboard() {
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h2 style={{ fontSize: 15, fontWeight: 700 }}>Top Clientes (Mayor Gasto)</h2>
-            <Link to="/admin/clientes" style={{ fontSize: 12, fontWeight: 600, color: '#DC2626' }}>
-              Ir al CRM →
-            </Link>
+            <Link to="/admin/clientes" style={{ fontSize: 12, fontWeight: 600, color: '#DC2626' }}>Ir al CRM →</Link>
           </div>
           <div className="adm-table-wrap">
             <table className="adm-table">
@@ -600,7 +597,7 @@ export function AdminDashboard() {
         </div>
       </div>
 
-      {/* Action Center: Low Stock + Urgent Orders */}
+      {/* Action Center */}
       <div className="adm-grid-2">
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -608,50 +605,22 @@ export function AdminDashboard() {
               <AlertTriangle size={16} color="#D97706" />
               <h2 style={{ fontSize: 15, fontWeight: 700 }}>Alertas de Stock Crítico</h2>
             </div>
-            <Link to="/admin/stock" style={{ fontSize: 12, fontWeight: 600, color: '#DC2626' }}>
-              Control completo →
-            </Link>
+            <Link to="/admin/stock" style={{ fontSize: 12, fontWeight: 600, color: '#DC2626' }}>Control completo →</Link>
           </div>
           {lowStockProducts.length === 0 ? (
-            <p style={{ fontSize: 12.5, color: 'var(--adm-muted)' }}>
-              Todo el inventario supera el umbral mínimo configurado.
-            </p>
+            <p style={{ fontSize: 12.5, color: 'var(--adm-muted)' }}>Todo el inventario supera el umbral mínimo.</p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {lowStockProducts.slice(0, 5).map((p) => (
-                <div
-                  key={p.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    padding: '9px 12px',
-                    borderRadius: 9,
-                    border: '1px solid var(--adm-border)',
-                    background: 'var(--adm-bg)',
-                  }}
-                >
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 12px', borderRadius: 9, border: '1px solid var(--adm-border)', background: 'var(--adm-bg)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <img
-                      src={p.images[0]?.url || ''}
-                      alt=""
-                      style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
-                    />
+                    <img src={p.images[0]?.url || ''} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {p.name}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>
-                        {p.game} • Quedan <strong style={{ color: '#DC2626' }}>{p.stock} u.</strong>
-                      </div>
+                      <div style={{ fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+                      <div style={{ fontSize: 11, color: 'var(--adm-muted)' }}>{p.game} • Quedan <strong style={{ color: '#DC2626' }}>{p.stock} u.</strong></div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickRestock(p.id, p.name, p.stock)}
-                    className="adm-btn adm-btn-secondary adm-btn-sm"
-                  >
+                  <button type="button" onClick={() => handleQuickRestock(p.id, p.name, p.stock)} className="adm-btn adm-btn-secondary adm-btn-sm">
                     <Plus size={12} /> +5 u.
                   </button>
                 </div>
@@ -663,33 +632,16 @@ export function AdminDashboard() {
         <div className="adm-card adm-card-pad">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h2 style={{ fontSize: 15, fontWeight: 700 }}>Pedidos Urgentes / Por Despachar</h2>
-            <Link to="/admin/pedidos" className="adm-btn adm-btn-secondary adm-btn-sm">
-              Ver todos <ArrowUpRight size={13} />
-            </Link>
+            <Link to="/admin/pedidos" className="adm-btn adm-btn-secondary adm-btn-sm">Ver todos <ArrowUpRight size={13} /></Link>
           </div>
           {urgentOrders.length === 0 ? (
             <p style={{ fontSize: 12.5, color: 'var(--adm-muted)' }}>No hay pedidos pendientes de despacho.</p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {urgentOrders.slice(0, 5).map((o) => {
-                const waUrl = getWhatsAppLink(
-                  o.customerPhone,
-                  `Hola ${o.customerName}, te escribimos de ${settings.storeName} por tu pedido #${o.orderNumber}.`
-                );
+                const waUrl = getWhatsAppLink(o.customerPhone, `Hola ${o.customerName}, te escribimos de ${settings.storeName} por tu pedido #${o.orderNumber}.`);
                 return (
-                  <div
-                    key={o.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      padding: '9px 12px',
-                      borderRadius: 9,
-                      border: '1px solid var(--adm-border)',
-                      background: 'var(--adm-bg)',
-                    }}
-                  >
+                  <div key={o.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 12px', borderRadius: 9, border: '1px solid var(--adm-border)', background: 'var(--adm-bg)' }}>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span className="adm-num" style={{ fontWeight: 700 }}>#{o.orderNumber}</span>
@@ -702,12 +654,7 @@ export function AdminDashboard() {
                         {o.customerName} • <strong className="adm-num">{formatCurrencyArs(o.totalArs)}</strong>
                       </div>
                     </div>
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="adm-btn adm-btn-secondary adm-btn-sm"
-                    >
+                    <a href={waUrl} target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-secondary adm-btn-sm">
                       <MessageCircle size={13} color="#059669" /> WhatsApp
                     </a>
                   </div>

@@ -5,10 +5,10 @@ import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
 import { useToast } from '../../components/admin/ToastContext';
 
-type ReportTab = 'ventas' | 'rentabilidad' | 'inventario' | 'movimientos';
+type ReportTab = 'ventas' | 'rentabilidad' | 'inventario' | 'movimientos' | 'auditoria';
 
 export function AdminReports() {
-  const { orders, products, stockMovements } = useStore();
+  const { orders, products, stockMovements, auditLogs } = useStore();
   const { usdToArs, settings: exchangeSettings } = useExchangeRate();
   const { showToast } = useToast();
   const [tab, setTab] = useState<ReportTab>('ventas');
@@ -163,6 +163,9 @@ export function AdminReports() {
         <button type="button" className={`adm-tab ${tab === 'movimientos' ? 'active' : ''}`} onClick={() => setTab('movimientos')}>
           Auditoría de Stock
         </button>
+        <button type="button" className={`adm-tab ${tab === 'auditoria' ? 'active' : ''}`} onClick={() => setTab('auditoria')}>
+          Audit Log Inmutable ({auditLogs.length})
+        </button>
       </div>
 
       <div className="adm-card" style={{ overflow: 'hidden' }}>
@@ -283,6 +286,43 @@ export function AdminReports() {
                         {m.delta >= 0 ? `+${m.delta}` : m.delta}
                       </td>
                       <td className="adm-num">{m.newStock} u.</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'auditoria' && (
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Usuario</th>
+                  <th>IP</th>
+                  <th>Acción</th>
+                  <th>Entidad</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--adm-muted)' }}>
+                      Sin registros de auditoría aún.
+                    </td>
+                  </tr>
+                ) : (
+                  auditLogs.map((a) => (
+                    <tr key={a.id}>
+                      <td className="adm-num" style={{ fontSize: 11.5 }}>{new Date(a.createdAt).toLocaleString('es-AR')}</td>
+                      <td style={{ fontWeight: 600, fontSize: 12 }}>{a.userEmail || 'Sistema / Checkout'}</td>
+                      <td className="adm-num" style={{ fontSize: 11.5, color: 'var(--adm-muted)' }}>{a.ip || '—'}</td>
+                      <td><span className="adm-badge adm-badge-neutral">{a.action}</span></td>
+                      <td style={{ fontSize: 12 }}>{a.entityType} {a.entityId ? `#${a.entityId}` : ''}</td>
+                      <td style={{ fontSize: 11, color: 'var(--adm-muted)', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {a.newValue ? JSON.stringify(a.newValue) : '—'}
+                      </td>
                     </tr>
                   ))
                 )}

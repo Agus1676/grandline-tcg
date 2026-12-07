@@ -1,26 +1,93 @@
 // Vercel Serverless Function: /api/mercadopago-webhook
-// Recibe notificaciones IPN / Webhook de pagos de Mercado Pago para Grand Line TCG
+// Verifies Mercado Pago HMAC x-signature + confirms payment status against MP API before updating Neon SQL
+import crypto from 'node:crypto';
+import { getSql, getClientIp, logAudit } from './_lib/security.js';
+
+function verifyMpSignature(req, dataId) {
+  const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  if (!secret) return true; // If webhook secret not yet configured in env, rely on strict MP API verification below
+
+  const xSignature = req.headers['x-signature'];
+  const xRequestId = req.headers['x-request-id'];
+  if (!xSignature || !xRequestId || !dataId) return false;
+
+  const parts = {};
+  String(xSignature)
+    .split(',')
+    .forEach((p) => {
+      const [k, v] = p.split('=').map((s) => s.trim());
+      if (k && v) parts[k] = v;
+    });
+
+  if (!parts.ts || !parts.v1) return false;
+
+  const manifest = `id:${dataId};request-id:${xRequestId};ts:${parts.ts};`;
+  const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+
+  const a = Buffer.from(expected, 'hex');
+  const b = Buffer.from(parts.v1, 'hex');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(200).json({ status: 'ignored' });
   }
 
+  const sql = getSql();
+  const ip = getClientIp(req);
+
   try {
     const { type, data } = req.body || {};
     const id = data?.id || req.query['data.id'] || req.query.id;
 
-    if (type === 'payment' || req.query.topic === 'payment') {
-      const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN || 'APP_USR-3563957452802670-111920-1e381a76431d4b946230e7ac19858236-686195568';
-      
-      if (id && accessToken) {
-        const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${id}`, {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        
-        if (mpRes.ok) {
-          const payment = await mpRes.json();
-          console.log(`[Webhook] Pago ${id} procesado con estado: ${payment.status} para ref: ${payment.external_reference}`);
+    if (!verifyMpSignature(req, id)) {
+      await logAudit(sql, {
+        ip,
+        action: 'WEBHOOK_INVALID_SIGNATURE',
+        entityType: 'payment',
+        entityId: String(id || ''),
+      });
+      return res.status(401).json({ error: 'Invalid webhook signature' });
+    }
+
+    if ((type === 'payment' || req.query.topic === 'payment') && id) {
+      const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+      if (!accessToken) {
+        return res.status(500).json({ error: 'Missing MERCADOPAGO_ACCESS_TOKEN' });
+      }
+
+      const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(id)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      if (mpRes.ok) {
+        const payment = await mpRes.json();
+        const orderRef = payment.external_reference;
+        const nextStatus =
+          payment.status === 'approved'
+            ? 'approved'
+            : payment.status === 'rejected' || payment.status === 'cancelled'
+            ? 'rejected'
+            : 'pending';
+
+        if (orderRef) {
+          await sql`
+            UPDATE gl_orders
+            SET payment_status = ${nextStatus},
+                fulfillment_status = CASE WHEN ${nextStatus} = 'approved' AND fulfillment_status = 'unfulfilled' THEN 'preparing' ELSE fulfillment_status END,
+                mercadopago_payment_id = ${String(id)}
+            WHERE order_number = ${orderRef} OR id = ${orderRef}
+          `;
+
+          await logAudit(sql, {
+            ip,
+            action: 'WEBHOOK_PAYMENT_VERIFIED',
+            entityType: 'order',
+            entityId: orderRef,
+            newValue: { mpPaymentId: id, mpStatus: payment.status, nextStatus },
+          });
         }
       }
     }
@@ -28,6 +95,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ received: true });
   } catch (err) {
     console.error('Webhook error:', err);
-    return res.status(200).json({ received: true, error: true });
+    return res.status(500).json({ error: 'Webhook processing failed' });
   }
 }

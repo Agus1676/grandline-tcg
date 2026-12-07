@@ -1,0 +1,297 @@
+import crypto from 'node:crypto';
+import { z } from 'zod';
+import {
+  getSql,
+  getClientIp,
+  checkRateLimit,
+  logAudit,
+  validateReceiptMagicBytes,
+} from './_lib/security.js';
+
+const checkoutSchema = z.object({
+  sessionId: z.string().min(4).max(120).optional(),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1).max(100),
+        quantity: z.number().int().min(1).max(50),
+      })
+    )
+    .min(1)
+    .max(40),
+  deliveryMethod: z.enum(['shipping', 'pickup']),
+  shippingZone: z.enum(['caba', 'gba', 'interior']).optional(),
+  paymentMethod: z.enum(['mercadopago', 'transferencia', 'efectivo_retiro', 'cripto_usd']),
+  couponCode: z.string().max(40).optional(),
+  receiptBase64: z.string().optional(),
+  receiptFileName: z.string().max(120).optional(),
+  customer: z.object({
+    fullName: z.string().min(2).max(120),
+    email: z.string().email().max(120),
+    phone: z.string().min(6).max(40),
+    dni: z.string().max(20).optional().default(''),
+    street: z.string().max(120).optional().default(''),
+    number: z.string().max(20).optional().default(''),
+    apartment: z.string().max(40).optional(),
+    city: z.string().max(80).optional().default(''),
+    province: z.string().max(80).optional().default(''),
+    postalCode: z.string().max(20).optional().default(''),
+    deliveryNotes: z.string().max(300).optional(),
+  }),
+});
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const sql = getSql();
+  const ip = getClientIp(req);
+
+  try {
+    const rl = await checkRateLimit(sql, `checkout:${ip}`, 20, 60 * 5);
+    if (!rl.allowed) {
+      return res.status(429).json({ error: 'Demasiadas solicitudes de checkout. Esperá unos minutos.' });
+    }
+
+    const parsed = checkoutSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Datos de checkout inválidos', details: parsed.error.flatten() });
+    }
+
+    const data = parsed.data;
+    const settingsRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+    const settings = settingsRows[0]?.settings || {};
+    const blueRate = Number(settings?.exchangeRate?.blueRate || 1700);
+
+    // 1. Validar stock real (descontando reservas activas de otras sesiones) y recalcular precios desde DB
+    const orderItems = [];
+    let subtotalUsd = 0;
+    let subtotalArs = 0;
+    let hasPreorder = false;
+    const stockUpdates = [];
+    const stockMovements = [];
+
+    for (const reqItem of data.items) {
+      const prodRows = await sql`
+        SELECT id, name, slug, sku, condition, price_usd, cost_usd, stock, is_preorder, variants
+        FROM gl_products
+        WHERE id = ${reqItem.productId} AND status = 'published'
+        LIMIT 1
+      `;
+      if (prodRows.length === 0) {
+        return res.status(400).json({ error: `Producto no disponible: ${reqItem.productId}` });
+      }
+      const p = prodRows[0];
+
+      // Check active reservations from other sessions
+      const resRows = await sql`
+        SELECT COALESCE(SUM(quantity), 0)::int AS reserved_qty
+        FROM gl_stock_reservations
+        WHERE product_id = ${p.id}
+          AND expires_at > NOW()
+          AND session_id <> ${data.sessionId || ''}
+      `;
+      const reservedByOthers = Number(resRows[0]?.reserved_qty || 0);
+      const available = Number(p.stock) - reservedByOthers;
+
+      if (available < reqItem.quantity) {
+        return res.status(409).json({
+          error: `Stock insuficiente para "${p.name}". Disponible: ${Math.max(0, available)} u.`,
+        });
+      }
+
+      if (p.is_preorder) hasPreorder = true;
+
+      const unitPriceUsd = Number(p.price_usd);
+      const unitPriceArs = Math.round(unitPriceUsd * blueRate);
+      const lineArs = unitPriceArs * reqItem.quantity;
+
+      subtotalUsd += unitPriceUsd * reqItem.quantity;
+      subtotalArs += lineArs;
+
+      orderItems.push({
+        id: `oi-${Date.now()}-${p.id}`,
+        orderId: '',
+        productId: p.id,
+        productName: p.name,
+        variantId: Array.isArray(p.variants) && p.variants[0]?.id ? p.variants[0].id : 'default',
+        variantTitle: p.condition,
+        sku: p.sku || p.slug,
+        unitPriceUsd,
+        unitPriceArs,
+        unitCostUsd: p.cost_usd !== null ? Number(p.cost_usd) : undefined,
+        quantity: reqItem.quantity,
+        totalPriceArs: lineArs,
+      });
+
+      const nextStock = Math.max(0, Number(p.stock) - reqItem.quantity);
+      stockUpdates.push({ productId: p.id, newStock: nextStock });
+      stockMovements.push({
+        id: `mov-${Date.now()}-${p.id}`,
+        productId: p.id,
+        productName: p.name,
+        delta: -reqItem.quantity,
+        previousStock: Number(p.stock),
+        newStock: nextStock,
+        reason: 'venta_web',
+      });
+    }
+
+    // 2. Descuento por transferencia / volumen recalculado en backend
+    let discountArs = 0;
+    const transferPct = Number(settings.transferDiscountPercent ?? 5);
+    if (data.paymentMethod === 'transferencia' && transferPct > 0) {
+      discountArs += Math.round((subtotalArs * transferPct) / 100);
+    }
+
+    const volThresholdUsd = Number(settings.volumeDiscountThresholdUsd ?? 300);
+    const volPct = Number(settings.volumeDiscountPercent ?? 5);
+    if (subtotalUsd >= volThresholdUsd && volPct > 0) {
+      discountArs += Math.round((subtotalArs * volPct) / 100);
+    }
+
+    // 3. Validar cupón real en DB
+    let freeShippingFromCoupon = false;
+    if (data.couponCode) {
+      const code = data.couponCode.trim().toUpperCase();
+      const coupRows = await sql`SELECT * FROM gl_coupons WHERE code = ${code} AND active = TRUE LIMIT 1`;
+      if (coupRows.length === 0) {
+        return res.status(400).json({ error: 'Cupón inválido o inactivo' });
+      }
+      const cp = coupRows[0];
+      if (new Date(cp.expires_at).getTime() < Date.now()) {
+        return res.status(400).json({ error: 'El cupón ha expirado' });
+      }
+      if (Number(cp.used_count) >= Number(cp.max_uses)) {
+        return res.status(400).json({ error: 'El cupón alcanzó el límite máximo de usos' });
+      }
+      if (subtotalUsd < Number(cp.min_purchase_usd)) {
+        return res.status(400).json({ error: `Compra mínima de USD $${cp.min_purchase_usd} para este cupón` });
+      }
+      if (cp.exclude_preorder && hasPreorder) {
+        return res.status(400).json({ error: 'Este cupón no aplica a productos en preventa' });
+      }
+
+      if (cp.type === 'percent') {
+        discountArs += Math.round((subtotalArs * Number(cp.value)) / 100);
+      } else if (cp.type === 'fixed_usd') {
+        discountArs += Math.round(Number(cp.value) * blueRate);
+      } else if (cp.type === 'fixed_ars') {
+        discountArs += Math.round(Number(cp.value));
+      } else if (cp.type === 'free_shipping') {
+        freeShippingFromCoupon = true;
+      }
+
+      await sql`UPDATE gl_coupons SET used_count = used_count + 1 WHERE id = ${cp.id}`;
+    }
+
+    // 4. Costo de envío recalculado en backend
+    const freeThresh = Number(settings.freeShippingThresholdArs ?? 150000);
+    let shippingFeeArs = 0;
+    if (data.deliveryMethod === 'shipping' && !freeShippingFromCoupon && subtotalArs < freeThresh) {
+      if (data.shippingZone === 'caba') shippingFeeArs = Number(settings.cabaShippingArs ?? 5500);
+      else if (data.shippingZone === 'gba') shippingFeeArs = Number(settings.gbaShippingArs ?? 7500);
+      else shippingFeeArs = Number(settings.interiorShippingArs ?? 11500);
+    }
+
+    const totalArs = Math.max(0, subtotalArs - discountArs + shippingFeeArs);
+    const totalUsd = Number((totalArs / blueRate).toFixed(2));
+    const gatewayFeeArs = data.paymentMethod === 'mercadopago' ? Math.round(totalArs * 0.062) : 0;
+
+    // 5. Validar comprobante de transferencia (si se adjuntó)
+    let receiptId = null;
+    if (data.receiptBase64) {
+      const check = validateReceiptMagicBytes(data.receiptBase64);
+      if (!check.valid) {
+        return res.status(400).json({ error: check.error });
+      }
+      receiptId = `rcp-${crypto.randomUUID()}`;
+      await sql`
+        INSERT INTO gl_transfer_receipts (id, original_name, mime_type, size_bytes, data_base64)
+        VALUES (${receiptId}, ${`${receiptId}`}, ${check.mimeType}, ${check.sizeBytes}, ${check.cleanBase64})
+      `;
+    }
+
+    const orderId = `ord-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+    const orderNumber = `GL-${Math.floor(100000 + Math.random() * 899999)}`;
+    const paymentStatus = receiptId ? 'pending' : 'pending';
+    const fulfillmentStatus = receiptId ? 'reviewing_receipt' : 'unfulfilled';
+
+    const finalizedItems = orderItems.map((it) => ({ ...it, orderId }));
+
+    await sql`
+      INSERT INTO gl_orders (
+        id, order_number, customer_name, customer_email, customer_phone, customer_dni,
+        delivery_method, shipping_address, items, subtotal_usd, subtotal_ars,
+        shipping_fee_ars, discount_ars, gateway_fee_ars, total_ars, total_usd,
+        exchange_rate_used, payment_status, fulfillment_status, payment_method,
+        source, receipt_id
+      ) VALUES (
+        ${orderId}, ${orderNumber}, ${data.customer.fullName}, ${data.customer.email},
+        ${data.customer.phone}, ${data.customer.dni || ''}, ${data.deliveryMethod},
+        ${JSON.stringify({ ...data.customer, deliveryMethod: data.deliveryMethod, shippingZone: data.shippingZone })}::jsonb,
+        ${JSON.stringify(finalizedItems)}::jsonb, ${Number(subtotalUsd.toFixed(2))}, ${subtotalArs},
+        ${shippingFeeArs}, ${discountArs}, ${gatewayFeeArs}, ${totalArs}, ${totalUsd},
+        ${blueRate}, ${paymentStatus}, ${fulfillmentStatus}, ${data.paymentMethod},
+        'web', ${receiptId}
+      )
+    `;
+
+    if (receiptId) {
+      await sql`UPDATE gl_transfer_receipts SET order_id = ${orderId} WHERE id = ${receiptId}`;
+    }
+
+    for (const st of stockUpdates) {
+      await sql`UPDATE gl_products SET stock = ${st.newStock}, updated_at = NOW() WHERE id = ${st.productId}`;
+    }
+    for (const m of stockMovements) {
+      await sql`
+        INSERT INTO gl_stock_movements (id, product_id, product_name, delta, previous_stock, new_stock, reason, note)
+        VALUES (${m.id}, ${m.productId}, ${m.productName}, ${m.delta}, ${m.previousStock}, ${m.newStock}, ${m.reason}, ${`Orden ${orderNumber}`})
+      `;
+    }
+
+    if (data.sessionId) {
+      await sql`DELETE FROM gl_stock_reservations WHERE session_id = ${data.sessionId}`;
+      await sql`UPDATE gl_abandoned_carts SET recovered = TRUE, updated_at = NOW() WHERE session_id = ${data.sessionId}`;
+    }
+
+    await sql`
+      INSERT INTO gl_customers (id, name, email, phone, dni, total_spent_ars, total_spent_usd, orders_count, last_order_at, tag)
+      VALUES (
+        ${`cust-${Date.now()}`}, ${data.customer.fullName}, ${data.customer.email.toLowerCase()},
+        ${data.customer.phone}, ${data.customer.dni || ''}, ${totalArs}, ${totalUsd}, 1, NOW(),
+        ${totalUsd >= 300 ? 'VIP' : 'Nuevo'}
+      )
+      ON CONFLICT (email) DO UPDATE SET
+        name = EXCLUDED.name,
+        phone = EXCLUDED.phone,
+        total_spent_ars = gl_customers.total_spent_ars + EXCLUDED.total_spent_ars,
+        total_spent_usd = gl_customers.total_spent_usd + EXCLUDED.total_spent_usd,
+        orders_count = gl_customers.orders_count + 1,
+        last_order_at = NOW()
+    `;
+
+    await logAudit(sql, {
+      ip,
+      action: 'CHECKOUT_ORDER_CREATED',
+      entityType: 'order',
+      entityId: orderId,
+      newValue: { orderNumber, totalArs, totalUsd, paymentMethod: data.paymentMethod },
+    });
+
+    return res.status(200).json({
+      ok: true,
+      orderId,
+      orderNumber,
+      totalArs,
+      totalUsd,
+      discountArs,
+      shippingFeeArs,
+    });
+  } catch (err) {
+    console.error('Secure checkout error:', err);
+    return res.status(500).json({ error: 'Error procesando el checkout seguro' });
+  }
+}

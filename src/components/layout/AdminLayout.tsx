@@ -23,11 +23,13 @@ import {
   PanelLeftOpen,
   ShieldCheck,
   AlertTriangle,
+  LogOut,
 } from 'lucide-react';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { useStore } from '../../context/StoreContext';
 import { formatCurrencyArs } from '../../lib/utils';
 import { CommandPalette } from '../admin/CommandPalette';
+import { AdminLogin } from '../../pages/admin/AdminLogin';
 import { AdminRole } from '../../types';
 import '../../styles/admin.css';
 
@@ -45,7 +47,7 @@ interface NavGroup {
 
 export function AdminLayout() {
   const { settings: exchangeSettings } = useExchangeRate();
-  const { orders, products, adminUsers, activeAdminUser, setActiveAdminUser, settings } = useStore();
+  const { orders, products, activeAdminUser, adminSession, logoutAdmin, auditLogs, settings } = useStore();
   const location = useLocation();
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -210,8 +212,32 @@ export function AdminLayout() {
           level: 'danger',
         });
       });
+    auditLogs
+      .filter((a) => a.action.includes('FAILED') || a.action.includes('LOCKED') || a.action.includes('INVALID'))
+      .slice(0, 3)
+      .forEach((a) => {
+        items.push({
+          id: `sec-${a.id}`,
+          title: `Alerta de seguridad: ${a.action}`,
+          detail: `${a.userEmail || a.ip || 'Origen desconocido'}`,
+          to: '/admin/reportes',
+          level: 'danger',
+        });
+      });
     return items;
-  }, [orders, products]);
+  }, [orders, products, auditLogs]);
+
+  if (adminSession.loading) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0B1120', color: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>
+        Verificando sesión segura...
+      </div>
+    );
+  }
+
+  if (!adminSession.authenticated) {
+    return <AdminLogin />;
+  }
 
   return (
     <div className="adm-root" data-admin-theme={theme}>
@@ -298,35 +324,29 @@ export function AdminLayout() {
                 border: '1px solid #1E293B',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 4,
+                gap: 6,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, color: '#94A3B8', fontWeight: 600 }}>
-                <ShieldCheck size={12} color="#10B981" />
-                <span>Sesión activa</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, color: '#94A3B8', fontWeight: 600 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <ShieldCheck size={12} color="#10B981" />
+                  {activeAdminUser.totpEnabled ? '2FA Activo' : 'Sesión RBAC'}
+                </span>
+                <span style={{ color: '#F59E0B', fontWeight: 700 }}>
+                  {activeAdminUser.role === 'admin_total' ? 'SuperAdmin' : activeAdminUser.role === 'deposito' ? 'Operador' : 'Editor'}
+                </span>
               </div>
-              <select
-                aria-label="Cambiar rol activo de operador"
-                value={activeAdminUser.id}
-                onChange={(e) => setActiveAdminUser(e.target.value)}
-                style={{
-                  background: '#0F172A',
-                  color: '#F8FAFC',
-                  border: '1px solid #334155',
-                  borderRadius: 6,
-                  padding: '4px 6px',
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                }}
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#F8FAFC', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {activeAdminUser.name}
+              </div>
+              <button
+                type="button"
+                onClick={logoutAdmin}
+                className="adm-btn adm-btn-secondary adm-btn-sm"
+                style={{ width: '100%', background: 'rgba(220,38,38,0.12)', color: '#FCA5A5', borderColor: 'rgba(220,38,38,0.3)' }}
               >
-                {adminUsers
-                  .filter((u) => u.active)
-                  .map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.role === 'admin_total' ? 'Admin' : u.role === 'deposito' ? 'Depósito' : 'Catálogo'})
-                    </option>
-                  ))}
-              </select>
+                <LogOut size={12} /> Cerrar Sesión
+              </button>
             </div>
           )}
 

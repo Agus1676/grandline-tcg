@@ -43,9 +43,12 @@ const CONDITIONS: Product['condition'][] = [
   'Near Mint (NM)',
   'Mint',
   'Lightly Played (LP)',
+  'Moderately Played (MP)',
   'Graded PSA 10',
   'Graded PSA 9',
 ];
+
+const FINISHES: Array<NonNullable<Product['finish']>> = ['Normal', 'Reverse Holo', 'Holo', 'Full Art'];
 
 const LANGUAGES: Product['language'][] = ['Inglés', 'Japonés', 'Español', 'Multi'];
 
@@ -61,6 +64,8 @@ const EMPTY_FORM: ProductFormState = {
   cardNumber: '',
   cardRarity: '',
   condition: 'Near Mint (NM)',
+  finish: 'Normal',
+  realPhotoUrl: '',
   language: 'Inglés',
   tagline: 'Importación oficial verificada',
   description: '',
@@ -106,6 +111,74 @@ export function AdminProducts() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [imageUrlInput, setImageUrlInput] = useState('');
+  const [apiSearchTerm, setApiSearchTerm] = useState('');
+  const [apiLoading, setApiLoading] = useState(false);
+
+  const compressToWebp = (file: File, target: 'main' | 'real') => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 900;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const webpDataUrl = canvas.toDataURL('image/webp', 0.85);
+        if (target === 'main') {
+          setImageUrlInput(webpDataUrl);
+        } else {
+          setForm((prev) => ({ ...prev, realPhotoUrl: webpDataUrl }));
+        }
+        showToast('Imagen comprimida a WebP', { type: 'success' });
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAutocompletePokemonApi = async () => {
+    const q = (apiSearchTerm || form.name).trim();
+    if (!q) {
+      showToast('Escribí el nombre o número de carta para buscar', { type: 'warning' });
+      return;
+    }
+    setApiLoading(true);
+    try {
+      const res = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:"${encodeURIComponent(q)}"&pageSize=1`);
+      if (!res.ok) throw new Error('API error');
+      const json = await res.json();
+      const card = json.data?.[0];
+      if (!card) {
+        showToast('No se encontró carta en Pokémon TCG API', { type: 'warning' });
+        return;
+      }
+      const marketUsd =
+        card.tcgplayer?.prices?.holofoil?.market ||
+        card.tcgplayer?.prices?.normal?.market ||
+        card.cardmarket?.prices?.averageSellPrice ||
+        form.priceUsd;
+      setForm((prev) => ({
+        ...prev,
+        name: `${card.name} #${card.number}/${card.set?.printedTotal || ''}`,
+        expansion: card.set?.name || prev.expansion,
+        cardNumber: `#${card.number}/${card.set?.printedTotal || ''}`,
+        cardRarity: card.rarity || prev.cardRarity,
+        priceUsd: marketUsd ? Number(Number(marketUsd).toFixed(2)) : prev.priceUsd,
+      }));
+      if (card.images?.large || card.images?.small) {
+        setImageUrlInput(card.images.large || card.images.small);
+      }
+      showToast('Carta autocompletada desde Pokémon TCG API', { type: 'success', description: card.name });
+    } catch {
+      showToast('No se pudo consultar Pokémon TCG API', { type: 'error' });
+    } finally {
+      setApiLoading(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -556,6 +629,20 @@ export function AdminProducts() {
             </div>
 
             <div className="adm-drawer-body">
+              <div style={{ padding: 10, borderRadius: 9, background: 'var(--adm-surface-2)', border: '1px solid var(--adm-border)', display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={apiSearchTerm}
+                  onChange={(e) => setApiSearchTerm(e.target.value)}
+                  placeholder="Autocompletar desde Pokémon TCG API (ej: Charizard ex)"
+                  aria-label="Buscar carta en API TCG"
+                  className="adm-input adm-input-sm"
+                />
+                <button type="button" onClick={handleAutocompletePokemonApi} disabled={apiLoading} className="adm-btn adm-btn-primary adm-btn-sm">
+                  {apiLoading ? 'Buscando...' : 'Autocompletar API'}
+                </button>
+              </div>
+
               <div className="adm-field">
                 <label htmlFor="p-name" className="adm-label">Título del Producto / Carta *</label>
                 <input id="p-name" type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="adm-input" />
@@ -602,11 +689,17 @@ export function AdminProducts() {
                 </div>
               </div>
 
-              <div className="adm-grid-2">
+              <div className="adm-grid-3">
                 <div className="adm-field">
                   <label htmlFor="p-cond" className="adm-label">Condición / Grading</label>
                   <select id="p-cond" value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value as Product['condition'] })} className="adm-select">
                     {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="p-finish" className="adm-label">Acabado (Finish)</label>
+                  <select id="p-finish" value={form.finish || 'Normal'} onChange={(e) => setForm({ ...form, finish: e.target.value as Product['finish'] })} className="adm-select">
+                    {FINISHES.map((f) => <option key={f} value={f}>{f}</option>)}
                   </select>
                 </div>
                 <div className="adm-field">
@@ -655,9 +748,29 @@ export function AdminProducts() {
                 </div>
               </div>
 
-              <div className="adm-field">
-                <label htmlFor="p-img" className="adm-label">URL Imagen Principal</label>
-                <input id="p-img" type="url" value={imageUrlInput} onChange={(e) => setImageUrlInput(e.target.value)} className="adm-input" />
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="p-img" className="adm-label">Imagen Principal (URL o WebP Drag & Drop)</label>
+                  <input id="p-img" type="text" value={imageUrlInput} onChange={(e) => setImageUrlInput(e.target.value)} className="adm-input" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    aria-label="Subir foto principal y comprimir a WebP"
+                    onChange={(e) => e.target.files?.[0] && compressToWebp(e.target.files[0], 'main')}
+                    style={{ fontSize: 11, marginTop: 4 }}
+                  />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="p-realimg" className="adm-label">Foto Real (Bordes / Centrado Single)</label>
+                  <input id="p-realimg" type="text" value={form.realPhotoUrl || ''} onChange={(e) => setForm({ ...form, realPhotoUrl: e.target.value })} placeholder="Opcional para singles" className="adm-input" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    aria-label="Subir foto real y comprimir a WebP"
+                    onChange={(e) => e.target.files?.[0] && compressToWebp(e.target.files[0], 'real')}
+                    style={{ fontSize: 11, marginTop: 4 }}
+                  />
+                </div>
               </div>
 
               <div className="adm-field">
