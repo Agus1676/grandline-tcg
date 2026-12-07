@@ -8,6 +8,7 @@ import {
   validateReceiptMagicBytes,
 } from './_lib/security.js';
 import { withTransaction } from './_lib/db.js';
+import { sendSaleNotificationEmail } from './_lib/mailer.js';
 
 const checkoutSchema = z.object({
   sessionId: z.string().min(4).max(120).optional(),
@@ -291,6 +292,21 @@ export default async function handler(req, res) {
       entityId: orderId,
       newValue: { orderNumber, totalArs, totalUsd, paymentMethod: data.paymentMethod },
     });
+
+    if (settings.saleNotificationsEnabled !== false) {
+      await sendSaleNotificationEmail({
+        toEmail: settings.saleNotificationEmail || settings.supportEmail,
+        orderNumber,
+        customerName: data.customer.fullName,
+        customerEmail: data.customer.email,
+        customerPhone: data.customer.phone,
+        paymentMethod: data.paymentMethod,
+        paymentStatus,
+        totalArs,
+        totalUsd,
+        items: finalizedItems,
+      }).catch((err) => console.warn('Sale email error:', err.message));
+    }
 
     return res.status(200).json({
       ok: true,

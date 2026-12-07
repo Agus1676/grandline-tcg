@@ -284,6 +284,8 @@ export interface StoreSettings {
   supportPhone: string;
   supportPhoneRaw: string;
   supportEmail: string;
+  saleNotificationsEnabled?: boolean;
+  saleNotificationEmail?: string;
   whatsappDefaultMsg?: string;
   instagram: string;
   instagramHandle: string;

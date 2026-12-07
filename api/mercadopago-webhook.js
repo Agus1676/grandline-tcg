@@ -2,6 +2,7 @@
 // Verifies Mercado Pago HMAC x-signature + confirms payment status against MP API before updating Neon SQL
 import crypto from 'node:crypto';
 import { getSql, getClientIp, logAudit } from './_lib/security.js';
+import { sendSaleNotificationEmail } from './_lib/mailer.js';
 
 function verifyMpSignature(req, dataId) {
   const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
@@ -81,13 +82,34 @@ export default async function handler(req, res) {
             : 'pending';
 
         if (orderRef) {
-          await sql`
+          const updatedRows = await sql`
             UPDATE gl_orders
             SET payment_status = ${nextStatus},
                 fulfillment_status = CASE WHEN ${nextStatus} = 'approved' AND fulfillment_status = 'unfulfilled' THEN 'preparing' ELSE fulfillment_status END,
                 mercadopago_payment_id = ${String(id)}
             WHERE order_number = ${orderRef} OR id = ${orderRef}
+            RETURNING *
           `;
+
+          if (nextStatus === 'approved' && updatedRows[0]) {
+            const ord = updatedRows[0];
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            if (settings.saleNotificationsEnabled !== false) {
+              await sendSaleNotificationEmail({
+                toEmail: settings.saleNotificationEmail || settings.supportEmail,
+                orderNumber: ord.order_number,
+                customerName: ord.customer_name,
+                customerEmail: ord.customer_email,
+                customerPhone: ord.customer_phone,
+                paymentMethod: 'mercadopago',
+                paymentStatus: 'approved',
+                totalArs: Number(ord.total_ars),
+                totalUsd: Number(ord.total_usd),
+                items: Array.isArray(ord.items) ? ord.items : [],
+              }).catch((err) => console.warn('Webhook sale email error:', err.message));
+            }
+          }
 
           await logAudit(sql, {
             ip,

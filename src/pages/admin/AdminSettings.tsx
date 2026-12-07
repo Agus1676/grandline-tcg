@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Settings, Globe, Shield, Save, Plus, RotateCcw, AlertTriangle, MonitorSmartphone } from 'lucide-react';
+import { Settings, Globe, Shield, Save, Plus, RotateCcw, AlertTriangle, MonitorSmartphone, MailCheck } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { AdminRole } from '../../types';
 import { useToast } from '../../components/admin/ToastContext';
@@ -30,6 +30,9 @@ export function AdminSettings() {
   const [supportPhoneRaw, setSupportPhoneRaw] = useState(settings.supportPhoneRaw);
   const [instagramHandle, setInstagramHandle] = useState(settings.instagramHandle);
   const [supportEmail, setSupportEmail] = useState(settings.supportEmail);
+  const [saleNotificationsEnabled, setSaleNotificationsEnabled] = useState(settings.saleNotificationsEnabled ?? true);
+  const [saleNotificationEmail, setSaleNotificationEmail] = useState(settings.saleNotificationEmail || settings.supportEmail);
+  const [testingEmail, setTestingEmail] = useState(false);
   const [seoTitle, setSeoTitle] = useState(settings.seoTitle || '');
   const [seoDescription, setSeoDescription] = useState(settings.seoDescription || '');
   const [ga4Id, setGa4Id] = useState(settings.ga4Id || '');
@@ -48,6 +51,8 @@ export function AdminSettings() {
       supportPhoneRaw,
       instagramHandle,
       supportEmail,
+      saleNotificationsEnabled,
+      saleNotificationEmail,
       seoTitle,
       seoDescription,
       ga4Id,
@@ -118,6 +123,62 @@ export function AdminSettings() {
               <div className="adm-field">
                 <label htmlFor="cfg-email" className="adm-label">Email de Contacto</label>
                 <input id="cfg-email" type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} className="adm-input" />
+              </div>
+            </div>
+
+            <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--adm-border)', background: 'var(--adm-bg)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 12.5 }}>
+                  <MailCheck size={15} color="#059669" /> Avisos por Email al Vender
+                </div>
+                <input
+                  type="checkbox"
+                  aria-label="Activar avisos por email al vender"
+                  checked={saleNotificationsEnabled}
+                  onChange={(e) => setSaleNotificationsEnabled(e.target.checked)}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  type="email"
+                  aria-label="Email para recibir avisos de venta"
+                  value={saleNotificationEmail}
+                  onChange={(e) => setSaleNotificationEmail(e.target.value)}
+                  placeholder="tu-email@gmail.com"
+                  className="adm-input adm-input-sm"
+                  style={{ flex: '1 1 200px' }}
+                />
+                <button
+                  type="button"
+                  disabled={testingEmail}
+                  onClick={async () => {
+                    setTestingEmail(true);
+                    try {
+                      const res = await fetch('/api/admin/test-email', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          ...(adminSession.csrfToken ? { 'x-csrf-token': adminSession.csrfToken } : {}),
+                        },
+                        body: JSON.stringify({ toEmail: saleNotificationEmail }),
+                      });
+                      const d = await res.json();
+                      if (res.ok && d.ok) {
+                        showToast(`Email de prueba enviado a ${d.to}`, { type: 'success', description: `Proveedor: ${d.provider}` });
+                      } else {
+                        showToast(d.error || 'No se pudo enviar el email', { type: 'error' });
+                      }
+                    } catch {
+                      showToast('Error conectando con /api/admin/test-email', { type: 'error' });
+                    } finally {
+                      setTestingEmail(false);
+                    }
+                  }}
+                  className="adm-btn adm-btn-secondary adm-btn-sm"
+                >
+                  {testingEmail ? 'Enviando...' : 'Probar Email'}
+                </button>
               </div>
             </div>
 
