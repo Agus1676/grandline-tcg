@@ -28,20 +28,20 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="st-home">
-      {/* DARK HERO ZONE — Clean Illustrated Banner + Neon-Cyan Oceanic 4-Col Trust Bar */}
+      {/* DARK HERO ZONE — Full-Bleed Edge-to-Edge Banner + Floating 4-Col Bar */}
       <section className="st-hero-zone">
-        <div className="container">
-          <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-hero-compact" aria-label="Explorar catálogo de Grand Line TCG">
-            <img
-              src="/hero-banner.jpg"
-              alt="Grand Line TCG - Los Mejores TCG Originales de Japón y China"
-              fetchPriority="high"
-              decoding="async"
-              className="st-hero-bg-img"
-            />
-          </Link>
+        <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-hero-compact" aria-label="Explorar catálogo de Grand Line TCG">
+          <img
+            src="/hero-banner.jpg"
+            alt="Grand Line TCG - Los Mejores TCG Originales de Japón y China"
+            fetchPriority="high"
+            decoding="async"
+            className="st-hero-bg-img"
+          />
+        </Link>
 
-          {/* 4-Column Pirate Navy / Gold / Cream Feature Bar */}
+        <div className="container st-stats-float-wrap">
+          {/* 4-Column Floating Pirate Navy / Gold / Cream Feature Bar */}
           <div className="st-dark-stats-bar">
             <div className="st-dark-stat">
               <Layers size={17} color="#F5B02E" strokeWidth={2} aria-hidden="true" />
@@ -175,39 +175,48 @@ export const HomePage: React.FC = () => {
       <style>{`
         .st-hero-zone {
           background: #0B1E3A;
-          padding: 0 0 0.85rem;
+          padding: 0 0 1.1rem;
           color: #F6E7C8;
           border-bottom: 2px solid #F5B02E;
         }
         .st-hero-compact {
           position: relative;
-          border-radius: 10px;
-          background: transparent;
+          width: 100%;
+          border-radius: 0;
+          background: #0B1E3A;
           border: none;
           box-shadow: none;
           display: block;
           overflow: hidden;
-          margin: 0.45rem 0 0.65rem;
-          transition: transform 0.25s ease;
-        }
-        .st-hero-compact:hover {
-          transform: translateY(-1px);
+          margin: 0;
         }
         .st-hero-bg-img {
           width: 100%;
           height: auto;
+          max-height: 410px;
           display: block;
           object-fit: cover;
+          object-position: center;
+          transition: transform 0.5s ease;
+        }
+        .st-hero-compact:hover .st-hero-bg-img {
+          transform: scale(1.015);
+        }
+        .st-stats-float-wrap {
+          position: relative;
+          z-index: 5;
+          margin-top: -32px;
         }
 
-        /* Compact 4-Col Bar */
+        /* Compact Floating 4-Col Bar */
         .st-dark-stats-bar {
-          background: #08162C;
-          border: 1px solid rgba(245, 176, 46, 0.38);
-          border-radius: 10px;
+          background: rgba(8, 22, 44, 0.94);
+          backdrop-filter: blur(10px);
+          border: 1.5px solid rgba(245, 176, 46, 0.5);
+          border-radius: 12px;
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
         }
         .st-dark-stat {
           padding: 0.68rem 0.75rem;
@@ -399,8 +408,11 @@ export const HomePage: React.FC = () => {
 
         @media (max-width: 640px) {
           .st-hero-compact {
-            margin: 0 -1rem 0.6rem;
+            margin: 0;
             border-radius: 0;
+          }
+          .st-stats-float-wrap {
+            margin-top: -14px;
           }
           .st-dark-stats-bar {
             grid-template-columns: repeat(2, 1fr);
