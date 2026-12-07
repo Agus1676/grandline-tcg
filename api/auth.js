@@ -24,32 +24,27 @@ const loginSchema = z.object({
 });
 
 async function ensureBootstrapAdmin(sql) {
-  const existing = await sql`SELECT id, password_hash FROM gl_admin_users LIMIT 1`;
   const defaultPassword = process.env.ADMIN_INITIAL_PASSWORD || 'GrandLine2026!';
-  if (existing.length === 0) {
+  await sql`
+    INSERT INTO gl_admin_users (id, name, email, role, active, password_hash, totp_enabled)
+    VALUES (
+      'usr-owner',
+      'Nicolás (Dueño)',
+      'nico@grandlinetcg.com.ar',
+      'admin_total',
+      TRUE,
+      ${hashPassword(defaultPassword)},
+      FALSE
+    )
+    ON CONFLICT (email) DO NOTHING
+  `;
+  const noPass = await sql`SELECT id FROM gl_admin_users WHERE password_hash IS NULL`;
+  for (const u of noPass) {
     await sql`
-      INSERT INTO gl_admin_users (id, name, email, role, active, password_hash, totp_enabled)
-      VALUES (
-        'usr-owner',
-        'Nicolás (Dueño)',
-        'nico@grandlinetcg.com.ar',
-        'admin_total',
-        TRUE,
-        ${hashPassword(defaultPassword)},
-        FALSE
-      )
-      ON CONFLICT (email) DO NOTHING
+      UPDATE gl_admin_users
+      SET password_hash = ${hashPassword(defaultPassword)}
+      WHERE id = ${u.id}
     `;
-  } else {
-    // Asegurar que usuarios heredados tengan password_hash inicial si está NULL
-    const noPass = await sql`SELECT id FROM gl_admin_users WHERE password_hash IS NULL`;
-    for (const u of noPass) {
-      await sql`
-        UPDATE gl_admin_users
-        SET password_hash = ${hashPassword(defaultPassword)}
-        WHERE id = ${u.id}
-      `;
-    }
   }
 }
 
