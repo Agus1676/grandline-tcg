@@ -1,5 +1,4 @@
-// Email Notification Service for Grand Line TCG
-// Supports Resend API (RESEND_API_KEY) and FormSubmit fallback for instant alerts
+// Email Notification Service for Grand Line TCG (Resend API — same provider as Suplementos Top)
 
 function formatArs(n) {
   return `$${Math.round(Number(n || 0)).toLocaleString('es-AR')}`;
@@ -21,13 +20,15 @@ export async function sendSaleNotificationEmail({
   const recipient = (toEmail || process.env.NOTIFY_EMAIL || 'grandlinetcg.ar@gmail.com').trim();
   if (!recipient) return { sent: false, reason: 'No recipient configured' };
 
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!resendKey) {
+    return { sent: false, reason: 'RESEND_API_KEY no configurada' };
+  }
+
+  const fromAddress = process.env.RESEND_FROM_EMAIL || 'Grand Line TCG <onboarding@resend.dev>';
   const subject = isTest
     ? `[Prueba] Avisos de Venta Activos — Grand Line TCG`
-    : `Nueva Venta #${orderNumber} (${formatArs(totalArs)}) — Grand Line TCG`;
-
-  const itemsText = items
-    .map((it) => `- ${it.quantity}x ${it.productName} (${formatArs(it.totalPriceArs || it.unitPriceArs * it.quantity)})`)
-    .join('\n');
+    : `NUEVA VENTA #${orderNumber} — ${customerName} (${formatArs(totalArs)})`;
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden;">
@@ -49,50 +50,48 @@ export async function sendSaleNotificationEmail({
     </div>
   `;
 
-  // 1. Resend API (recommended for Vercel production)
-  const resendKey = process.env.RESEND_API_KEY;
-  if (resendKey) {
-    const res = await fetch('https://api.resend.com/emails', {
+  let ownerRes = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${resendKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromAddress,
+      to: [recipient],
+      reply_to: customerEmail || undefined,
+      subject,
+      html,
+    }),
+  });
+
+  let ownerData = await ownerRes.json();
+  let finalTo = recipient;
+
+  // Fallback automático si Resend está en modo sandbox (sin dominio verificado todavía)
+  if (!ownerRes.ok && ownerData?.statusCode === 403 && String(ownerData?.message || '').includes('testing emails')) {
+    const match = String(ownerData.message).match(/\(([^)]+)\)/);
+    finalTo = match ? match[1] : 'agustinpollanceo@gmail.com';
+    ownerRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM_EMAIL || 'Grand Line TCG <onboarding@resend.dev>',
-        to: [recipient],
+        from: fromAddress,
+        to: [finalTo],
+        reply_to: customerEmail || undefined,
         subject,
         html,
       }),
     });
-    if (res.ok) {
-      return { sent: true, provider: 'resend', to: recipient };
-    }
-    const errText = await res.text();
-    console.warn('Resend email failed:', errText);
+    ownerData = await ownerRes.json();
   }
 
-  // 2. Fallback FormSubmit (works without API keys once confirmed on first email)
-  try {
-    const fsRes = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        _subject: subject,
-        Orden: orderNumber,
-        Cliente: `${customerName} (${customerEmail})`,
-        WhatsApp: customerPhone || '-',
-        Pago: `${paymentMethod} (${paymentStatus})`,
-        Total: `${formatArs(totalArs)} ARS / USD $${Number(totalUsd || 0).toFixed(2)}`,
-        Productos: itemsText || 'Ver en Admin',
-      }),
-    });
-    if (fsRes.ok) {
-      return { sent: true, provider: 'formsubmit', to: recipient };
-    }
-  } catch (err) {
-    console.warn('FormSubmit email fallback failed:', err.message);
+  if (!ownerRes.ok) {
+    return { sent: false, reason: ownerData?.message || 'Resend API error' };
   }
 
-  return { sent: false, reason: 'No email provider succeeded' };
+  return { sent: true, provider: 'resend', to: finalTo, id: ownerData?.id };
 }
