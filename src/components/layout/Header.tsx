@@ -233,7 +233,7 @@ export const Header: React.FC = () => {
           top: 0;
           z-index: 50;
           background: #070B14;
-          border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+          border-bottom: 1px solid rgba(245, 158, 11, 0.25);
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
           color: #FFFFFF;
         }
@@ -258,7 +258,7 @@ export const Header: React.FC = () => {
           height: 52px;
           width: auto;
           object-fit: contain;
-          filter: drop-shadow(0 2px 10px rgba(56, 189, 248, 0.28));
+          filter: drop-shadow(0 2px 10px rgba(245, 158, 11, 0.3));
           transition: transform 0.2s ease;
         }
         .st-brand:hover .st-logo-png {
@@ -283,10 +283,10 @@ export const Header: React.FC = () => {
         }
         .st-nav-link:hover,
         .st-nav-link.active {
-          color: #38BDF8;
-          text-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+          color: #FBBF24;
+          text-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
         }
-        .st-nav-orange { color: #38BDF8; }
+        .st-nav-orange { color: #F87171; }
         .st-nav-amber { color: #FBBF24; }
         .st-actions {
           position: relative;
@@ -305,8 +305,8 @@ export const Header: React.FC = () => {
           transition: color 0.15s, filter 0.15s;
         }
         .st-icon-btn:hover {
-          color: #38BDF8;
-          filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
+          color: #FBBF24;
+          filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
         }
         .st-cart-badge {
           position: absolute;
@@ -316,14 +316,14 @@ export const Header: React.FC = () => {
           height: 18px;
           padding: 0 4px;
           border-radius: 9999px;
-          background: linear-gradient(135deg, #0284C7, #00E5FF);
-          color: #061224;
+          background: linear-gradient(135deg, #DC2626, #F59E0B);
+          color: #FFFFFF;
           font-size: 0.66rem;
           font-weight: 900;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
+          box-shadow: 0 0 10px rgba(220, 38, 38, 0.55);
         }
         .st-search-popover {
           position: absolute;
