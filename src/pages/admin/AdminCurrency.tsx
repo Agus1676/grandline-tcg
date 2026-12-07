@@ -14,6 +14,7 @@ import { useStore } from '../../context/StoreContext';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
 import { GameType } from '../../types';
 import { useToast } from '../../components/admin/ToastContext';
+import styles from './AdminModules.module.css';
 
 const GAME_OPTIONS: Array<{ value: GameType; label: string }> = [
   { value: 'pokemon', label: 'Pokémon' },
@@ -27,8 +28,12 @@ const GAME_OPTIONS: Array<{ value: GameType; label: string }> = [
 
 export function AdminCurrency() {
   const { settings: exchangeSettings, updateSettings: updateExchange, fetchLiveRate, isLoading } = useExchangeRate();
-  const { products, priceHistory, bulkUpdatePrices, rollbackPriceChange, settings, updateSettings } = useStore();
+  const { products, priceHistory, bulkUpdatePrices, rollbackPriceChange, settings, updateSettings, adminSession, refreshStoreFromDb } = useStore();
   const { showToast } = useToast();
+  const [dryRunConfirmed, setDryRunConfirmed] = useState(false);
+  const [expansionFilter, setExpansionFilter] = useState('');
+  const [rarityFilter, setRarityFilter] = useState('');
+  const [serverPreview, setServerPreview] = useState<Array<{ id: string; name: string; oldUsd: number; newUsd: number; newArs: number }> | null>(null);
 
   // Dólar Blue local form
   const [manualRate, setManualRate] = useState(String(exchangeSettings.blueRate));
@@ -66,7 +71,7 @@ export function AdminCurrency() {
       if (roundArsTo > 0) {
         nextArs = Math.round(nextArs / roundArsTo) * roundArsTo;
       }
-      return { id: p.id, name: p.name, oldUsd: p.priceUsd, nextUsd, nextArs };
+      return { id: p.id, name: p.name, oldUsd: p.priceUsd, newUsd: nextUsd, newArs: nextArs };
     });
   }, [products, scope, mode, amount, roundArsTo, exchangeSettings.blueRate]);
 
@@ -88,13 +93,86 @@ export function AdminCurrency() {
     showToast('Sincronizado con dolarapi.com', { type: 'info' });
   };
 
-  const handleApplyBulk = (e: React.FormEvent) => {
+  const handleDryRun = async () => {
+    const num = Number(amount);
+    if (Number.isNaN(num) || num === 0) {
+      showToast('Ingresá un valor distinto de 0', { type: 'warning' });
+      return;
+    }
+    try {
+      const res = await fetch('/api/admin/prices-bulk', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminSession.csrfToken ? { 'x-csrf-token': adminSession.csrfToken } : {}),
+        },
+        body: JSON.stringify({
+          action: 'dry_run',
+          game: scope,
+          expansion: expansionFilter || undefined,
+          rarity: rarityFilter || undefined,
+          mode,
+          amount: num,
+          roundArsTo,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setServerPreview(data.preview || []);
+      }
+    } catch {
+      setServerPreview(null);
+    }
+    setDryRunConfirmed(true);
+    showToast('Dry Run generado — revisá los precios antes de confirmar', { type: 'info' });
+  };
+
+  const handleApplyBulk = async (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(amount);
     if (Number.isNaN(num) || num === 0) {
       showToast('Ingresá un valor distinto de 0', { type: 'warning' });
       return;
     }
+    if (!dryRunConfirmed) {
+      await handleDryRun();
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/admin/prices-bulk', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminSession.csrfToken ? { 'x-csrf-token': adminSession.csrfToken } : {}),
+        },
+        body: JSON.stringify({
+          action: 'apply',
+          game: scope,
+          expansion: expansionFilter || undefined,
+          rarity: rarityFilter || undefined,
+          mode,
+          amount: num,
+          roundArsTo,
+        }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        await refreshStoreFromDb();
+        setDryRunConfirmed(false);
+        setServerPreview(null);
+        showToast('Actualización masiva aplicada en SQL', {
+          type: 'success',
+          description: `${d.affectedCount} productos actualizados (${d.description}).`,
+        });
+        return;
+      }
+    } catch {
+      // Fallback local
+    }
+
     const entry = bulkUpdatePrices({
       scope,
       mode,
@@ -102,6 +180,7 @@ export function AdminCurrency() {
       roundArsTo,
       blueRate: exchangeSettings.blueRate,
     });
+    setDryRunConfirmed(false);
     showToast('Actualización masiva aplicada', {
       type: 'success',
       description: `${entry.affectedCount} productos actualizados (${entry.description}).`,
@@ -383,14 +462,14 @@ export function AdminCurrency() {
                 </tr>
               </thead>
               <tbody>
-                {affectedPreview.map((item) => (
+                {(serverPreview || affectedPreview).slice(0, 8).map((item) => (
                   <tr key={item.id}>
                     <td style={{ fontWeight: 600 }}>{item.name}</td>
                     <td className="adm-num">{formatCurrencyUsd(item.oldUsd)}</td>
-                    <td className="adm-num" style={{ fontWeight: 700, color: item.nextUsd >= item.oldUsd ? '#059669' : '#DC2626' }}>
-                      {formatCurrencyUsd(item.nextUsd)}
+                    <td className="adm-num" style={{ fontWeight: 700, color: item.newUsd >= item.oldUsd ? '#059669' : '#DC2626' }}>
+                      {formatCurrencyUsd(item.newUsd)}
                     </td>
-                    <td className="adm-num" style={{ fontWeight: 700 }}>{formatCurrencyArs(item.nextArs)}</td>
+                    <td className="adm-num" style={{ fontWeight: 700 }}>{formatCurrencyArs(item.newArs)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -398,8 +477,30 @@ export function AdminCurrency() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button type="submit" className="adm-btn adm-btn-accent">Aplicar Actualización Masiva</button>
+        <div className="adm-grid-2">
+          <div className="adm-field">
+            <label htmlFor="bulk-exp" className="adm-label">Filtrar por Expansión / Set (opcional)</label>
+            <input id="bulk-exp" value={expansionFilter} onChange={(e) => { setExpansionFilter(e.target.value); setDryRunConfirmed(false); }} placeholder="Ej: 151, Surging Sparks" className="adm-input" />
+          </div>
+          <div className="adm-field">
+            <label htmlFor="bulk-rar" className="adm-label">Filtrar por Rareza (opcional)</label>
+            <input id="bulk-rar" value={rarityFilter} onChange={(e) => { setRarityFilter(e.target.value); setDryRunConfirmed(false); }} placeholder="Ej: SIR, Secret Rare" className="adm-input" />
+          </div>
+        </div>
+
+        {dryRunConfirmed && (
+          <div className={styles.dryRunBanner}>
+            <span><strong>Vista Previa (Dry Run) verificada.</strong> Revisá la tabla de arriba y confirmá para aplicar en Neon PostgreSQL.</span>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+          <button type="button" onClick={handleDryRun} className="adm-btn adm-btn-secondary">
+            1. Vista Previa (Dry Run)
+          </button>
+          <button type="submit" disabled={!dryRunConfirmed} className="adm-btn adm-btn-accent">
+            2. Confirmar y Aplicar Lote
+          </button>
         </div>
       </form>
 

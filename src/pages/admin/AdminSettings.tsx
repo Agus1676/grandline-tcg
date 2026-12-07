@@ -1,14 +1,30 @@
-import React, { useState } from 'react';
-import { Settings, Globe, Shield, Save, Plus, RotateCcw, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Settings, Globe, Shield, Save, Plus, RotateCcw, AlertTriangle, MonitorSmartphone } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { AdminRole } from '../../types';
 import { useToast } from '../../components/admin/ToastContext';
+import styles from './AdminModules.module.css';
 
 export function AdminSettings() {
   const { settings, updateSettings, adminUsers, addAdminUser, toggleAdminUser, resetToDefaults, adminSession, activeAdminUser } = useStore();
   const { showToast } = useToast();
   const [totpSetup, setTotpSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
   const [totpConfirmCode, setTotpConfirmCode] = useState('');
+  const [activeSessions, setActiveSessions] = useState<Array<{ id: string; ip: string; userAgent: string; userEmail: string; lastActivityAt: string; isCurrent: boolean }>>([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/sessions', { credentials: 'same-origin' });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.sessions) setActiveSessions(d.sessions);
+        }
+      } catch {
+        // ignore offline
+      }
+    })();
+  }, []);
 
   // Contact & SEO & Tracking
   const [supportPhoneRaw, setSupportPhoneRaw] = useState(settings.supportPhoneRaw);
@@ -247,6 +263,51 @@ export function AdminSettings() {
                 Confirmar y Activar 2FA
               </button>
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Active Sessions & Remote Revoke */}
+      <div className="adm-card adm-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <MonitorSmartphone size={16} color="#0284C7" />
+          <h2 style={{ fontSize: 15, fontWeight: 700 }}>Sesiones Activas & Cierre Remoto</h2>
+        </div>
+        {activeSessions.length === 0 ? (
+          <p style={{ fontSize: 12, color: 'var(--adm-muted)' }}>No hay otras sesiones registradas en Neon PostgreSQL.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {activeSessions.map((s) => (
+              <div key={s.id} className={styles.sessionRow}>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 12.5 }}>
+                    {s.userEmail} {s.isCurrent && <span className="adm-badge adm-badge-success">Sesión Actual</span>}
+                  </div>
+                  <div className={styles.sessionMeta}>
+                    IP: {s.ip} • Última actividad: {new Date(s.lastActivityAt).toLocaleString('es-AR')}
+                  </div>
+                </div>
+                {!s.isCurrent && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch(`/api/admin/sessions?id=${encodeURIComponent(s.id)}`, {
+                        method: 'DELETE',
+                        credentials: 'same-origin',
+                        headers: adminSession.csrfToken ? { 'x-csrf-token': adminSession.csrfToken } : {},
+                      });
+                      if (res.ok) {
+                        setActiveSessions((prev) => prev.filter((x) => x.id !== s.id));
+                        showToast('Sesión cerrada remotamente', { type: 'info' });
+                      }
+                    }}
+                    className="adm-btn adm-btn-danger-soft adm-btn-sm"
+                  >
+                    Revocar Sesión
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

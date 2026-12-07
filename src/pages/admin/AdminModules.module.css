@@ -1,0 +1,37 @@
+.dryRunBanner {
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(2, 132, 199, 0.3);
+  background: rgba(2, 132, 199, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.sessionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-bg);
+}
+
+.sessionMeta {
+  font-size: 11px;
+  color: var(--adm-muted);
+}
+
+.totpBox {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--adm-surface-2);
+  border: 1px solid var(--adm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

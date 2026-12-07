@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { StoreProvider } from '../context/StoreContext';
+import { AuthProvider } from '../context/AuthContext';
 import { ExchangeRateProvider } from '../context/ExchangeRateContext';
 import { CartProvider } from '../context/CartContext';
 import { ToastProvider } from '../components/admin/ToastContext';
@@ -20,13 +21,15 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <ScrollToTop />
       <StoreProvider>
-        <ExchangeRateProvider>
-          <CartProvider>
-            <ToastProvider>
-              <AppRoutes />
-            </ToastProvider>
-          </CartProvider>
-        </ExchangeRateProvider>
+        <AuthProvider>
+          <ExchangeRateProvider>
+            <CartProvider>
+              <ToastProvider>
+                <AppRoutes />
+              </ToastProvider>
+            </CartProvider>
+          </ExchangeRateProvider>
+        </AuthProvider>
       </StoreProvider>
     </BrowserRouter>
   );

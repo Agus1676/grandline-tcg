@@ -2,6 +2,8 @@
 // Grand Line TCG - Mercado Pago Checkout Pro
 // Recibe los items del carrito en ARS (calculados en base al Dólar Blue) y genera la preferencia de pago oficial.
 
+import { getSql, getClientIp, checkRateLimit } from './_lib/security.js';
+
 function sanitizeText(val, maxLen = 100) {
   if (typeof val !== 'string') return '';
   return val
@@ -37,6 +39,17 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
+  }
+
+  try {
+    const sql = getSql();
+    const ip = getClientIp(req);
+    const rl = await checkRateLimit(sql, `mp-pref:${ip}`, 25, 60 * 5);
+    if (!rl.allowed) {
+      return res.status(429).json({ error: 'Demasiadas solicitudes de pago. Esperá unos minutos.' });
+    }
+  } catch {
+    // Allow fallback if DB env not present
   }
 
   const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN || 'APP_USR-3563957452802670-111920-1e381a76431d4b946230e7ac19858236-686195568';

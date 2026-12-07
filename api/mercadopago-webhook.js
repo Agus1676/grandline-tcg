@@ -53,6 +53,14 @@ export default async function handler(req, res) {
     }
 
     if ((type === 'payment' || req.query.topic === 'payment') && id) {
+      // Idempotencia: no procesar dos veces el mismo payment_id ya aprobado
+      const already = await sql`
+        SELECT id FROM gl_orders WHERE mercadopago_payment_id = ${String(id)} AND payment_status = 'approved' LIMIT 1
+      `;
+      if (already.length > 0) {
+        return res.status(200).json({ received: true, idempotent: true });
+      }
+
       const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
       if (!accessToken) {
         return res.status(500).json({ error: 'Missing MERCADOPAGO_ACCESS_TOKEN' });

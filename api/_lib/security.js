@@ -1,16 +1,8 @@
 import crypto from 'node:crypto';
-import { neon } from '@neondatabase/serverless';
+import { getSql } from './db.js';
+import { logAudit } from './auditLogger.js';
 
-let _sql = null;
-export function getSql() {
-  if (!_sql) {
-    if (!process.env.DATABASE_URL) {
-      throw new Error('DATABASE_URL is not configured');
-    }
-    _sql = neon(process.env.DATABASE_URL);
-  }
-  return _sql;
-}
+export { getSql, logAudit };
 
 export function getClientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
@@ -144,56 +136,41 @@ export function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-export async function checkRateLimit(sql, key, maxRequests, windowSeconds) {
-  const rows = await sql`
-    SELECT count, window_start
-    FROM gl_rate_limits
-    WHERE key = ${key}
-    LIMIT 1
-  `;
-  const now = Date.now();
-  if (rows.length === 0) {
-    await sql`
-      INSERT INTO gl_rate_limits (key, count, window_start)
-      VALUES (${key}, 1, NOW())
-      ON CONFLICT (key) DO UPDATE SET count = 1, window_start = NOW()
-    `;
-    return { allowed: true, remaining: maxRequests - 1 };
+export function verifyOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // same-origin curl / server-side
+  const host = req.headers.host || '';
+  try {
+    const originHost = new URL(origin).host;
+    return originHost === host || originHost.endsWith('.vercel.app') || originHost.startsWith('localhost:');
+  } catch {
+    return false;
   }
-
-  const windowStart = new Date(rows[0].window_start).getTime();
-  if (now - windowStart > windowSeconds * 1000) {
-    await sql`UPDATE gl_rate_limits SET count = 1, window_start = NOW() WHERE key = ${key}`;
-    return { allowed: true, remaining: maxRequests - 1 };
-  }
-
-  const nextCount = Number(rows[0].count) + 1;
-  await sql`UPDATE gl_rate_limits SET count = ${nextCount} WHERE key = ${key}`;
-  return {
-    allowed: nextCount <= maxRequests,
-    remaining: Math.max(0, maxRequests - nextCount),
-  };
 }
 
-export async function logAudit(sql, { user, ip, action, entityType, entityId, oldValue, newValue }) {
-  try {
-    await sql`
-      INSERT INTO gl_audit_logs (id, user_id, user_email, ip, action, entity_type, entity_id, old_value, new_value)
-      VALUES (
-        ${`aud-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`},
-        ${user?.id ?? null},
-        ${user?.email ?? null},
-        ${ip ?? null},
-        ${action},
-        ${entityType},
-        ${entityId ?? null},
-        ${oldValue !== undefined ? JSON.stringify(oldValue) : null}::jsonb,
-        ${newValue !== undefined ? JSON.stringify(newValue) : null}::jsonb
-      )
-    `;
-  } catch (err) {
-    console.warn('Audit log write failed:', err.message);
-  }
+/**
+ * Atomic PostgreSQL Rate Limiter using INSERT ... ON CONFLICT DO UPDATE
+ */
+export async function checkRateLimit(sql, key, maxRequests, windowSeconds) {
+  const rows = await sql`
+    INSERT INTO gl_rate_limits (key, count, window_start)
+    VALUES (${key}, 1, NOW())
+    ON CONFLICT (key) DO UPDATE SET
+      count = CASE
+        WHEN EXTRACT(EPOCH FROM (NOW() - gl_rate_limits.window_start)) > ${windowSeconds} THEN 1
+        ELSE gl_rate_limits.count + 1
+      END,
+      window_start = CASE
+        WHEN EXTRACT(EPOCH FROM (NOW() - gl_rate_limits.window_start)) > ${windowSeconds} THEN NOW()
+        ELSE gl_rate_limits.window_start
+      END
+    RETURNING count
+  `;
+  const current = Number(rows[0]?.count || 1);
+  return {
+    allowed: current <= maxRequests,
+    remaining: Math.max(0, maxRequests - current),
+  };
 }
 
 export async function getAdminSession(req, sql) {
@@ -217,7 +194,6 @@ export async function getAdminSession(req, sql) {
   const expiresAt = new Date(row.expires_at).getTime();
   const lastActivity = new Date(row.last_activity_at).getTime();
 
-  // Idle timeout: 30 minutes
   if (!row.active || now > expiresAt || now - lastActivity > 30 * 60 * 1000) {
     await sql`DELETE FROM gl_admin_sessions WHERE id = ${row.session_id}`;
     return null;
@@ -251,6 +227,10 @@ export async function requireAdminSession(req, res, sql, allowedRoles = ['admin_
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+    if (!verifyOrigin(req)) {
+      res.status(403).json({ error: 'Origin no autorizado' });
+      return null;
+    }
     const csrfHeader = req.headers['x-csrf-token'];
     if (!csrfHeader || csrfHeader !== session.csrfToken) {
       res.status(403).json({ error: 'Token CSRF inválido o ausente' });
@@ -264,8 +244,8 @@ export async function requireAdminSession(req, res, sql, allowedRoles = ['admin_
 export function validateReceiptMagicBytes(base64Input) {
   const raw = String(base64Input || '').replace(/^data:[^;]+;base64,/, '');
   const buf = Buffer.from(raw, 'base64');
-  if (buf.length === 0 || buf.length > 4 * 1024 * 1024) {
-    return { valid: false, error: 'El archivo debe pesar menos de 4 MB' };
+  if (buf.length === 0 || buf.length > 5 * 1024 * 1024) {
+    return { valid: false, error: 'El archivo debe pesar menos de 5 MB' };
   }
 
   const hex4 = buf.subarray(0, 4).toString('hex').toUpperCase();

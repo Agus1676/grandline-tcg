@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { StoreLayout } from '../components/layout/StoreLayout';
 import { HomePage } from '../pages/storefront/HomePage';
+import { ProtectedRoute } from '../components/admin/ProtectedRoute';
 
 const named = <T extends Record<string, React.ComponentType>>(
   loader: () => Promise<T>,
@@ -65,16 +66,16 @@ export const AppRoutes: React.FC = () => {
         {/* Admin Panel */}
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
-          <Route path="dolar" element={<AdminCurrency />} />
-          <Route path="productos" element={<AdminProducts />} />
+          <Route path="dolar" element={<ProtectedRoute allowedRoles={['admin_total']}><AdminCurrency /></ProtectedRoute>} />
+          <Route path="productos" element={<ProtectedRoute allowedRoles={['admin_total', 'editor_catalogo']}><AdminProducts /></ProtectedRoute>} />
           <Route path="stock" element={<AdminStock />} />
-          <Route path="pedidos" element={<AdminOrders />} />
-          <Route path="clientes" element={<AdminCustomers />} />
-          <Route path="marketing" element={<AdminMarketing />} />
-          <Route path="cms" element={<AdminCms />} />
-          <Route path="logistica" element={<AdminLogisticsPayments />} />
-          <Route path="reportes" element={<AdminReports />} />
-          <Route path="configuracion" element={<AdminSettings />} />
+          <Route path="pedidos" element={<ProtectedRoute allowedRoles={['admin_total', 'deposito']}><AdminOrders /></ProtectedRoute>} />
+          <Route path="clientes" element={<ProtectedRoute allowedRoles={['admin_total']}><AdminCustomers /></ProtectedRoute>} />
+          <Route path="marketing" element={<ProtectedRoute allowedRoles={['admin_total', 'editor_catalogo']}><AdminMarketing /></ProtectedRoute>} />
+          <Route path="cms" element={<ProtectedRoute allowedRoles={['admin_total', 'editor_catalogo']}><AdminCms /></ProtectedRoute>} />
+          <Route path="logistica" element={<ProtectedRoute allowedRoles={['admin_total']}><AdminLogisticsPayments /></ProtectedRoute>} />
+          <Route path="reportes" element={<ProtectedRoute allowedRoles={['admin_total']}><AdminReports /></ProtectedRoute>} />
+          <Route path="configuracion" element={<ProtectedRoute allowedRoles={['admin_total']}><AdminSettings /></ProtectedRoute>} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

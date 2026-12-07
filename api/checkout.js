@@ -7,6 +7,7 @@ import {
   logAudit,
   validateReceiptMagicBytes,
 } from './_lib/security.js';
+import { withTransaction } from './_lib/db.js';
 
 const checkoutSchema = z.object({
   sessionId: z.string().min(4).max(120).optional(),
@@ -64,79 +65,92 @@ export default async function handler(req, res) {
     const settings = settingsRows[0]?.settings || {};
     const blueRate = Number(settings?.exchangeRate?.blueRate || 1700);
 
-    // 1. Validar stock real (descontando reservas activas de otras sesiones) y recalcular precios desde DB
-    const orderItems = [];
-    let subtotalUsd = 0;
-    let subtotalArs = 0;
-    let hasPreorder = false;
-    const stockUpdates = [];
-    const stockMovements = [];
+    // 1 & 5. Transacción SQL atómica con SELECT ... FOR UPDATE para evitar sobreventa de singles (stock = 1)
+    const txResult = await withTransaction(async (client) => {
+      const orderItems = [];
+      let subtotalUsd = 0;
+      let subtotalArs = 0;
+      let hasPreorder = false;
+      const stockUpdates = [];
+      const stockMovements = [];
 
-    for (const reqItem of data.items) {
-      const prodRows = await sql`
-        SELECT id, name, slug, sku, condition, price_usd, cost_usd, stock, is_preorder, variants
-        FROM gl_products
-        WHERE id = ${reqItem.productId} AND status = 'published'
-        LIMIT 1
-      `;
-      if (prodRows.length === 0) {
-        return res.status(400).json({ error: `Producto no disponible: ${reqItem.productId}` });
-      }
-      const p = prodRows[0];
+      for (const reqItem of data.items) {
+        const { rows: prodRows } = await client.query(
+          `SELECT id, name, slug, sku, condition, price_usd, cost_usd, stock, is_preorder, variants
+           FROM gl_products
+           WHERE id = $1 AND status = 'published'
+           FOR UPDATE`,
+          [reqItem.productId]
+        );
+        if (prodRows.length === 0) {
+          throw Object.assign(new Error(`Producto no disponible: ${reqItem.productId}`), { statusCode: 400 });
+        }
+        const p = prodRows[0];
 
-      // Check active reservations from other sessions
-      const resRows = await sql`
-        SELECT COALESCE(SUM(quantity), 0)::int AS reserved_qty
-        FROM gl_stock_reservations
-        WHERE product_id = ${p.id}
-          AND expires_at > NOW()
-          AND session_id <> ${data.sessionId || ''}
-      `;
-      const reservedByOthers = Number(resRows[0]?.reserved_qty || 0);
-      const available = Number(p.stock) - reservedByOthers;
+        const { rows: resRows } = await client.query(
+          `SELECT COALESCE(SUM(quantity), 0)::int AS reserved_qty
+           FROM gl_stock_reservations
+           WHERE product_id = $1 AND expires_at > NOW() AND session_id <> $2`,
+          [p.id, data.sessionId || '']
+        );
+        const reservedByOthers = Number(resRows[0]?.reserved_qty || 0);
+        const available = Number(p.stock) - reservedByOthers;
 
-      if (available < reqItem.quantity) {
-        return res.status(409).json({
-          error: `Stock insuficiente para "${p.name}". Disponible: ${Math.max(0, available)} u.`,
+        if (available < reqItem.quantity) {
+          throw Object.assign(
+            new Error(`Stock insuficiente para "${p.name}". Disponible: ${Math.max(0, available)} u.`),
+            { statusCode: 409 }
+          );
+        }
+
+        if (p.is_preorder) hasPreorder = true;
+
+        const unitPriceUsd = Number(p.price_usd);
+        const unitPriceArs = Math.round(unitPriceUsd * blueRate);
+        const lineArs = unitPriceArs * reqItem.quantity;
+
+        subtotalUsd += unitPriceUsd * reqItem.quantity;
+        subtotalArs += lineArs;
+
+        orderItems.push({
+          id: `oi-${Date.now()}-${p.id}`,
+          orderId: '',
+          productId: p.id,
+          productName: p.name,
+          variantId: Array.isArray(p.variants) && p.variants[0]?.id ? p.variants[0].id : 'default',
+          variantTitle: p.condition,
+          sku: p.sku || p.slug,
+          unitPriceUsd,
+          unitPriceArs,
+          unitCostUsd: p.cost_usd !== null ? Number(p.cost_usd) : undefined,
+          quantity: reqItem.quantity,
+          totalPriceArs: lineArs,
+        });
+
+        const nextStock = Math.max(0, Number(p.stock) - reqItem.quantity);
+        stockUpdates.push({ productId: p.id, newStock: nextStock });
+        stockMovements.push({
+          id: `mov-${Date.now()}-${p.id}`,
+          productId: p.id,
+          productName: p.name,
+          delta: -reqItem.quantity,
+          previousStock: Number(p.stock),
+          newStock: nextStock,
+          reason: 'venta_web',
         });
       }
 
-      if (p.is_preorder) hasPreorder = true;
+      for (const st of stockUpdates) {
+        await client.query(`UPDATE gl_products SET stock = $1, updated_at = NOW() WHERE id = $2`, [
+          st.newStock,
+          st.productId,
+        ]);
+      }
 
-      const unitPriceUsd = Number(p.price_usd);
-      const unitPriceArs = Math.round(unitPriceUsd * blueRate);
-      const lineArs = unitPriceArs * reqItem.quantity;
+      return { orderItems, subtotalUsd, subtotalArs, hasPreorder, stockMovements };
+    });
 
-      subtotalUsd += unitPriceUsd * reqItem.quantity;
-      subtotalArs += lineArs;
-
-      orderItems.push({
-        id: `oi-${Date.now()}-${p.id}`,
-        orderId: '',
-        productId: p.id,
-        productName: p.name,
-        variantId: Array.isArray(p.variants) && p.variants[0]?.id ? p.variants[0].id : 'default',
-        variantTitle: p.condition,
-        sku: p.sku || p.slug,
-        unitPriceUsd,
-        unitPriceArs,
-        unitCostUsd: p.cost_usd !== null ? Number(p.cost_usd) : undefined,
-        quantity: reqItem.quantity,
-        totalPriceArs: lineArs,
-      });
-
-      const nextStock = Math.max(0, Number(p.stock) - reqItem.quantity);
-      stockUpdates.push({ productId: p.id, newStock: nextStock });
-      stockMovements.push({
-        id: `mov-${Date.now()}-${p.id}`,
-        productId: p.id,
-        productName: p.name,
-        delta: -reqItem.quantity,
-        previousStock: Number(p.stock),
-        newStock: nextStock,
-        reason: 'venta_web',
-      });
-    }
+    const { orderItems, subtotalUsd, subtotalArs, hasPreorder, stockMovements } = txResult;
 
     // 2. Descuento por transferencia / volumen recalculado en backend
     let discountArs = 0;
@@ -242,9 +256,6 @@ export default async function handler(req, res) {
       await sql`UPDATE gl_transfer_receipts SET order_id = ${orderId} WHERE id = ${receiptId}`;
     }
 
-    for (const st of stockUpdates) {
-      await sql`UPDATE gl_products SET stock = ${st.newStock}, updated_at = NOW() WHERE id = ${st.productId}`;
-    }
     for (const m of stockMovements) {
       await sql`
         INSERT INTO gl_stock_movements (id, product_id, product_name, delta, previous_stock, new_stock, reason, note)
@@ -292,6 +303,9 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error('Secure checkout error:', err);
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
     return res.status(500).json({ error: 'Error procesando el checkout seguro' });
   }
 }
