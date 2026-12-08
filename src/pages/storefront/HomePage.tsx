@@ -326,12 +326,12 @@ export const HomePage: React.FC = () => {
         .st-bubble--pokemon {
           background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #DBEAFE 100%);
           border-color: #2563EB;
-          padding: 0.55rem;
+          padding: 0.65rem;
         }
         .st-bubble--one-piece {
           background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #FEF3C7 100%);
           border-color: #F5B02E;
-          padding: 0.55rem;
+          padding: 0.3rem;
         }
         .st-bubble--sellados {
           background: radial-gradient(circle at 30% 25%, #FFFBEB 0%, #FDE68A 100%);
@@ -483,15 +483,24 @@ export const HomePage: React.FC = () => {
           }
           .st-circles-row {
             justify-content: flex-start;
-            gap: 1rem;
+            gap: 0.85rem;
+            margin-left: -1.25rem;
+            margin-right: -1.25rem;
+            padding: 0.5rem 1.25rem 0.9rem;
           }
           .st-circle-item {
-            width: 92px;
+            width: 88px;
           }
           .st-circle-bubble {
-            width: 86px;
-            height: 86px;
-            padding: 0.35rem;
+            width: 84px;
+            height: 84px;
+            padding: 0.4rem;
+          }
+          .st-bubble--pokemon {
+            padding: 0.52rem;
+          }
+          .st-bubble--one-piece {
+            padding: 0.25rem;
           }
           .st-circle-item span {
             font-size: 0.7rem;

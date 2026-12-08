@@ -307,6 +307,11 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             font-size: 0.82rem;
             min-height: 2.15rem;
           }
+          .st-price-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.08rem;
+          }
           .st-price-usd {
             font-size: 1.02rem;
           }
