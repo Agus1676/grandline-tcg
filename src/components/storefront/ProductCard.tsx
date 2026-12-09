@@ -223,7 +223,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           font-weight: 800;
           color: #0F172A;
           line-height: 1.32;
-          margin-bottom: 0.65rem;
+          margin-bottom: 1.25rem;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
@@ -232,7 +232,8 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         }
         .st-card-prices {
           margin-top: auto;
-          margin-bottom: 0.75rem;
+          padding-top: 0.3rem;
+          margin-bottom: 0.9rem;
         }
         .st-price-old {
           font-size: 0.78rem;
