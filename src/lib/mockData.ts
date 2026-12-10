@@ -113,7 +113,7 @@ export const CATEGORIES: Category[] = [
     slug: 'sellados',
     game: 'pokemon',
     description: 'Booster Boxes, Elite Trainer Boxes (ETB) y colecciones 100% selladas de fábrica.',
-    imageUrl: '/categories/sellados-etb.svg',
+    imageUrl: '/categories/sellados-etb.jpg',
     sortOrder: 3,
   },
   {
@@ -122,7 +122,7 @@ export const CATEGORIES: Category[] = [
     slug: 'graduadas',
     game: 'pokemon',
     description: 'Cartas certificadas PSA / BGS y singles de colección de alta rareza.',
-    imageUrl: '/categories/psa.svg',
+    imageUrl: '/categories/graduadas.jpg',
     sortOrder: 4,
   },
   {
@@ -131,7 +131,7 @@ export const CATEGORIES: Category[] = [
     slug: 'accesorios',
     game: 'accessories',
     description: 'Folios Ultra Pro, carpetas Vault X, toploaders y protectores.',
-    imageUrl: '/categories/ultrapro.svg',
+    imageUrl: '/categories/ultrapro.jpg',
     sortOrder: 5,
   },
 ];

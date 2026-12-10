@@ -29,7 +29,7 @@ export const Footer: React.FC = () => {
           {/* Col 1: Brand + Ubicación + Dólar Blue */}
           <div className="st-footer-brand-col">
             <Link to="/" className="st-footer-brand" onClick={scrollToTop}>
-              <div className="st-footer-monogram">GL</div>
+              <img src="/logo.png" alt={settings.storeName} className="st-footer-logo-img" />
               <div>
                 <span className="st-footer-brand-name">{settings.storeName.toUpperCase()}</span>
                 <span className="st-footer-brand-sub">COLLECTIBLES · ARGENTINA</span>
@@ -173,20 +173,10 @@ export const Footer: React.FC = () => {
           gap: 0.65rem;
           margin-bottom: 0.75rem;
         }
-        .st-footer-monogram {
-          width: 34px;
-          height: 34px;
-          border-radius: 6px;
-          background: #B41E27;
-          border: 1px solid #F5B02E;
-          color: #F6E7C8;
-          font-family: var(--font-display);
-          font-size: 0.86rem;
-          font-weight: 900;
-          letter-spacing: 0.04em;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+        .st-footer-logo-img {
+          width: 46px;
+          height: 46px;
+          object-fit: contain;
           flex-shrink: 0;
         }
         .st-footer-brand-name {
