@@ -334,24 +334,24 @@ export const HomePage: React.FC = () => {
           padding: 0.3rem;
         }
         .st-bubble--sellados {
-          background: #FFFBEB;
+          background: #FFFFFF;
           border-color: #D97706;
-          padding: 0;
+          padding: 0.35rem;
         }
         .st-bubble--graduadas {
           background: #FFFFFF;
           border-color: #DC2626;
-          padding: 0;
+          padding: 0.3rem;
         }
         .st-bubble--accesorios {
           background: #FFFFFF;
           border-color: #2563EB;
-          padding: 0;
+          padding: 0.35rem;
         }
         .st-bubble--sellados img,
         .st-bubble--graduadas img,
         .st-bubble--accesorios img {
-          object-fit: cover;
+          object-fit: contain;
         }
         .st-bubble-offer {
           background: radial-gradient(circle at 30% 25%, #EF4444 0%, #B41E27 100%);
