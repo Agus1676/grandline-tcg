@@ -46,8 +46,8 @@ export const HomePage: React.FC = () => {
             <div className="st-dark-stat">
               <Layers size={17} color="#F5B02E" strokeWidth={2} aria-hidden="true" />
               <div>
-                <strong>+100 SETS DISPONIBLES</strong>
-                <span>Amplio catálogo actualizado</span>
+                <strong>VARIEDAD DE SETS DISPONIBLES</strong>
+                <span>Sellado, graduadas y singles</span>
               </div>
             </div>
             <div className="st-dark-stat">
@@ -67,8 +67,8 @@ export const HomePage: React.FC = () => {
             <div className="st-dark-stat">
               <PackageCheck size={17} color="#F5B02E" strokeWidth={2} aria-hidden="true" />
               <div>
-                <strong>STOCK REAL ACTUALIZADO</strong>
-                <span>Disponibilidad verificada</span>
+                <strong>DISPONIBLE PARA ENTREGA INMEDIATA</strong>
+                <span>Stock verificado</span>
               </div>
             </div>
           </div>
