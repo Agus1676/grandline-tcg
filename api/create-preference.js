@@ -141,10 +141,11 @@ export default async function handler(req, res) {
         });
       }
 
-      // Descuento por volumen si corresponde
+      // Descuento por volumen si corresponde (+USD 300 y 2 productos o más)
+      const totalUnits = mpItems.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
       const volThresholdUsd = Number(settings.volumeDiscountThresholdUsd ?? 300);
       const volPct = Number(settings.volumeDiscountPercent ?? 5);
-      if (subtotalUsd >= volThresholdUsd && volPct > 0) {
+      if (totalUnits >= 2 && subtotalUsd >= volThresholdUsd && volPct > 0) {
         const discountRatio = Math.max(0, 1 - volPct / 100);
         mpItems = mpItems.map((it) => ({
           ...it,
@@ -152,9 +153,10 @@ export default async function handler(req, res) {
         }));
       }
 
-      // Envío recalculado desde settings del servidor
-      const freeThresh = Number(settings.freeShippingThresholdArs ?? 150000);
-      if (deliveryMethod === 'shipping' && subtotalArs < freeThresh) {
+      // Envío recalculado desde settings del servidor (gratis solo en CABA superando el umbral)
+      const freeThresh = Number(settings.freeShippingThresholdArs ?? 200000);
+      const qualifiesFreeCaba = shippingZone === 'caba' && subtotalArs >= freeThresh;
+      if (deliveryMethod === 'shipping' && !qualifiesFreeCaba) {
         let shippingFeeArs = Number(settings.interiorShippingArs ?? 11500);
         if (shippingZone === 'caba') shippingFeeArs = Number(settings.cabaShippingArs ?? 5500);
         else if (shippingZone === 'gba') shippingFeeArs = Number(settings.gbaShippingArs ?? 7500);

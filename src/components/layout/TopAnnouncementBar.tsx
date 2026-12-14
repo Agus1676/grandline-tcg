@@ -10,8 +10,8 @@ export const TopAnnouncementBar: React.FC = () => {
   const [isPaused, setIsPaused] = useState(false);
 
   const items = [
-    `🚚 Envío GRATIS en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
-    `🔥 5% OFF llevando más de USD $300 en tu compra`,
+    `🚚 Envío GRATIS en CABA en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
+    `🔥 5% OFF llevando más de USD $300 y 2 productos o más`,
     `💵 Dólar Blue (venta): ${formatCurrencyArs(exchangeSettings.blueRate)}`,
     `⚡ Envíos en el día / 24hs a todo el país`,
     `🏴‍☠️ Productos 100% originales importados de Japón y USA`,

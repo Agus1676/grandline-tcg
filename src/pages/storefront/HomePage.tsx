@@ -121,14 +121,14 @@ export const HomePage: React.FC = () => {
               <Truck size={22} aria-hidden="true" />
               <div>
                 <strong>ENVÍO GRATIS</strong>
-                <span>Compras +{formatCurrencyArs(settings.freeShippingThresholdArs)}</span>
+                <span>En CABA +{formatCurrencyArs(settings.freeShippingThresholdArs)}</span>
               </div>
             </div>
             <div className="st-orange-item">
               <Percent size={22} aria-hidden="true" />
               <div>
                 <strong>5% OFF</strong>
-                <span>En pedidos +USD 300</span>
+                <span>+USD 300 y 2+ prod.</span>
               </div>
             </div>
             <div className="st-orange-item">

@@ -157,15 +157,17 @@ export default async function handler(req, res) {
       }
 
       // Descuento por transferencia / volumen recalculado en backend
+      // Regla: 0% por transferencia; 5% OFF solo llevando +USD 300 Y 2 productos o más
       let discountArs = 0;
-      const transferPct = Number(settings.transferDiscountPercent ?? 5);
+      const transferPct = Number(settings.transferDiscountPercent ?? 0);
       if (data.paymentMethod === 'transferencia' && transferPct > 0) {
         discountArs += Math.round((subtotalArs * transferPct) / 100);
       }
 
+      const totalUnits = data.items.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
       const volThresholdUsd = Number(settings.volumeDiscountThresholdUsd ?? 300);
       const volPct = Number(settings.volumeDiscountPercent ?? 5);
-      if (subtotalUsd >= volThresholdUsd && volPct > 0) {
+      if (totalUnits >= 2 && subtotalUsd >= volThresholdUsd && volPct > 0) {
         discountArs += Math.round((subtotalArs * volPct) / 100);
       }
 
@@ -225,10 +227,11 @@ export default async function handler(req, res) {
 
     const { orderItems, subtotalUsd, subtotalArs, discountArs, freeShippingFromCoupon, stockMovements } = txResult;
 
-    // Costo de envío recalculado en backend
-    const freeThresh = Number(settings.freeShippingThresholdArs ?? 150000);
+    // Costo de envío recalculado en backend (envío gratis SOLO en CABA superando el umbral)
+    const freeThresh = Number(settings.freeShippingThresholdArs ?? 200000);
     let shippingFeeArs = 0;
-    if (data.deliveryMethod === 'shipping' && !freeShippingFromCoupon && subtotalArs < freeThresh) {
+    const qualifiesFreeCaba = data.shippingZone === 'caba' && subtotalArs >= freeThresh;
+    if (data.deliveryMethod === 'shipping' && !freeShippingFromCoupon && !qualifiesFreeCaba) {
       if (data.shippingZone === 'caba') shippingFeeArs = Number(settings.cabaShippingArs ?? 5500);
       else if (data.shippingZone === 'gba') shippingFeeArs = Number(settings.gbaShippingArs ?? 7500);
       else shippingFeeArs = Number(settings.interiorShippingArs ?? 11500);

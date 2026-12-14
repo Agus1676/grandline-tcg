@@ -83,7 +83,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             )}
             <div className="st-price-row">
               <span className="st-price-usd">USD {formatCurrencyUsd(priceUsd)}</span>
-              <span className="st-price-ars">({formatCurrencyArs(priceArs)})</span>
+              <span className="st-price-ars">({formatCurrencyArs(priceArs)} pesos)</span>
             </div>
           </div>
         </div>

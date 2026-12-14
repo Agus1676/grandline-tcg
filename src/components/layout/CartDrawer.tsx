@@ -13,6 +13,7 @@ export const CartDrawer: React.FC = () => {
     closeCartDrawer,
     removeItem,
     updateQuantity,
+    totalItemsCount,
     subtotalUsd,
     subtotalArs,
     shippingFeeArs,
@@ -102,12 +103,12 @@ export const CartDrawer: React.FC = () => {
           <div className="st-cart-shipping-row">
             {isFreeShippingEligible ? (
               <span style={{ color: '#16A34A', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <CheckCircle2 size={15} aria-hidden="true" /> ¡Tenés ENVÍO GRATIS a todo el país!
+                <CheckCircle2 size={15} aria-hidden="true" /> ¡Tenés ENVÍO GRATIS en CABA!
               </span>
             ) : (
               <span style={{ color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <Truck size={15} color="#111827" aria-hidden="true" />
-                Sumá <strong className="tabular-nums">{formatCurrencyArs(amountRemainingForFreeShipping)}</strong> para envío gratis
+                Sumá <strong className="tabular-nums">{formatCurrencyArs(amountRemainingForFreeShipping)}</strong> para envío gratis en CABA
               </span>
             )}
             <span className="tabular-nums" style={{ color: '#64748B' }}>{freeShippingProgress}%</span>
@@ -237,9 +238,9 @@ export const CartDrawer: React.FC = () => {
               <ArrowRight size={17} aria-hidden="true" />
             </button>
             <p style={{ fontSize: '0.72rem', color: '#16A34A', textAlign: 'center', fontWeight: 700 }}>
-              {subtotalUsd >= 300
-                ? '🔥 ¡Calificás al 5% OFF por superar USD $300!'
-                : `Sumando más de USD $300 tenés 5% OFF automático en el checkout.`}
+              {subtotalUsd >= 300 && totalItemsCount >= 2
+                ? '🔥 ¡Calificás al 5% OFF (+USD $300 y 2+ productos)!'
+                : 'Llevando más de USD $300 y 2 productos o más tenés 5% OFF automático.'}
             </p>
           </div>
         )}

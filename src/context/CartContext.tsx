@@ -125,8 +125,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Subtotal en ARS recalculado con la cotización del dólar blue vigente
   const subtotalArs = liveItems.reduce((sum, item) => sum + item.unitPriceArs * item.quantity, 0);
 
-  // Envío gratis superando el umbral (por defecto $150.000 ARS)
-  const freeShippingThreshold = settings.freeShippingThresholdArs || 150000;
+  // Envío gratis en CABA superando el umbral (por defecto $200.000 ARS)
+  const freeShippingThreshold = settings.freeShippingThresholdArs || 200000;
   const isFreeShippingEligible = subtotalArs >= freeShippingThreshold;
   const shippingFeeArs = totalItemsCount === 0 ? 0 : isFreeShippingEligible ? 0 : settings.flatShippingRateArs || 7500;
   const totalArs = subtotalArs + shippingFeeArs;

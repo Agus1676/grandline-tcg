@@ -24,6 +24,8 @@ export const ProductDetailPage: React.FC = () => {
   const [selectedVariantIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [zipInput, setZipInput] = useState('');
+  const [zipQuote, setZipQuote] = useState<{ zone: string; costArs: number; note: string } | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   useEffect(() => {
@@ -55,7 +57,42 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   const priceArs = usdToArs(activeVariant.priceUsd);
-  const transferArs = Math.round(priceArs * (1 - (settings.transferDiscountPercent || 10) / 100));
+  const totalSelectionArs = priceArs * quantity;
+  const quota3Ars = Math.round((priceArs * 1.15) / 3);
+  const quota6Ars = Math.round((priceArs * 1.25) / 6);
+
+  const handleQuoteShipping = (e: React.FormEvent) => {
+    e.preventDefault();
+    const digits = zipInput.replace(/\D/g, '');
+    const cp = parseInt(digits, 10);
+    if (!digits || digits.length < 4 || Number.isNaN(cp)) {
+      setZipQuote({ zone: 'error', costArs: -1, note: 'Ingresá un código postal válido de 4 dígitos (ej: 1425).' });
+      return;
+    }
+    const freeThresh = settings.freeShippingThresholdArs || 200000;
+    if (cp >= 1000 && cp <= 1499) {
+      const isFree = totalSelectionArs >= freeThresh;
+      setZipQuote({
+        zone: 'CABA',
+        costArs: isFree ? 0 : settings.cabaShippingArs || 5500,
+        note: isFree
+          ? `¡Envío GRATIS en CABA por superar ${formatCurrencyArs(freeThresh)}!`
+          : `Envío estándar CABA (gratis superando ${formatCurrencyArs(freeThresh)})`,
+      });
+    } else if (cp >= 1500 && cp <= 1999) {
+      setZipQuote({
+        zone: 'GBA (Gran Buenos Aires)',
+        costArs: settings.gbaShippingArs || 7500,
+        note: 'Envío por mensajería / Correo Argentino (24-48hs)',
+      });
+    } else {
+      setZipQuote({
+        zone: 'Interior del país',
+        costArs: settings.interiorShippingArs || 11500,
+        note: 'Envío asegurado por Correo Argentino / Andreani (2-5 días hábiles)',
+      });
+    }
+  };
 
   const handleAddToCart = () => {
     addItem(product, activeVariant, quantity);
@@ -148,14 +185,20 @@ export const ProductDetailPage: React.FC = () => {
                 </span>
               </div>
 
-              <div style={{ marginTop: '0.65rem', padding: '0.45rem 0.65rem', backgroundColor: '#DCFCE7', color: '#15803D', borderRadius: '6px', fontSize: '0.84rem', fontWeight: 700 }}>
-                {formatCurrencyArs(transferArs)} pagando por Transferencia ({settings.transferDiscountPercent}% OFF)
+              <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.75rem', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1E3A8A', borderRadius: '8px', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <CreditCard size={15} color="#0284C7" />
+                  <span>Cuotas con Mercado Pago:</span>
+                </div>
+                <div>
+                  <strong>3 cuotas</strong> de {formatCurrencyArs(quota3Ars)} · <strong>6 cuotas</strong> de {formatCurrencyArs(quota6Ars)} <span style={{ color: '#475569', fontSize: '0.75rem' }}>(1 pago igual por transferencia/efectivo)</span>
+                </div>
               </div>
 
-              {priceArs >= settings.freeShippingThresholdArs && (
+              {priceArs >= (settings.freeShippingThresholdArs || 200000) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#16A34A', fontSize: '0.84rem', fontWeight: 700, marginTop: '0.75rem' }}>
                   <Truck size={16} />
-                  <span>¡Este producto incluye ENVÍO GRATIS a todo el país!</span>
+                  <span>¡Este producto incluye ENVÍO GRATIS en CABA!</span>
                 </div>
               )}
             </div>
@@ -217,10 +260,56 @@ export const ProductDetailPage: React.FC = () => {
               </button>
             </div>
 
-            <a href={whatsappInquiryUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp" style={{ width: '100%', marginBottom: '1.5rem' }}>
+            <a href={whatsappInquiryUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp" style={{ width: '100%', marginBottom: '1rem' }}>
               <MessageCircle size={18} />
               <span>Consultar por WhatsApp</span>
             </a>
+
+            {/* Cotizador de Envío por Código Postal */}
+            <form onSubmit={handleQuoteShipping} style={{ padding: '0.85rem 1rem', borderRadius: '10px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.5rem' }}>
+                <Truck size={16} color="#0284C7" />
+                <span>Calculá el costo de envío</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={zipInput}
+                  onChange={(e) => setZipInput(e.target.value)}
+                  placeholder="Tu Código Postal (ej: 1425)"
+                  style={{ flex: 1, padding: '0.5rem 0.7rem', borderRadius: '7px', border: '1px solid #CBD5E1', fontSize: '0.84rem', backgroundColor: '#FFFFFF', color: '#0F172A' }}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-secondary"
+                  style={{ padding: '0.5rem 0.9rem', fontSize: '0.82rem', fontWeight: 700 }}
+                >
+                  Calcular
+                </button>
+              </div>
+              {zipQuote && (
+                <div style={{ marginTop: '0.55rem', fontSize: '0.8rem', color: zipQuote.costArs < 0 ? '#DC2626' : '#0F172A' }}>
+                  {zipQuote.costArs < 0 ? (
+                    <span>{zipQuote.note}</span>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                      <div>
+                        <strong>{zipQuote.zone}:</strong>{' '}
+                        <strong style={{ color: zipQuote.costArs === 0 ? '#16A34A' : '#0F172A' }}>
+                          {zipQuote.costArs === 0 ? 'GRATIS' : formatCurrencyArs(zipQuote.costArs)}
+                        </strong>
+                      </div>
+                      <span style={{ fontSize: '0.74rem', color: '#475569' }}>{zipQuote.note}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div style={{ marginTop: '0.45rem', fontSize: '0.73rem', color: '#64748B' }}>
+                Retiro presencial en Recoleta, CABA: <strong style={{ color: '#16A34A' }}>GRATIS</strong>
+              </div>
+            </form>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.8rem', color: '#475569' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem', border: '1px solid #E2E8F0', borderRadius: '8px' }}>

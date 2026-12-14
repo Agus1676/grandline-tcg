@@ -107,11 +107,11 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Banknote size={14} />
-                <span>5% OFF en compras +USD 300</span>
+                <span>5% OFF (+USD 300 y 2+ prod.)</span>
               </li>
               <li>
                 <Truck size={14} />
-                <span>Envío gratis &gt; {formatCurrencyArs(settings.freeShippingThresholdArs)}</span>
+                <span>Envío gratis en CABA &gt; {formatCurrencyArs(settings.freeShippingThresholdArs)}</span>
               </li>
             </ul>
           </div>

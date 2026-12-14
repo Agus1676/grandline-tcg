@@ -8,7 +8,7 @@ import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
 import { Order } from '../../types';
 
 export const CheckoutPage: React.FC = () => {
-  const { items, subtotalUsd, subtotalArs, shippingFeeArs, isFreeShippingEligible, clearCart } = useCart();
+  const { items, subtotalUsd, subtotalArs, totalItemsCount, clearCart } = useCart();
   const { settings, addOrder } = useStore();
   const { settings: exchangeSettings } = useExchangeRate();
   const navigate = useNavigate();
@@ -46,13 +46,31 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  // Descuento automático del 5% OFF llevando más de USD $300
-  const volumeDiscountArs =
-    subtotalUsd >= 300
-      ? Math.round(subtotalArs * 0.05)
-      : 0;
+  // Descuento automático del 5% OFF llevando más de USD $300 y 2 productos o más
+  const volThresholdUsd = settings.volumeDiscountThresholdUsd || 300;
+  const volPct = settings.volumeDiscountPercent || 5;
+  const qualifiesVolumeDiscount = totalItemsCount >= 2 && subtotalUsd >= volThresholdUsd;
+  const volumeDiscountArs = qualifiesVolumeDiscount ? Math.round(subtotalArs * (volPct / 100)) : 0;
 
-  const effectiveShippingFee = formData.deliveryMethod === 'pickup' ? 0 : isFreeShippingEligible ? 0 : shippingFeeArs;
+  // Zona de envío según provincia / código postal (envío gratis SOLO en CABA superando el umbral)
+  const cpNum = parseInt(formData.postalCode.replace(/\D/g, ''), 10);
+  const provLower = formData.province.toLowerCase();
+  const detectedZone: 'caba' | 'gba' | 'interior' =
+    (cpNum >= 1000 && cpNum <= 1499) || provLower.includes('caba') || provLower.includes('capital')
+      ? 'caba'
+      : (cpNum >= 1500 && cpNum <= 1999) || provLower.includes('buenos aires')
+        ? 'gba'
+        : 'interior';
+  const freeThresh = settings.freeShippingThresholdArs || 200000;
+  const zoneShippingFee =
+    detectedZone === 'caba'
+      ? subtotalArs >= freeThresh
+        ? 0
+        : settings.cabaShippingArs || 5500
+      : detectedZone === 'gba'
+        ? settings.gbaShippingArs || 7500
+        : settings.interiorShippingArs || 11500;
+  const effectiveShippingFee = formData.deliveryMethod === 'pickup' ? 0 : zoneShippingFee;
   const finalTotalArs = Math.max(0, subtotalArs + effectiveShippingFee - volumeDiscountArs);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -152,11 +170,7 @@ export const CheckoutPage: React.FC = () => {
             },
             orderNumber,
             deliveryMethod: formData.deliveryMethod,
-            shippingZone: formData.province.toLowerCase().includes('caba') || formData.province.toLowerCase().includes('capital')
-              ? 'caba'
-              : formData.province.toLowerCase().includes('buenos aires')
-                ? 'gba'
-                : 'interior',
+            shippingZone: detectedZone,
           }),
         });
 
@@ -254,11 +268,11 @@ export const CheckoutPage: React.FC = () => {
                     <input type="radio" name="deliveryMethod" value="shipping" checked={formData.deliveryMethod === 'shipping'} onChange={() => setFormData((p) => ({ ...p, deliveryMethod: 'shipping' }))} />
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Envío a Domicilio (Correo Argentino / Andreani)</div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Gratis en compras mayores a {formatCurrencyArs(settings.freeShippingThresholdArs)}</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Gratis solo en CABA en compras mayores a {formatCurrencyArs(freeThresh)}</div>
                     </div>
                   </div>
-                  <strong style={{ color: isFreeShippingEligible ? '#16A34A' : '#0F172A' }}>
-                    {isFreeShippingEligible ? 'GRATIS' : formatCurrencyArs(settings.flatShippingRateArs)}
+                  <strong style={{ color: zoneShippingFee === 0 ? '#16A34A' : '#0F172A' }}>
+                    {zoneShippingFee === 0 ? 'GRATIS (CABA)' : formatCurrencyArs(zoneShippingFee)}
                   </strong>
                 </label>
 
@@ -384,7 +398,7 @@ export const CheckoutPage: React.FC = () => {
               </div>
               {volumeDiscountArs > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16A34A' }}>
-                  <span>Descuento 5% OFF (+USD 300):</span>
+                  <span>Descuento 5% OFF (+USD 300 y 2+ prod.):</span>
                   <strong>- {formatCurrencyArs(volumeDiscountArs)}</strong>
                 </div>
               )}

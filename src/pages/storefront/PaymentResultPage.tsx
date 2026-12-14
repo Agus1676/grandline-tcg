@@ -54,7 +54,7 @@ export const PaymentResultPage: React.FC = () => {
 
           {paymentMethod === 'transferencia' && (
             <div style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '10px', padding: '1rem', textAlign: 'left', marginBottom: '1.5rem', fontSize: '0.86rem', color: '#0F172A' }}>
-              <h4 style={{ color: '#0369A1', marginBottom: '0.4rem' }}>Datos para Transferencia ({settings.transferDiscountPercent}% OFF)</h4>
+              <h4 style={{ color: '#0369A1', marginBottom: '0.4rem' }}>Datos para Transferencia</h4>
               <p><strong>Alias:</strong> {settings.bankAlias}</p>
               <p><strong>CBU:</strong> {settings.bankCbu}</p>
               <p><strong>Titular:</strong> {settings.bankHolder}</p>
