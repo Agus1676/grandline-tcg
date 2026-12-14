@@ -150,9 +150,13 @@ export const CheckoutPage: React.FC = () => {
               phone: formData.phone,
               dni: formData.dni,
             },
-            shippingFeeInCents: effectiveShippingFee * 100,
             orderNumber,
-            exchangeRate: exchangeSettings.blueRate,
+            deliveryMethod: formData.deliveryMethod,
+            shippingZone: formData.province.toLowerCase().includes('caba') || formData.province.toLowerCase().includes('capital')
+              ? 'caba'
+              : formData.province.toLowerCase().includes('buenos aires')
+                ? 'gba'
+                : 'interior',
           }),
         });
 

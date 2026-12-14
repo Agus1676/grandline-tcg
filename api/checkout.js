@@ -4,6 +4,7 @@ import {
   getSql,
   getClientIp,
   checkRateLimit,
+  verifyOrigin,
   logAudit,
   validateReceiptMagicBytes,
 } from './_lib/security.js';
@@ -47,6 +48,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  if (!verifyOrigin(req)) {
+    return res.status(403).json({ error: 'Origin no autorizado' });
+  }
+
   const sql = getSql();
   const ip = getClientIp(req);
 
@@ -62,11 +67,21 @@ export default async function handler(req, res) {
     }
 
     const data = parsed.data;
+
+    // Validar comprobante ANTES de abrir la transacción de stock
+    let receiptCheck = null;
+    if (data.receiptBase64) {
+      receiptCheck = validateReceiptMagicBytes(data.receiptBase64);
+      if (!receiptCheck.valid) {
+        return res.status(400).json({ error: receiptCheck.error });
+      }
+    }
+
     const settingsRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
     const settings = settingsRows[0]?.settings || {};
     const blueRate = Number(settings?.exchangeRate?.blueRate || 1700);
 
-    // 1 & 5. Transacción SQL atómica con SELECT ... FOR UPDATE para evitar sobreventa de singles (stock = 1)
+    // Transacción SQL atómica: valida stock, cupón y actualiza ambos juntos (si algo falla, hace ROLLBACK total)
     const txResult = await withTransaction(async (client) => {
       const orderItems = [];
       let subtotalUsd = 0;
@@ -141,6 +156,63 @@ export default async function handler(req, res) {
         });
       }
 
+      // Descuento por transferencia / volumen recalculado en backend
+      let discountArs = 0;
+      const transferPct = Number(settings.transferDiscountPercent ?? 5);
+      if (data.paymentMethod === 'transferencia' && transferPct > 0) {
+        discountArs += Math.round((subtotalArs * transferPct) / 100);
+      }
+
+      const volThresholdUsd = Number(settings.volumeDiscountThresholdUsd ?? 300);
+      const volPct = Number(settings.volumeDiscountPercent ?? 5);
+      if (subtotalUsd >= volThresholdUsd && volPct > 0) {
+        discountArs += Math.round((subtotalArs * volPct) / 100);
+      }
+
+      // Validar cupón atómicamente DENTRO de la transacción (evita agotar stock con cupones inválidos)
+      let freeShippingFromCoupon = false;
+      if (data.couponCode) {
+        const code = data.couponCode.trim().toUpperCase();
+        const { rows: coupRows } = await client.query(
+          `SELECT * FROM gl_coupons WHERE code = $1 AND active = TRUE FOR UPDATE`,
+          [code]
+        );
+        if (coupRows.length === 0) {
+          throw Object.assign(new Error('Cupón inválido o inactivo'), { statusCode: 400 });
+        }
+        const cp = coupRows[0];
+        if (new Date(cp.expires_at).getTime() < Date.now()) {
+          throw Object.assign(new Error('El cupón ha expirado'), { statusCode: 400 });
+        }
+        if (Number(cp.used_count) >= Number(cp.max_uses)) {
+          throw Object.assign(new Error('El cupón alcanzó el límite máximo de usos'), { statusCode: 400 });
+        }
+        if (subtotalUsd < Number(cp.min_purchase_usd)) {
+          throw Object.assign(new Error(`Compra mínima de USD $${cp.min_purchase_usd} para este cupón`), { statusCode: 400 });
+        }
+        if (cp.exclude_preorder && hasPreorder) {
+          throw Object.assign(new Error('Este cupón no aplica a productos en preventa'), { statusCode: 400 });
+        }
+
+        if (cp.type === 'percent') {
+          discountArs += Math.round((subtotalArs * Number(cp.value)) / 100);
+        } else if (cp.type === 'fixed_usd') {
+          discountArs += Math.round(Number(cp.value) * blueRate);
+        } else if (cp.type === 'fixed_ars') {
+          discountArs += Math.round(Number(cp.value));
+        } else if (cp.type === 'free_shipping') {
+          freeShippingFromCoupon = true;
+        }
+
+        const updCoupon = await client.query(
+          `UPDATE gl_coupons SET used_count = used_count + 1 WHERE id = $1 AND used_count < max_uses RETURNING id`,
+          [cp.id]
+        );
+        if (updCoupon.rowCount === 0) {
+          throw Object.assign(new Error('El cupón alcanzó el límite máximo de usos'), { statusCode: 400 });
+        }
+      }
+
       for (const st of stockUpdates) {
         await client.query(`UPDATE gl_products SET stock = $1, updated_at = NOW() WHERE id = $2`, [
           st.newStock,
@@ -148,60 +220,12 @@ export default async function handler(req, res) {
         ]);
       }
 
-      return { orderItems, subtotalUsd, subtotalArs, hasPreorder, stockMovements };
+      return { orderItems, subtotalUsd, subtotalArs, discountArs, freeShippingFromCoupon, stockMovements };
     });
 
-    const { orderItems, subtotalUsd, subtotalArs, hasPreorder, stockMovements } = txResult;
+    const { orderItems, subtotalUsd, subtotalArs, discountArs, freeShippingFromCoupon, stockMovements } = txResult;
 
-    // 2. Descuento por transferencia / volumen recalculado en backend
-    let discountArs = 0;
-    const transferPct = Number(settings.transferDiscountPercent ?? 5);
-    if (data.paymentMethod === 'transferencia' && transferPct > 0) {
-      discountArs += Math.round((subtotalArs * transferPct) / 100);
-    }
-
-    const volThresholdUsd = Number(settings.volumeDiscountThresholdUsd ?? 300);
-    const volPct = Number(settings.volumeDiscountPercent ?? 5);
-    if (subtotalUsd >= volThresholdUsd && volPct > 0) {
-      discountArs += Math.round((subtotalArs * volPct) / 100);
-    }
-
-    // 3. Validar cupón real en DB
-    let freeShippingFromCoupon = false;
-    if (data.couponCode) {
-      const code = data.couponCode.trim().toUpperCase();
-      const coupRows = await sql`SELECT * FROM gl_coupons WHERE code = ${code} AND active = TRUE LIMIT 1`;
-      if (coupRows.length === 0) {
-        return res.status(400).json({ error: 'Cupón inválido o inactivo' });
-      }
-      const cp = coupRows[0];
-      if (new Date(cp.expires_at).getTime() < Date.now()) {
-        return res.status(400).json({ error: 'El cupón ha expirado' });
-      }
-      if (Number(cp.used_count) >= Number(cp.max_uses)) {
-        return res.status(400).json({ error: 'El cupón alcanzó el límite máximo de usos' });
-      }
-      if (subtotalUsd < Number(cp.min_purchase_usd)) {
-        return res.status(400).json({ error: `Compra mínima de USD $${cp.min_purchase_usd} para este cupón` });
-      }
-      if (cp.exclude_preorder && hasPreorder) {
-        return res.status(400).json({ error: 'Este cupón no aplica a productos en preventa' });
-      }
-
-      if (cp.type === 'percent') {
-        discountArs += Math.round((subtotalArs * Number(cp.value)) / 100);
-      } else if (cp.type === 'fixed_usd') {
-        discountArs += Math.round(Number(cp.value) * blueRate);
-      } else if (cp.type === 'fixed_ars') {
-        discountArs += Math.round(Number(cp.value));
-      } else if (cp.type === 'free_shipping') {
-        freeShippingFromCoupon = true;
-      }
-
-      await sql`UPDATE gl_coupons SET used_count = used_count + 1 WHERE id = ${cp.id}`;
-    }
-
-    // 4. Costo de envío recalculado en backend
+    // Costo de envío recalculado en backend
     const freeThresh = Number(settings.freeShippingThresholdArs ?? 150000);
     let shippingFeeArs = 0;
     if (data.deliveryMethod === 'shipping' && !freeShippingFromCoupon && subtotalArs < freeThresh) {
@@ -214,17 +238,13 @@ export default async function handler(req, res) {
     const totalUsd = Number((totalArs / blueRate).toFixed(2));
     const gatewayFeeArs = data.paymentMethod === 'mercadopago' ? Math.round(totalArs * 0.062) : 0;
 
-    // 5. Validar comprobante de transferencia (si se adjuntó)
+    // Guardar comprobante validado si se adjuntó
     let receiptId = null;
-    if (data.receiptBase64) {
-      const check = validateReceiptMagicBytes(data.receiptBase64);
-      if (!check.valid) {
-        return res.status(400).json({ error: check.error });
-      }
+    if (receiptCheck) {
       receiptId = `rcp-${crypto.randomUUID()}`;
       await sql`
         INSERT INTO gl_transfer_receipts (id, original_name, mime_type, size_bytes, data_base64)
-        VALUES (${receiptId}, ${`${receiptId}`}, ${check.mimeType}, ${check.sizeBytes}, ${check.cleanBase64})
+        VALUES (${receiptId}, ${`${receiptId}`}, ${receiptCheck.mimeType}, ${receiptCheck.sizeBytes}, ${receiptCheck.cleanBase64})
       `;
     }
 

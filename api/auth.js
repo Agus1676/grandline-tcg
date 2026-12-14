@@ -12,6 +12,7 @@ import {
   setSessionCookie,
   clearSessionCookie,
   checkRateLimit,
+  verifyOrigin,
   getAdminSession,
   requireAdminSession,
   logAudit,
@@ -24,7 +25,11 @@ const loginSchema = z.object({
 });
 
 async function ensureBootstrapAdmin(sql) {
-  const defaultPassword = process.env.ADMIN_INITIAL_PASSWORD || 'GrandLine2026!';
+  const defaultPassword = process.env.ADMIN_INITIAL_PASSWORD;
+  if (!defaultPassword) return;
+  const existing = await sql`SELECT COUNT(*)::int AS cnt FROM gl_admin_users`;
+  if (Number(existing[0]?.cnt || 0) > 0) return;
+
   await sql`
     INSERT INTO gl_admin_users (id, name, email, role, active, password_hash, totp_enabled)
     VALUES (
@@ -38,14 +43,6 @@ async function ensureBootstrapAdmin(sql) {
     )
     ON CONFLICT (email) DO NOTHING
   `;
-  const noPass = await sql`SELECT id FROM gl_admin_users WHERE password_hash IS NULL`;
-  for (const u of noPass) {
-    await sql`
-      UPDATE gl_admin_users
-      SET password_hash = ${hashPassword(defaultPassword)}
-      WHERE id = ${u.id}
-    `;
-  }
 }
 
 export default async function handler(req, res) {
@@ -66,6 +63,10 @@ export default async function handler(req, res) {
       });
     }
 
+    if (req.method === 'POST' && !verifyOrigin(req)) {
+      return res.status(403).json({ error: 'Origin no autorizado' });
+    }
+
     if (req.method === 'POST' && action === 'login') {
       const rl = await checkRateLimit(sql, `login:${ip}`, 15, 60 * 5);
       if (!rl.allowed) {
@@ -83,8 +84,13 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Email o contraseña con formato inválido' });
       }
 
-      await ensureBootstrapAdmin(sql);
       const email = parsed.data.email.trim().toLowerCase();
+      const emailRl = await checkRateLimit(sql, `login:email:${email}`, 10, 60 * 5);
+      if (!emailRl.allowed) {
+        return res.status(429).json({ error: 'Demasiados intentos para este usuario. Esperá 5 minutos.' });
+      }
+
+      await ensureBootstrapAdmin(sql);
       const rows = await sql`
         SELECT id, name, email, role, active, password_hash, totp_secret, totp_enabled, failed_attempts, locked_until
         FROM gl_admin_users

@@ -138,14 +138,28 @@ export function clearSessionCookie(res) {
 
 export function verifyOrigin(req) {
   const origin = req.headers.origin;
-  if (!origin) return true; // same-origin curl / server-side
+  if (!origin) return true; // same-origin / server-side
   const host = req.headers.host || '';
+  const allowedHosts = new Set([
+    host,
+    'grandline-tcg-olive.vercel.app',
+    'grandline-tcg.vercel.app',
+    'localhost:3000',
+    'localhost:5173',
+  ]);
   try {
     const originHost = new URL(origin).host;
-    return originHost === host || originHost.endsWith('.vercel.app') || originHost.startsWith('localhost:');
+    return allowedHosts.has(originHost);
   } catch {
     return false;
   }
+}
+
+export function timingSafeEqualStr(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 /**
@@ -232,7 +246,7 @@ export async function requireAdminSession(req, res, sql, allowedRoles = ['admin_
       return null;
     }
     const csrfHeader = req.headers['x-csrf-token'];
-    if (!csrfHeader || csrfHeader !== session.csrfToken) {
+    if (!csrfHeader || !timingSafeEqualStr(csrfHeader, session.csrfToken)) {
       res.status(403).json({ error: 'Token CSRF inválido o ausente' });
       return null;
     }

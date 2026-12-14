@@ -43,6 +43,10 @@ export default async function handler(req, res) {
     const { type, data } = req.body || {};
     const id = data?.id || req.query['data.id'] || req.query.id;
 
+    if (id && !/^[a-zA-Z0-9_-]{1,64}$/.test(String(id))) {
+      return res.status(400).json({ error: 'Invalid payment id format' });
+    }
+
     if (!verifyMpSignature(req, id)) {
       await logAudit(sql, {
         ip,
@@ -82,6 +86,25 @@ export default async function handler(req, res) {
             : 'pending';
 
         if (orderRef) {
+          // Verificar que el monto pagado en Mercado Pago coincida con el total de la orden (evita pagos parciales/manipulados)
+          if (nextStatus === 'approved') {
+            const ordCheck = await sql`SELECT id, total_ars FROM gl_orders WHERE order_number = ${orderRef} OR id = ${orderRef} LIMIT 1`;
+            if (ordCheck.length > 0) {
+              const expectedArs = Number(ordCheck[0].total_ars || 0);
+              const paidArs = Number(payment.transaction_amount || 0);
+              if (payment.currency_id !== 'ARS' || (expectedArs > 0 && paidArs < expectedArs * 0.99)) {
+                await logAudit(sql, {
+                  ip,
+                  action: 'WEBHOOK_AMOUNT_MISMATCH',
+                  entityType: 'order',
+                  entityId: orderRef,
+                  newValue: { expectedArs, paidArs, currency: payment.currency_id, mpPaymentId: id },
+                });
+                return res.status(400).json({ error: 'Payment amount mismatch' });
+              }
+            }
+          }
+
           const updatedRows = await sql`
             UPDATE gl_orders
             SET payment_status = ${nextStatus},

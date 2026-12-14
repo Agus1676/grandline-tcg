@@ -6,6 +6,7 @@ import {
   getSql,
   getClientIp,
   checkRateLimit,
+  verifyOrigin,
   getAdminSession,
   requireAdminSession,
   logAudit,
@@ -242,7 +243,14 @@ const abandonedCartSchema = z.object({
 
 function sanitizePublicSettings(s) {
   if (!s) return null;
-  const { mpAccessToken: _t, ...pub } = s;
+  const {
+    mpAccessToken: _t,
+    mpPublicKey: _pk,
+    saleNotificationEmail: _sne,
+    saleNotificationsEnabled: _snOn,
+    resendApiKey: _rak,
+    ...pub
+  } = s;
   return pub;
 }
 
@@ -320,6 +328,9 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
+      if (!verifyOrigin(req)) {
+        return res.status(403).json({ error: 'Origin no autorizado' });
+      }
       const { action, payload } = req.body || {};
 
       // Public actions (rate limited)
@@ -369,13 +380,6 @@ export default async function handler(req, res) {
           await sql`
             INSERT INTO gl_customers (id, name, email, phone, dni, total_spent_ars, total_spent_usd, orders_count, last_order_at, tag, notes)
             VALUES (${cu.id}, ${cu.name}, ${cu.email}, ${cu.phone}, ${cu.dni ?? ''}, ${cu.totalSpentArs}, ${cu.totalSpentUsd}, ${cu.ordersCount}, ${cu.lastOrderAt}, ${cu.tag}, ${cu.notes ?? null})
-            ON CONFLICT (id) DO NOTHING
-          `;
-        }
-        for (const u of payload.adminUsers || []) {
-          await sql`
-            INSERT INTO gl_admin_users (id, name, email, role, active, password_hash)
-            VALUES (${u.id}, ${u.name}, ${u.email}, ${u.role}, ${u.active}, ${hashPassword(process.env.ADMIN_INITIAL_PASSWORD || 'GrandLine2026!')})
             ON CONFLICT (id) DO NOTHING
           `;
         }
@@ -679,9 +683,16 @@ export default async function handler(req, res) {
           const session = await requireAdminSession(req, res, sql, ['admin_total']);
           if (!session) return;
           const u = payload.user;
+          if (!u?.email || !u?.name || !u?.role) {
+            return res.status(400).json({ error: 'Datos de usuario inválidos' });
+          }
+          if (u.password && String(u.password).length < 10) {
+            return res.status(400).json({ error: 'La contraseña debe tener al menos 10 caracteres' });
+          }
+          const initialPass = u.password || crypto.randomBytes(24).toString('hex');
           await sql`
             INSERT INTO gl_admin_users (id, name, email, role, active, password_hash)
-            VALUES (${u.id}, ${u.name}, ${u.email}, ${u.role}, ${u.active}, ${hashPassword(u.password || process.env.ADMIN_INITIAL_PASSWORD || 'GrandLine2026!')})
+            VALUES (${u.id}, ${u.name}, ${String(u.email).trim().toLowerCase()}, ${u.role}, ${Boolean(u.active)}, ${hashPassword(initialPass)})
             ON CONFLICT (id) DO UPDATE SET active = EXCLUDED.active, role = EXCLUDED.role
           `;
           await logAudit(sql, {
@@ -707,9 +718,13 @@ export default async function handler(req, res) {
               : {
                   ...prevSettings,
                   ...payload.settings,
+                  exchangeRate: prevSettings.exchangeRate,
+                  saleNotificationEmail: prevSettings.saleNotificationEmail,
+                  saleNotificationsEnabled: prevSettings.saleNotificationsEnabled,
                   mpAccessToken: prevSettings.mpAccessToken,
                   mpPublicKey: prevSettings.mpPublicKey,
                   bankCbu: prevSettings.bankCbu,
+                  bankAlias: prevSettings.bankAlias,
                 };
 
           await sql`
@@ -737,6 +752,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {
     console.error('Neon /api/store error:', err);
-    return res.status(500).json({ error: err.message || 'Database error' });
+    return res.status(500).json({ error: 'Error interno del servidor' });
   }
 }
