@@ -141,8 +141,9 @@ export const CatalogPage: React.FC = () => {
               }}
             >
               <option value="all">Idioma: Todos</option>
-              <option value="Japonés">Japonés</option>
               <option value="Inglés">Inglés</option>
+              <option value="Japonés">Japonés</option>
+              <option value="Chino simplificado">Chino simplificado</option>
               <option value="Español">Español</option>
             </select>
 
