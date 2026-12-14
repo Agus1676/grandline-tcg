@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   ArrowLeft,
   CreditCard,
+  Flame,
 } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
 
@@ -211,13 +212,53 @@ export const ProductDetailPage: React.FC = () => {
               <span style={{ padding: '0.35rem 0.7rem', background: '#F1F5F9', borderRadius: '6px' }}>
                 <strong>Condición:</strong> {product.condition}
               </span>
-              <span style={{ padding: '0.35rem 0.7rem', background: '#F1F5F9', borderRadius: '6px' }}>
+              <span
+                style={{
+                  padding: '0.35rem 0.7rem',
+                  background: activeVariant.stock === 1 ? '#FEF2F2' : '#F1F5F9',
+                  border: activeVariant.stock === 1 ? '1px solid #FECACA' : '1px solid transparent',
+                  borderRadius: '6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
                 <strong>Stock:</strong>{' '}
-                <span style={{ color: activeVariant.stock > 0 ? '#16A34A' : '#DC2626', fontWeight: 700 }}>
-                  {activeVariant.stock > 0 ? `${activeVariant.stock} disponibles` : 'Agotado'}
-                </span>
+                {activeVariant.stock === 1 ? (
+                  <span style={{ color: '#DC2626', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <Flame size={14} strokeWidth={2.4} />
+                    ¡Último disponible! (1 u.)
+                  </span>
+                ) : (
+                  <span style={{ color: activeVariant.stock > 0 ? '#16A34A' : '#DC2626', fontWeight: 700 }}>
+                    {activeVariant.stock > 0 ? `${activeVariant.stock} disponibles` : 'Agotado'}
+                  </span>
+                )}
               </span>
             </div>
+
+            {activeVariant.stock === 1 && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.55rem',
+                  padding: '0.7rem 0.9rem',
+                  background: 'linear-gradient(90deg, #FEF2F2 0%, #FFF7ED 100%)',
+                  border: '1px solid #FDBA74',
+                  borderRadius: '10px',
+                  color: '#9A3412',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  marginBottom: '1rem',
+                }}
+              >
+                <Flame size={18} color="#DC2626" style={{ flexShrink: 0 }} />
+                <span>
+                  <strong style={{ color: '#DC2626' }}>¡Última unidad disponible!</strong> Aprovechá ahora antes de que se agote.
+                </span>
+              </div>
+            )}
 
             {/* Quantity & Add */}
             <div style={{ display: 'flex', gap: '0.85rem', marginBottom: '0.9rem' }}>

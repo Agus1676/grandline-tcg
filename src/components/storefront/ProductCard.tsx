@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
-import { ShoppingCart, Check } from 'lucide-react';
+import { ShoppingCart, Check, Flame } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
@@ -26,7 +26,9 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
     compareUsd > priceUsd ? Math.round(((compareUsd - priceUsd) / compareUsd) * 100) : 0;
 
   const priceArs = usdToArs(priceUsd);
-  const isOutOfStock = product.stock <= 0;
+  const currentStock = defaultVariant.stock ?? product.stock;
+  const isOutOfStock = currentStock <= 0;
+  const isLastStock = currentStock === 1;
 
   const gameLabel =
     product.game === 'pokemon'
@@ -61,6 +63,13 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           {discountPercent > 0 && (
             <span className="st-badge-off">
               -{discountPercent}%<small>OFF</small>
+            </span>
+          )}
+
+          {isLastStock && (
+            <span className="st-badge-last-stock">
+              <Flame size={12} strokeWidth={2.5} aria-hidden="true" />
+              <span>¡ÚLTIMO EN STOCK!</span>
             </span>
           )}
 
@@ -205,6 +214,35 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         .st-badge-off small {
           font-size: 0.54rem;
           font-weight: 800;
+        }
+        .st-badge-last-stock {
+          position: absolute;
+          bottom: 6px;
+          left: 6px;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.28rem;
+          background: linear-gradient(90deg, #DC2626 0%, #EA580C 100%);
+          color: #FFFFFF;
+          font-size: 0.62rem;
+          font-weight: 900;
+          letter-spacing: 0.04em;
+          padding: 0.24rem 0.6rem;
+          border-radius: 9999px;
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          box-shadow: 0 3px 10px rgba(220, 38, 38, 0.48);
+          z-index: 2;
+          animation: glLastStockPulse 2.2s ease-in-out infinite;
+        }
+        @keyframes glLastStockPulse {
+          0%, 100% {
+            transform: scale(1);
+            box-shadow: 0 3px 10px rgba(220, 38, 38, 0.45);
+          }
+          50% {
+            transform: scale(1.03);
+            box-shadow: 0 4px 14px rgba(234, 88, 12, 0.68);
+          }
         }
         .st-card-body {
           display: flex;
