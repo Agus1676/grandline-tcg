@@ -30,6 +30,7 @@ export const STORE_SETTINGS: StoreSettings = {
   interiorShippingArs: 11500,
   transferDiscountPercent: 0,
   volumeDiscountThresholdUsd: 300,
+  volumeDiscountMinItems: 2,
   volumeDiscountPercent: 5,
   installmentsCount: 6,
   bankAlias: 'GRANDLINE.TCG.MP',

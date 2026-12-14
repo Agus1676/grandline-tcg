@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { LayoutTemplate, ArrowUp, ArrowDown, Eye, EyeOff, Save, FileText } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { LayoutTemplate, ArrowUp, ArrowDown, Eye, EyeOff, Save, FileText, Upload } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../components/admin/ToastContext';
 
@@ -13,6 +13,36 @@ export function AdminCms() {
   const [heroTitle, setHeroTitle] = useState(firstSlide?.title || '');
   const [heroSubtitle, setHeroSubtitle] = useState(firstSlide?.subtitle || '');
   const [heroImageUrl, setHeroImageUrl] = useState(firstSlide?.imageUrl || '');
+  const bannerFileRef = useRef<HTMLInputElement>(null);
+
+  const handleBannerUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawUrl = String(reader.result || '');
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1920;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setHeroImageUrl(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const webpDataUrl = canvas.toDataURL('image/webp', 0.86);
+        setHeroImageUrl(webpDataUrl);
+        showToast('Imagen del banner cargada (recordá Guardar Cambios)', { type: 'success' });
+      };
+      img.onerror = () => {
+        setHeroImageUrl(rawUrl);
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  };
   const [sections, setSections] = useState(settings.homeSections ?? []);
   const [faqContent, setFaqContent] = useState(settings.faqContent || '');
   const [shippingPolicyContent, setShippingPolicyContent] = useState(settings.shippingPolicyContent || '');
@@ -105,8 +135,45 @@ export function AdminCms() {
           </div>
 
           <div className="adm-field">
-            <label htmlFor="cms-img" className="adm-label">Imagen de Fondo del Banner (URL o /ruta)</label>
-            <input id="cms-img" value={heroImageUrl} onChange={(e) => setHeroImageUrl(e.target.value)} className="adm-input" />
+            <label htmlFor="cms-img" className="adm-label">Imagen de Fondo del Banner (URL, /ruta o subir foto)</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                id="cms-img"
+                value={heroImageUrl}
+                onChange={(e) => setHeroImageUrl(e.target.value)}
+                placeholder="https://... o /hero-banner.jpg"
+                className="adm-input"
+                style={{ flex: 1 }}
+              />
+              <input
+                ref={bannerFileRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleBannerUpload(file);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => bannerFileRef.current?.click()}
+                className="adm-btn adm-btn-secondary"
+                style={{ whiteSpace: 'nowrap' }}
+              >
+                <Upload size={14} /> Subir Foto
+              </button>
+            </div>
+            {heroImageUrl && (
+              <div style={{ marginTop: 8, borderRadius: 10, overflow: 'hidden', border: '1px solid var(--adm-border)', maxHeight: 130, background: '#0F172A' }}>
+                <img
+                  src={heroImageUrl}
+                  alt="Vista previa del banner"
+                  style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+            )}
           </div>
         </div>
 

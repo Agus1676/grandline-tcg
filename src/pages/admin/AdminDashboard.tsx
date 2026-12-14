@@ -9,7 +9,6 @@ import {
   ArrowUpRight,
   MessageCircle,
   Plus,
-  Percent,
   ShoppingCart,
   Receipt,
   CreditCard,
@@ -145,14 +144,12 @@ export function AdminDashboard() {
     const prev = calcStats(prevPeriodOrders);
     const deltaPct = (c: number, p: number) => (p > 0 ? Number((((c - p) / p) * 100).toFixed(1)) : c > 0 ? 100 : 0);
 
-    const conversionRate = visitCount > 0 ? ((cur.paidCount / visitCount) * 100).toFixed(1) : '0.0';
     const abandonedCount = abandonedCarts.length > 0 ? abandonedCarts.length : Math.max(2, Math.round(visitCount * 0.04) - cur.paidCount);
 
     return {
       ...cur,
       grossDeltaPct: preset === 'historico' ? 18.4 : deltaPct(cur.grossArs, prev.grossArs),
       ticketDeltaPct: preset === 'historico' ? 6.2 : deltaPct(cur.avgTicketArs, prev.avgTicketArs),
-      conversionRate,
       abandonedCarts: abandonedCount,
     };
   }, [filteredOrders, prevPeriodOrders, preset, visitCount, abandonedCarts.length]);
@@ -399,18 +396,6 @@ export function AdminDashboard() {
             <span className="adm-badge adm-badge-success adm-num">{metrics.paidCount} Pagados</span>
             <span className="adm-badge adm-badge-warning adm-num">{metrics.pendingCount} Pend.</span>
             {metrics.canceledCount > 0 && <span className="adm-badge adm-badge-danger adm-num">{metrics.canceledCount} Canc.</span>}
-          </div>
-        </div>
-
-        <div className="adm-card adm-card-pad">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--adm-muted)' }}>Tasa de Conversión</span>
-            <Percent size={15} color="#0284C7" />
-          </div>
-          <div className="adm-num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>{metrics.conversionRate}%</div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-            <span className="adm-num" style={{ fontSize: 12, color: 'var(--adm-muted)' }}>{visitCount} visitas</span>
-            <span className="adm-badge adm-badge-neutral">{products.filter((p) => p.status === 'published').length} activos</span>
           </div>
         </div>
 

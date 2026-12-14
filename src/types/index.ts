@@ -300,6 +300,7 @@ export interface StoreSettings {
   interiorShippingArs?: number;
   transferDiscountPercent: number;
   volumeDiscountThresholdUsd: number;
+  volumeDiscountMinItems?: number;
   volumeDiscountPercent: number;
   installmentsCount: number;
   bankAlias: string;

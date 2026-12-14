@@ -103,49 +103,52 @@ export function AdminLogin() {
         )}
 
         <div className="adm-field">
-          <label htmlFor="login-email" className="adm-label">Email de Operador</label>
+          <label htmlFor="login-email" className="adm-label" style={{ color: '#1E293B' }}>Email de Operador</label>
           <div style={{ position: 'relative' }}>
-            <Mail size={14} style={{ position: 'absolute', left: 11, top: 11, color: '#64748B' }} />
+            <Mail size={14} style={{ position: 'absolute', left: 11, top: 12, color: '#64748B' }} />
             <input
               id="login-email"
               type="email"
               required
               autoComplete="username"
+              enterKeyHint="next"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="adm-input"
-              style={{ paddingLeft: 34 }}
+              style={{ paddingLeft: 34, background: '#F8FAFC', color: '#0F172A', border: '1px solid #CBD5E1' }}
             />
           </div>
         </div>
 
         <div className="adm-field">
-          <label htmlFor="login-pass" className="adm-label">Contraseña</label>
+          <label htmlFor="login-pass" className="adm-label" style={{ color: '#1E293B' }}>Contraseña</label>
           <div style={{ position: 'relative' }}>
-            <Lock size={14} style={{ position: 'absolute', left: 11, top: 11, color: '#64748B' }} />
+            <Lock size={14} style={{ position: 'absolute', left: 11, top: 12, color: '#64748B' }} />
             <input
               id="login-pass"
               type="password"
               required
               autoComplete="current-password"
+              enterKeyHint="go"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               className="adm-input"
-              style={{ paddingLeft: 34 }}
+              style={{ paddingLeft: 34, background: '#F8FAFC', color: '#0F172A', border: '1px solid #CBD5E1' }}
             />
           </div>
         </div>
 
         {requires2FA && (
           <div className="adm-field">
-            <label htmlFor="login-totp" className="adm-label">
+            <label htmlFor="login-totp" className="adm-label" style={{ color: '#1E293B' }}>
               <KeyRound size={12} style={{ display: 'inline', marginRight: 4 }} /> Código 2FA (6 dígitos)
             </label>
             <input
               id="login-totp"
               type="text"
               inputMode="numeric"
+              enterKeyHint="go"
               pattern="\d{6}"
               maxLength={6}
               required
@@ -154,7 +157,7 @@ export function AdminLogin() {
               onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               placeholder="000000"
               className="adm-input adm-num"
-              style={{ textAlign: 'center', fontSize: 18, letterSpacing: '0.25em', fontWeight: 700 }}
+              style={{ textAlign: 'center', fontSize: 18, letterSpacing: '0.25em', fontWeight: 700, background: '#F8FAFC', color: '#0F172A', border: '1px solid #CBD5E1' }}
             />
           </div>
         )}
@@ -162,11 +165,24 @@ export function AdminLogin() {
         <button
           type="submit"
           disabled={submitting}
-          className="adm-btn adm-btn-accent"
-          style={{ width: '100%', padding: '10px 16px', fontSize: 13.5 }}
+          className="adm-btn"
+          style={{
+            width: '100%',
+            minHeight: 46,
+            padding: '12px 16px',
+            fontSize: 14,
+            fontWeight: 800,
+            letterSpacing: '0.03em',
+            background: submitting ? '#94A3B8' : 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: 10,
+            boxShadow: '0 6px 16px rgba(220, 38, 38, 0.35)',
+            cursor: submitting ? 'not-allowed' : 'pointer',
+          }}
         >
-          <span>{submitting ? 'Verificando...' : requires2FA ? 'Verificar 2FA y Entrar' : 'Ingresar al Panel'}</span>
-          <ArrowRight size={15} />
+          <span>{submitting ? 'Verificando...' : requires2FA ? 'LOGIN — Verificar 2FA' : 'LOGIN'}</span>
+          <ArrowRight size={16} />
         </button>
 
         <div

@@ -30,6 +30,7 @@ export function AdminMarketing() {
   const [topBannerEnabled, setTopBannerEnabled] = useState(settings.topBannerEnabled ?? true);
   const [freeShippingArs, setFreeShippingArs] = useState(String(settings.freeShippingThresholdArs));
   const [volumeThresholdUsd, setVolumeThresholdUsd] = useState(String(settings.volumeDiscountThresholdUsd));
+  const [volumeMinItems, setVolumeMinItems] = useState(String(settings.volumeDiscountMinItems ?? 2));
   const [volumeDiscountPct, setVolumeDiscountPct] = useState(String(settings.volumeDiscountPercent));
 
   const handleCreateCoupon = (e: React.FormEvent) => {
@@ -58,7 +59,8 @@ export function AdminMarketing() {
       topBannerText,
       topBannerEnabled,
       freeShippingThresholdArs: Number(freeShippingArs) || 0,
-      volumeDiscountThresholdUsd: Number(volumeThresholdUsd) || 0,
+      volumeDiscountThresholdUsd: Math.max(300, Number(volumeThresholdUsd) || 300),
+      volumeDiscountMinItems: Math.max(2, Number(volumeMinItems) || 2),
       volumeDiscountPercent: Number(volumeDiscountPct) || 0,
     });
     showToast('Promociones y barra superior actualizadas', { type: 'success' });
@@ -156,14 +158,18 @@ export function AdminMarketing() {
             <textarea id="ann-text" rows={2} value={topBannerText} onChange={(e) => setTopBannerText(e.target.value)} className="adm-textarea" />
           </div>
 
-          <div className="adm-grid-3">
+          <div className="adm-grid-2">
             <div className="adm-field">
               <label htmlFor="p-ship" className="adm-label">Envío Gratis desde (ARS)</label>
               <input id="p-ship" type="number" value={freeShippingArs} onChange={(e) => setFreeShippingArs(e.target.value)} className="adm-input adm-num" />
             </div>
             <div className="adm-field">
               <label htmlFor="p-vol-usd" className="adm-label">Descuento desde (USD)</label>
-              <input id="p-vol-usd" type="number" value={volumeThresholdUsd} onChange={(e) => setVolumeThresholdUsd(e.target.value)} className="adm-input adm-num" />
+              <input id="p-vol-usd" type="number" min="300" value={volumeThresholdUsd} onChange={(e) => setVolumeThresholdUsd(e.target.value)} className="adm-input adm-num" />
+            </div>
+            <div className="adm-field">
+              <label htmlFor="p-vol-items" className="adm-label">Mínimo Productos (SI O SI)</label>
+              <input id="p-vol-items" type="number" min="2" value={volumeMinItems} onChange={(e) => setVolumeMinItems(e.target.value)} className="adm-input adm-num" />
             </div>
             <div className="adm-field">
               <label htmlFor="p-vol-pct" className="adm-label">% Descuento Auto</label>

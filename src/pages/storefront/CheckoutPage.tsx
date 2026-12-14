@@ -46,10 +46,11 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  // Descuento automático del 5% OFF llevando más de USD $300 y 2 productos o más
-  const volThresholdUsd = settings.volumeDiscountThresholdUsd || 300;
+  // Descuento automático llevando USD $300+ y 2 productos o más (SI O SI ambos requisitos)
+  const volThresholdUsd = Math.max(300, settings.volumeDiscountThresholdUsd || 300);
+  const volMinItems = Math.max(2, settings.volumeDiscountMinItems || 2);
   const volPct = settings.volumeDiscountPercent || 5;
-  const qualifiesVolumeDiscount = totalItemsCount >= 2 && subtotalUsd >= volThresholdUsd;
+  const qualifiesVolumeDiscount = totalItemsCount >= volMinItems && subtotalUsd >= volThresholdUsd;
   const volumeDiscountArs = qualifiesVolumeDiscount ? Math.round(subtotalArs * (volPct / 100)) : 0;
 
   // Zona de envío según provincia / código postal (envío gratis SOLO en CABA superando el umbral)

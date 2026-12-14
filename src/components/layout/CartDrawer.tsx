@@ -238,9 +238,14 @@ export const CartDrawer: React.FC = () => {
               <ArrowRight size={17} aria-hidden="true" />
             </button>
             <p style={{ fontSize: '0.72rem', color: '#16A34A', textAlign: 'center', fontWeight: 700 }}>
-              {subtotalUsd >= 300 && totalItemsCount >= 2
-                ? '🔥 ¡Calificás al 5% OFF (+USD $300 y 2+ productos)!'
-                : 'Llevando más de USD $300 y 2 productos o más tenés 5% OFF automático.'}
+              {(() => {
+                const minUsd = Math.max(300, settings.volumeDiscountThresholdUsd || 300);
+                const minItems = Math.max(2, settings.volumeDiscountMinItems || 2);
+                const pct = settings.volumeDiscountPercent || 5;
+                return subtotalUsd >= minUsd && totalItemsCount >= minItems
+                  ? `🔥 ¡Calificás al ${pct}% OFF (+USD $${minUsd} y ${minItems}+ productos)!`
+                  : `Llevando desde USD $${minUsd} y ${minItems} productos o más tenés ${pct}% OFF automático.`;
+              })()}
             </p>
           </div>
         )}

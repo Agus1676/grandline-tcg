@@ -49,6 +49,7 @@ export function AdminCurrency() {
   // Payment & Volume discount rules
   const [transferDiscount, setTransferDiscount] = useState(String(settings.transferDiscountPercent));
   const [volumeThresholdUsd, setVolumeThresholdUsd] = useState(String(settings.volumeDiscountThresholdUsd));
+  const [volumeMinItems, setVolumeMinItems] = useState(String(settings.volumeDiscountMinItems ?? 2));
   const [volumeDiscount, setVolumeDiscount] = useState(String(settings.volumeDiscountPercent));
   const [installmentsCount, setInstallmentsCount] = useState(String(settings.installmentsCount));
 
@@ -201,7 +202,8 @@ export function AdminCurrency() {
     e.preventDefault();
     updateSettings({
       transferDiscountPercent: Number(transferDiscount) || 0,
-      volumeDiscountThresholdUsd: Number(volumeThresholdUsd) || 0,
+      volumeDiscountThresholdUsd: Math.max(300, Number(volumeThresholdUsd) || 300),
+      volumeDiscountMinItems: Math.max(2, Number(volumeMinItems) || 2),
       volumeDiscountPercent: Number(volumeDiscount) || 0,
       installmentsCount: Number(installmentsCount) || 3,
     });
@@ -347,15 +349,26 @@ export function AdminCurrency() {
             </div>
           </div>
 
-          <div className="adm-grid-2">
+          <div className="adm-grid-3">
             <div className="adm-field">
               <label htmlFor="rule-vol-usd" className="adm-label">Mínimo Descuento Volumen (USD)</label>
               <input
                 id="rule-vol-usd"
                 type="number"
-                min="0"
+                min="300"
                 value={volumeThresholdUsd}
                 onChange={(e) => setVolumeThresholdUsd(e.target.value)}
+                className="adm-input adm-num"
+              />
+            </div>
+            <div className="adm-field">
+              <label htmlFor="rule-vol-items" className="adm-label">Mínimo Productos (SI O SI)</label>
+              <input
+                id="rule-vol-items"
+                type="number"
+                min="2"
+                value={volumeMinItems}
+                onChange={(e) => setVolumeMinItems(e.target.value)}
                 className="adm-input adm-num"
               />
             </div>

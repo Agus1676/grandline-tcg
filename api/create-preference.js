@@ -143,9 +143,10 @@ export default async function handler(req, res) {
 
       // Descuento por volumen si corresponde (+USD 300 y 2 productos o más)
       const totalUnits = mpItems.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
-      const volThresholdUsd = Number(settings.volumeDiscountThresholdUsd ?? 300);
+      const volThresholdUsd = Math.max(300, Number(settings.volumeDiscountThresholdUsd ?? 300));
+      const volMinItems = Math.max(2, Number(settings.volumeDiscountMinItems ?? 2));
       const volPct = Number(settings.volumeDiscountPercent ?? 5);
-      if (totalUnits >= 2 && subtotalUsd >= volThresholdUsd && volPct > 0) {
+      if (totalUnits >= volMinItems && subtotalUsd >= volThresholdUsd && volPct > 0) {
         const discountRatio = Math.max(0, 1 - volPct / 100);
         mpItems = mpItems.map((it) => ({
           ...it,
