@@ -189,7 +189,9 @@ export const CheckoutPage: React.FC = () => {
     }
 
     clearCart();
-    navigate(`/pago-resultado?status=approved&order=${orderNumber}&method=${formData.paymentMethod}`);
+    navigate(`/pago-resultado?status=pending&order=${orderNumber}&method=${formData.paymentMethod}`, {
+      state: { order: newOrder },
+    });
     setIsSubmitting(false);
   };
 
@@ -323,25 +325,47 @@ export const CheckoutPage: React.FC = () => {
             <div style={{ backgroundColor: '#FFFFFF', padding: '1.5rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
               <h2 style={{ fontSize: '1.08rem', marginBottom: '1.1rem' }}>3. Medio de Pago</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'mercadopago' ? '2px solid #0284C7' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'mercadopago' ? '2px solid #0284C7' : '1px solid #E2E8F0', cursor: 'pointer' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <input type="radio" name="paymentMethod" value="mercadopago" checked={formData.paymentMethod === 'mercadopago'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'mercadopago' }))} />
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Mercado Pago (Checkout Pro Oficial)</div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Mercado Pago (Checkout Oficial)</div>
                       <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Tarjetas de crédito, débito y dinero en cuenta</div>
                     </div>
                   </div>
-                  <CreditCard size={19} color="#0284C7" />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }} title="Mercado Libre / Mercado Pago">
+                    <svg width="34" height="24" viewBox="0 0 34 24" fill="none" aria-label="Mercado Libre / Mercado Pago">
+                      <ellipse cx="17" cy="12" rx="16" ry="11" fill="#FFE600" stroke="#2D3277" strokeWidth="1.4" />
+                      <path d="M8.5 12.2C10.5 9.8 13.5 9.5 17 11.4C20.5 9.5 23.5 9.8 25.5 12.2C23.6 14.3 20.5 14.9 17 13.6C13.5 14.9 10.4 14.3 8.5 12.2Z" stroke="#2D3277" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M13 12.3L15.4 14L18.6 14L21 12.3" stroke="#009EE3" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                    <CreditCard size={18} color="#009EE3" />
+                  </div>
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'transferencia' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <input type="radio" name="paymentMethod" value="transferencia" checked={formData.paymentMethod === 'transferencia'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'transferencia' }))} />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
-                        Transferencia Bancaria
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'transferencia' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                  <input type="radio" name="paymentMethod" value="transferencia" checked={formData.paymentMethod === 'transferencia'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'transferencia' }))} style={{ marginTop: '0.2rem' }} />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: '0.35rem' }}>
+                      Transferencia Bancaria (Pesos ARS o Dólares USD)
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem', fontSize: '0.75rem', color: '#334155' }}>
+                      <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px', padding: '0.5rem 0.65rem', lineHeight: 1.45 }}>
+                        <div style={{ fontWeight: 800, color: '#0F172A', marginBottom: '0.15rem' }}>Cuenta en Pesos (ARS)</div>
+                        <div><strong>Banco:</strong> {settings.bankName || 'Ualá Bank S.A.U.'}</div>
+                        <div><strong>Titular:</strong> {settings.bankHolder}</div>
+                        <div><strong>Alias:</strong> {settings.bankAlias}</div>
+                        <div><strong>CBU:</strong> {settings.bankCbu}</div>
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Alias: {settings.bankAlias}</div>
+                      <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '6px', padding: '0.5rem 0.65rem', lineHeight: 1.45 }}>
+                        <div style={{ fontWeight: 800, color: '#166534', marginBottom: '0.15rem' }}>Cuenta en Dólares (USD)</div>
+                        <div><strong>Banco:</strong> {settings.bankUsdName || 'Banco Galicia'}</div>
+                        <div><strong>Titular:</strong> {settings.bankUsdHolder || 'Nicolas Fernandez Garavano'}</div>
+                        <div><strong>Alias:</strong> {settings.bankUsdAlias || 'Grandline.usd'}</div>
+                        <div><strong>CTA:</strong> {settings.bankUsdAccount || '4031840-1 011-4'}</div>
+                        <div><strong>CBU:</strong> {settings.bankUsdCbu || '00700115-31004031840145'}</div>
+                        <div><strong>CUIL:</strong> {settings.bankUsdCuil || '20384650784'}</div>
+                      </div>
                     </div>
                   </div>
                 </label>

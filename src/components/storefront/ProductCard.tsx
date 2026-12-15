@@ -29,6 +29,8 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const currentStock = defaultVariant.stock ?? product.stock;
   const isOutOfStock = currentStock <= 0;
   const isLastStock = currentStock === 1;
+  const isPsaGraded = /^Graded PSA/i.test(product.condition || '');
+  const psaGradeNum = isPsaGraded ? (product.condition || '').replace(/^Graded PSA\s*/i, '').trim() : '';
 
   const gameLabel =
     product.game === 'pokemon'
@@ -63,6 +65,18 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           {discountPercent > 0 && (
             <span className="st-badge-off">
               -{discountPercent}%<small>OFF</small>
+            </span>
+          )}
+
+          {isPsaGraded && (
+            <span
+              className="st-badge-psa"
+              style={discountPercent > 0 ? { top: '56px' } : undefined}
+              title={`Carta certificada ${product.condition}`}
+              aria-label={`Certificación PSA ${psaGradeNum}`}
+            >
+              <span className="st-badge-psa-brand">PSA</span>
+              {psaGradeNum && <span className="st-badge-psa-grade">{psaGradeNum}</span>}
             </span>
           )}
 
@@ -214,6 +228,36 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         .st-badge-off small {
           font-size: 0.54rem;
           font-weight: 800;
+        }
+        .st-badge-psa {
+          position: absolute;
+          top: 6px;
+          right: 6px;
+          display: inline-flex;
+          align-items: center;
+          background: #FFFFFF;
+          border: 2px solid #D91E2A;
+          border-radius: 6px;
+          overflow: hidden;
+          z-index: 2;
+          box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+          line-height: 1;
+        }
+        .st-badge-psa-brand {
+          background: #D91E2A;
+          color: #FFFFFF;
+          font-size: 0.68rem;
+          font-weight: 900;
+          letter-spacing: 0.06em;
+          padding: 0.24rem 0.4rem;
+          font-family: var(--font-display, sans-serif);
+        }
+        .st-badge-psa-grade {
+          color: #0F172A;
+          font-size: 0.72rem;
+          font-weight: 900;
+          padding: 0.24rem 0.38rem;
+          background: #FFFFFF;
         }
         .st-badge-last-stock {
           position: absolute;

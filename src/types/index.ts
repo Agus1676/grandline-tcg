@@ -308,6 +308,12 @@ export interface StoreSettings {
   bankHolder: string;
   bankName?: string;
   cuit?: string;
+  bankUsdAlias?: string;
+  bankUsdCbu?: string;
+  bankUsdAccount?: string;
+  bankUsdHolder?: string;
+  bankUsdName?: string;
+  bankUsdCuil?: string;
   mpEnabled?: boolean;
   mpPublicKey?: string;
   mpAccessToken?: string;
