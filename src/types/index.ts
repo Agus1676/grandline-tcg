@@ -52,7 +52,7 @@ export interface Product {
   cardRarity?: string;
   cardNumber?: string;
   language: 'Japonés' | 'Inglés' | 'Chino simplificado' | 'Español' | 'Multi';
-  condition: 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)' | 'Moderately Played (MP)' | 'Graded PSA 10' | 'Graded PSA 9' | 'Graded PSA 7';
+  condition: 'Sellado Nuevo' | 'Near Mint (NM)' | 'Mint' | 'Lightly Played (LP)' | 'Moderately Played (MP)' | 'Heavily Played (HP)' | 'Damaged' | 'Graded PSA 10' | 'Graded PSA 9' | 'Graded PSA 7';
   finish?: 'Normal' | 'Reverse Holo' | 'Holo' | 'Full Art';
   realPhotoUrl?: string;
   tagline: string;

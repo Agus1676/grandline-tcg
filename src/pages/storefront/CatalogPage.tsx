@@ -84,9 +84,28 @@ export const CatalogPage: React.FC = () => {
             <span style={{ color: '#0F172A', fontWeight: 600 }}>{activeCategoryTitle}</span>
           </div>
           <h1 style={{ fontSize: '1.85rem', fontWeight: 900, color: '#0F172A' }}>{activeCategoryTitle}</h1>
-          <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            {filteredProducts.length} {filteredProducts.length === 1 ? 'producto disponible' : 'productos disponibles'}
-          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginTop: '0.2rem' }}>
+            <p style={{ color: '#64748B', fontSize: '0.88rem', margin: 0 }}>
+              {filteredProducts.length} {filteredProducts.length === 1 ? 'producto disponible' : 'productos disponibles'}
+            </p>
+            <Link
+              to="/guia-estados"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.38rem 0.78rem',
+                borderRadius: '8px',
+                backgroundColor: '#FFF7ED',
+                border: '1px solid #FED7AA',
+                color: '#C2410C',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+              }}
+            >
+              <span>Guía de Estados (NM / LP / MP)</span>
+            </Link>
+          </div>
         </div>
 
         {/* Filter & Sort Toolbar */}

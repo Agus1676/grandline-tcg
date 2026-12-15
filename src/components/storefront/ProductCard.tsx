@@ -5,6 +5,7 @@ import { useCart } from '../../context/CartContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { ShoppingCart, Check, Flame } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
+import { getShortConditionBadge } from './ConditionGuideContent';
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const { addItem } = useCart();
@@ -31,6 +32,10 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const isLastStock = currentStock === 1;
   const isPsaGraded = /^Graded PSA/i.test(product.condition || '');
   const psaGradeNum = isPsaGraded ? (product.condition || '').replace(/^Graded PSA\s*/i, '').trim() : '';
+  const conditionBadge =
+    !isPsaGraded && product.tcgCategory === 'singles'
+      ? getShortConditionBadge(product.condition)
+      : null;
 
   const gameLabel =
     product.game === 'pokemon'
@@ -97,7 +102,30 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         </div>
 
         <div className="st-card-body">
-          <div className="st-card-game">{gameLabel}</div>
+          <div
+            className="st-card-game"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}
+          >
+            <span>{gameLabel}</span>
+            {conditionBadge && (
+              <span
+                style={{
+                  padding: '0.1rem 0.42rem',
+                  borderRadius: '5px',
+                  fontSize: '0.67rem',
+                  fontWeight: 900,
+                  letterSpacing: '0.03em',
+                  backgroundColor: conditionBadge.bg,
+                  color: conditionBadge.color,
+                  border: `1px solid ${conditionBadge.border}`,
+                  whiteSpace: 'nowrap',
+                }}
+                title={`Estado de conservación: ${product.condition}`}
+              >
+                ESTADO: {conditionBadge.code}
+              </span>
+            )}
+          </div>
           <h3 className="st-card-title">{product.name}</h3>
 
           <div className="st-card-prices tabular-nums">

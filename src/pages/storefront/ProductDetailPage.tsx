@@ -12,8 +12,10 @@ import {
   ArrowLeft,
   CreditCard,
   Flame,
+  HelpCircle,
 } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
+import { ConditionGuideModal } from '../../components/storefront/ConditionGuideModal';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -28,6 +30,7 @@ export const ProductDetailPage: React.FC = () => {
   const [zipInput, setZipInput] = useState('');
   const [zipQuote, setZipQuote] = useState<{ zone: string; costArs: number; note: string } | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [showConditionGuide, setShowConditionGuide] = useState(false);
 
   useEffect(() => {
     setQuantity(1);
@@ -212,6 +215,28 @@ export const ProductDetailPage: React.FC = () => {
               <span style={{ padding: '0.35rem 0.7rem', background: '#F1F5F9', borderRadius: '6px' }}>
                 <strong>Condición:</strong> {product.condition}
               </span>
+              {product.tcgCategory === 'singles' && !/^Graded PSA/i.test(product.condition || '') && (
+                <button
+                  type="button"
+                  onClick={() => setShowConditionGuide(true)}
+                  style={{
+                    padding: '0.35rem 0.7rem',
+                    background: '#FFF7ED',
+                    color: '#C2410C',
+                    border: '1px solid #FED7AA',
+                    borderRadius: '6px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <HelpCircle size={13} />
+                  <span>¿Qué significa este estado?</span>
+                </button>
+              )}
               <span
                 style={{
                   padding: '0.35rem 0.7rem',
@@ -401,6 +426,11 @@ export const ProductDetailPage: React.FC = () => {
           )}
         </div>
       </div>
+      <ConditionGuideModal
+        open={showConditionGuide}
+        onClose={() => setShowConditionGuide(false)}
+        activeCondition={product.condition}
+      />
     </div>
   );
 };
