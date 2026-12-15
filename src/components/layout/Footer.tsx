@@ -59,7 +59,8 @@ export const Footer: React.FC = () => {
               <li><Link to="/categoria/pokemon">Pokémon</Link></li>
               <li><Link to="/categoria/one-piece">One Piece</Link></li>
               <li><Link to="/categoria/sellados">Sellados</Link></li>
-              <li><Link to="/categoria/graduadas">Graduadas</Link></li>
+              <li><Link to="/categoria/singles">Singles (Sueltas)</Link></li>
+              <li><Link to="/categoria/graduadas">Graduadas (PSA)</Link></li>
               <li><Link to="/categoria/accesorios">Accesorios</Link></li>
               <li><Link to="/catalogo">Catálogo Completo</Link></li>
             </ul>

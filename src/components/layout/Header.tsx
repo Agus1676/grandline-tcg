@@ -70,6 +70,7 @@ export const Header: React.FC = () => {
     { label: 'POKÉMON', to: '/categoria/pokemon' },
     { label: 'ONE PIECE', to: '/categoria/one-piece' },
     { label: 'SELLADOS', to: '/categoria/sellados' },
+    { label: 'SINGLES', to: '/categoria/singles' },
     { label: 'GRADUADAS', to: '/categoria/graduadas' },
     { label: 'ACCESORIOS', to: '/categoria/accesorios' },
     { label: 'OFERTAS', to: '/catalogo', highlight: 'orange' },

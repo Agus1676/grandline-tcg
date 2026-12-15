@@ -10,18 +10,46 @@ export const CatalogPage: React.FC = () => {
   const { products, categories } = useStore();
 
   const searchQuery = searchParams.get('q') || '';
-  const [selectedCategory, setSelectedCategory] = useState<string>(slug || 'all');
+  const [selectedGame, setSelectedGame] = useState<'all' | 'pokemon' | 'onepiece'>('all');
+  const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('featured');
 
   useEffect(() => {
-    if (slug) {
-      const matchedCat = categories.find((c) => c.slug === slug);
-      setSelectedCategory(matchedCat ? matchedCat.slug : 'all');
-    } else {
-      setSelectedCategory('all');
+    if (!slug) {
+      setSelectedGame('all');
+      setSelectedType('all');
+      return;
     }
-  }, [slug, categories]);
+    if (slug === 'pokemon') {
+      setSelectedGame('pokemon');
+      setSelectedType('all');
+    } else if (slug === 'one-piece' || slug === 'one-piece-tcg') {
+      setSelectedGame('onepiece');
+      setSelectedType('all');
+    } else if (slug === 'sellados' || slug === 'pokemon-sellado') {
+      setSelectedGame('all');
+      setSelectedType('sellados');
+    } else if (slug === 'singles' || slug === 'cartas-sueltas') {
+      setSelectedGame('all');
+      setSelectedType('singles');
+    } else if (slug === 'graduadas') {
+      setSelectedGame('all');
+      setSelectedType('graduadas');
+    } else if (slug === 'accesorios') {
+      setSelectedGame('all');
+      setSelectedType('accesorios');
+    } else if (slug === 'preventas') {
+      setSelectedGame('all');
+      setSelectedType('preventas');
+    } else {
+      setSelectedGame('all');
+      setSelectedType('all');
+    }
+  }, [slug]);
+
+  const isGradedProduct = (prod: (typeof products)[number]) =>
+    /^Graded PSA/i.test(prod.condition || '');
 
   const filteredProducts = useMemo(() => {
     return products
@@ -35,13 +63,27 @@ export const CatalogPage: React.FC = () => {
           if (!matchesName && !matchesExp && !matchesCardNo && !matchesDesc) return false;
         }
 
-        if (selectedCategory !== 'all') {
-          if (selectedCategory === 'pokemon' && prod.game !== 'pokemon') return false;
-          if ((selectedCategory === 'one-piece' || selectedCategory === 'one-piece-tcg') && prod.game !== 'onepiece') return false;
-          if ((selectedCategory === 'sellados' || selectedCategory === 'pokemon-sellado') && (prod.tcgCategory !== 'booster_box' && prod.tcgCategory !== 'etb' && prod.tcgCategory !== 'packs' && prod.tcgCategory !== 'special_collection' && prod.tcgCategory !== 'preorder')) return false;
-          if ((selectedCategory === 'graduadas' || selectedCategory === 'cartas-sueltas') && prod.tcgCategory !== 'singles') return false;
-          if (selectedCategory === 'preventas' && !prod.isPreorder) return false;
-          if (selectedCategory === 'accesorios' && prod.tcgCategory !== 'accessories') return false;
+        if (selectedGame !== 'all' && prod.game !== selectedGame) return false;
+
+        if (selectedType !== 'all') {
+          if (
+            selectedType === 'sellados' &&
+            prod.tcgCategory !== 'booster_box' &&
+            prod.tcgCategory !== 'etb' &&
+            prod.tcgCategory !== 'packs' &&
+            prod.tcgCategory !== 'special_collection' &&
+            prod.tcgCategory !== 'preorder'
+          ) {
+            return false;
+          }
+          if (selectedType === 'singles' && (prod.tcgCategory !== 'singles' || isGradedProduct(prod))) {
+            return false;
+          }
+          if (selectedType === 'graduadas' && (prod.tcgCategory !== 'singles' || !isGradedProduct(prod))) {
+            return false;
+          }
+          if (selectedType === 'preventas' && !prod.isPreorder) return false;
+          if (selectedType === 'accesorios' && prod.tcgCategory !== 'accessories') return false;
         }
 
         if (selectedLanguage !== 'all' && prod.language !== selectedLanguage) return false;
@@ -54,25 +96,43 @@ export const CatalogPage: React.FC = () => {
         if (sortBy === 'name') return a.name.localeCompare(b.name);
         return 0;
       });
-  }, [products, searchQuery, selectedCategory, selectedLanguage, sortBy]);
+  }, [products, searchQuery, selectedGame, selectedType, selectedLanguage, sortBy]);
+
+  const gameTabs: Array<{ id: 'all' | 'pokemon' | 'onepiece'; label: string }> = [
+    { id: 'all', label: 'Todos los juegos' },
+    { id: 'pokemon', label: 'Pokémon' },
+    { id: 'onepiece', label: 'One Piece' },
+  ];
+
+  const typeTabs = [
+    { id: 'all', label: 'Todo' },
+    { id: 'sellados', label: 'Sellados' },
+    { id: 'singles', label: 'Singles (Sueltas)' },
+    { id: 'graduadas', label: 'Graduadas (PSA)' },
+    { id: 'accesorios', label: 'Accesorios' },
+  ];
 
   const activeCategoryTitle = useMemo(() => {
+    if (searchQuery) return `Resultados para "${searchQuery}"`;
+    const gameLabel =
+      selectedGame === 'pokemon' ? 'Pokémon' : selectedGame === 'onepiece' ? 'One Piece' : '';
+    const typeObj = typeTabs.find((t) => t.id === selectedType);
+    const typeLabel =
+      selectedType === 'preventas'
+        ? 'Preventas'
+        : selectedType !== 'all' && typeObj
+        ? typeObj.label
+        : '';
+
+    if (gameLabel && typeLabel) return `${gameLabel} · ${typeLabel}`;
+    if (gameLabel) return gameLabel;
+    if (typeLabel) return typeLabel;
     if (slug) {
       const c = categories.find((cat) => cat.slug === slug);
       if (c) return c.name;
     }
-    if (searchQuery) return `Resultados para "${searchQuery}"`;
     return 'Catálogo Completo TCG';
-  }, [slug, categories, searchQuery]);
-
-  const filterTabs = [
-    { id: 'all', label: 'Todos' },
-    { id: 'pokemon', label: 'Pokémon' },
-    { id: 'one-piece', label: 'One Piece' },
-    { id: 'sellados', label: 'Sellados' },
-    { id: 'graduadas', label: 'Graduadas' },
-    { id: 'accesorios', label: 'Accesorios' },
-  ];
+  }, [slug, categories, searchQuery, selectedGame, selectedType]);
 
   return (
     <div style={{ padding: '2rem 0 4rem', backgroundColor: '#F8FAFC', minHeight: '70vh' }}>
@@ -112,31 +172,120 @@ export const CatalogPage: React.FC = () => {
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            padding: '0.9rem 1rem',
+            flexDirection: 'column',
+            gap: '0.85rem',
+            padding: '1rem',
             backgroundColor: '#FFFFFF',
-            borderRadius: '10px',
+            borderRadius: '12px',
             border: '1px solid #E2E8F0',
             marginBottom: '1.75rem',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem' }}>
-            {filterTabs.map((tab) => {
-              const active = selectedCategory === tab.id;
+          {/* Row 1: Game Selector + Selects */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '0.2rem' }}>
+                Juego:
+              </span>
+              {gameTabs.map((tab) => {
+                const active = selectedGame === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSelectedGame(tab.id)}
+                    style={{
+                      padding: '0.44rem 0.9rem',
+                      borderRadius: '8px',
+                      fontSize: '0.83rem',
+                      fontWeight: 700,
+                      backgroundColor: active ? '#0F172A' : '#F1F5F9',
+                      color: active ? '#FFFFFF' : '#334155',
+                      border: 'none',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
+              <select
+                value={selectedLanguage}
+                onChange={(e) => setSelectedLanguage(e.target.value)}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '6px',
+                  padding: '0.42rem 0.7rem',
+                  fontSize: '0.82rem',
+                  color: '#0F172A',
+                }}
+              >
+                <option value="all">Idioma: Todos</option>
+                <option value="Inglés">Inglés</option>
+                <option value="Japonés">Japonés</option>
+                <option value="Chino simplificado">Chino simplificado</option>
+                <option value="Español">Español</option>
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '6px',
+                  padding: '0.42rem 0.7rem',
+                  fontSize: '0.82rem',
+                  color: '#0F172A',
+                }}
+              >
+                <option value="featured">Ordenar: Destacados</option>
+                <option value="price-low">Menor Precio (USD)</option>
+                <option value="price-high">Mayor Precio (USD)</option>
+                <option value="name">Nombre A-Z</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2: Section / Product Type Filter (always visible, highlighted when a game is chosen) */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.45rem',
+              paddingTop: '0.75rem',
+              borderTop: '1px solid #F1F5F9',
+            }}
+          >
+            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '0.2rem' }}>
+              {selectedGame === 'pokemon'
+                ? 'En Pokémon:'
+                : selectedGame === 'onepiece'
+                ? 'En One Piece:'
+                : 'Sección:'}
+            </span>
+            {typeTabs.map((tab) => {
+              const active = selectedType === tab.id;
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setSelectedCategory(tab.id)}
+                  type="button"
+                  onClick={() => setSelectedType(tab.id)}
                   style={{
-                    padding: '0.42rem 0.85rem',
-                    borderRadius: '6px',
-                    fontSize: '0.82rem',
+                    padding: '0.38rem 0.82rem',
+                    borderRadius: '9999px',
+                    fontSize: '0.8rem',
                     fontWeight: 700,
-                    backgroundColor: active ? '#0F172A' : '#F1F5F9',
+                    backgroundColor: active ? '#F97316' : '#F8FAFC',
                     color: active ? '#FFFFFF' : '#334155',
+                    border: active ? '1px solid #EA580C' : '1px solid #E2E8F0',
+                    cursor: 'pointer',
                     transition: 'all 0.15s',
                   }}
                 >
@@ -144,45 +293,6 @@ export const CatalogPage: React.FC = () => {
                 </button>
               );
             })}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
-            <select
-              value={selectedLanguage}
-              onChange={(e) => setSelectedLanguage(e.target.value)}
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #CBD5E1',
-                borderRadius: '6px',
-                padding: '0.42rem 0.7rem',
-                fontSize: '0.82rem',
-                color: '#0F172A',
-              }}
-            >
-              <option value="all">Idioma: Todos</option>
-              <option value="Inglés">Inglés</option>
-              <option value="Japonés">Japonés</option>
-              <option value="Chino simplificado">Chino simplificado</option>
-              <option value="Español">Español</option>
-            </select>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #CBD5E1',
-                borderRadius: '6px',
-                padding: '0.42rem 0.7rem',
-                fontSize: '0.82rem',
-                color: '#0F172A',
-              }}
-            >
-              <option value="featured">Ordenar: Destacados</option>
-              <option value="price-low">Menor Precio (USD)</option>
-              <option value="price-high">Mayor Precio (USD)</option>
-              <option value="name">Nombre A-Z</option>
-            </select>
           </div>
         </div>
 
@@ -204,7 +314,8 @@ export const CatalogPage: React.FC = () => {
             <h3 style={{ fontSize: '1.15rem' }}>No encontramos productos con esos filtros</h3>
             <button
               onClick={() => {
-                setSelectedCategory('all');
+                setSelectedGame('all');
+                setSelectedType('all');
                 setSelectedLanguage('all');
                 setSearchParams({});
               }}
