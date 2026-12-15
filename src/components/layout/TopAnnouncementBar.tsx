@@ -13,7 +13,7 @@ export const TopAnnouncementBar: React.FC = () => {
     `🚚 Envío GRATIS en CABA en compras mayores a ${formatCurrencyArs(settings.freeShippingThresholdArs)}`,
     `🔥 5% OFF llevando más de USD $300 y 2 productos o más`,
     `💵 Dólar Blue (venta): ${formatCurrencyArs(exchangeSettings.blueRate)}`,
-    `⚡ Envíos en el día / 24hs a todo el país`,
+    `⚡ Envíos en el día / 24hs en CABA y GBA`,
     `🏴‍☠️ Productos 100% originales importados de Japón y USA`,
   ];
 

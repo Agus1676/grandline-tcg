@@ -62,7 +62,7 @@ export const STORE_SETTINGS: StoreSettings = {
   metaPixelId: '',
   tiktokPixelId: '',
   faqContent: 'Todos nuestros productos son 100% originales importados de Japón y Estados Unidos. Los envíos se despachan en 24hs hábiles.',
-  shippingPolicyContent: 'Envíos gratis a todo el país superando los $150.000 ARS por Correo Argentino o Andreani.',
+  shippingPolicyContent: 'Envíos gratis en CABA superando los $200.000 ARS. Envíos en el día / 24hs en CABA y GBA.',
   termsContent: 'Los precios se expresan en USD y se convierten al Dólar Blue vigente al momento de la compra.',
   homeSections: [
     { id: 'hero', label: 'Hero Banner & Pilares', enabled: true, order: 1 },

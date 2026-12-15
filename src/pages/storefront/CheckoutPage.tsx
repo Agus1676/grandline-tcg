@@ -333,13 +333,12 @@ export const CheckoutPage: React.FC = () => {
                       <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Tarjetas de crédito, débito y dinero en cuenta</div>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }} title="Mercado Libre / Mercado Pago">
-                    <svg width="34" height="24" viewBox="0 0 34 24" fill="none" aria-label="Mercado Libre / Mercado Pago">
-                      <ellipse cx="17" cy="12" rx="16" ry="11" fill="#FFE600" stroke="#2D3277" strokeWidth="1.4" />
-                      <path d="M8.5 12.2C10.5 9.8 13.5 9.5 17 11.4C20.5 9.5 23.5 9.8 25.5 12.2C23.6 14.3 20.5 14.9 17 13.6C13.5 14.9 10.4 14.3 8.5 12.2Z" stroke="#2D3277" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M13 12.3L15.4 14L18.6 14L21 12.3" stroke="#009EE3" strokeWidth="1.5" strokeLinecap="round" />
-                    </svg>
-                    <CreditCard size={18} color="#009EE3" />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }} title="Mercado Pago">
+                    <img
+                      src="/mercadopago-logo.svg"
+                      alt="Mercado Pago"
+                      style={{ height: '28px', width: 'auto', display: 'block' }}
+                    />
                   </div>
                 </label>
 
