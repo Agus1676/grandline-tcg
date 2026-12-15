@@ -27,6 +27,7 @@ export const STORE_SETTINGS: StoreSettings = {
   flatShippingRateArs: 7500,
   cabaShippingArs: 5500,
   gbaShippingArs: 7500,
+  gba2ShippingArs: 9500,
   interiorShippingArs: 11500,
   transferDiscountPercent: 0,
   volumeDiscountThresholdUsd: 300,

@@ -3,6 +3,7 @@
 // Recalcula TODOS los precios, descuentos y envío desde Neon DB en el servidor (nunca confía en precios del cliente).
 
 import { getSql, getClientIp, checkRateLimit, verifyOrigin } from './_lib/security.js';
+import { calculateShippingFeeArs } from './_lib/shipping.js';
 
 function sanitizeText(val, maxLen = 100) {
   if (typeof val !== 'string') return '';
@@ -154,22 +155,23 @@ export default async function handler(req, res) {
         }));
       }
 
-      // Envío recalculado desde settings del servidor (gratis solo en CABA superando el umbral)
-      const freeThresh = Number(settings.freeShippingThresholdArs ?? 200000);
-      const qualifiesFreeCaba = shippingZone === 'caba' && subtotalArs >= freeThresh;
-      if (deliveryMethod === 'shipping' && !qualifiesFreeCaba) {
-        let shippingFeeArs = Number(settings.interiorShippingArs ?? 11500);
-        if (shippingZone === 'caba') shippingFeeArs = Number(settings.cabaShippingArs ?? 5500);
-        else if (shippingZone === 'gba') shippingFeeArs = Number(settings.gbaShippingArs ?? 7500);
-        if (shippingFeeArs > 0) {
-          mpItems.push({
-            id: 'SHIPPING',
-            title: 'Costo de Envío Nacional',
-            quantity: 1,
-            unit_price: Math.round(shippingFeeArs),
-            currency_id: 'ARS',
-          });
-        }
+      // Envío recalculado desde settings del servidor (CABA, AMBA 1er Cordón, AMBA 2do/3er Cordón, Interior)
+      const shippingFeeArs = calculateShippingFeeArs({
+        shippingZone,
+        postalCode: '',
+        province: '',
+        deliveryMethod,
+        subtotalArs,
+        settings,
+      });
+      if (shippingFeeArs > 0) {
+        mpItems.push({
+          id: 'SHIPPING',
+          title: 'Costo de Envío Nacional',
+          quantity: 1,
+          unit_price: Math.round(shippingFeeArs),
+          currency_id: 'ARS',
+        });
       }
     }
 

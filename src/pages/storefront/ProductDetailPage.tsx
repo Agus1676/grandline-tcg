@@ -15,6 +15,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
+import { quoteShipping } from '../../lib/shipping';
 import { ConditionGuideModal } from '../../components/storefront/ConditionGuideModal';
 
 export const ProductDetailPage: React.FC = () => {
@@ -70,32 +71,15 @@ export const ProductDetailPage: React.FC = () => {
     const digits = zipInput.replace(/\D/g, '');
     const cp = parseInt(digits, 10);
     if (!digits || digits.length < 4 || Number.isNaN(cp)) {
-      setZipQuote({ zone: 'error', costArs: -1, note: 'Ingresá un código postal válido de 4 dígitos (ej: 1425).' });
+      setZipQuote({ zone: 'error', costArs: -1, note: 'Ingresá un código postal válido de 4 dígitos (ej: 1425, 1640, 1878).' });
       return;
     }
-    const freeThresh = settings.freeShippingThresholdArs || 200000;
-    if (cp >= 1000 && cp <= 1499) {
-      const isFree = totalSelectionArs >= freeThresh;
-      setZipQuote({
-        zone: 'CABA',
-        costArs: isFree ? 0 : settings.cabaShippingArs || 5500,
-        note: isFree
-          ? `¡Envío GRATIS en CABA por superar ${formatCurrencyArs(freeThresh)}!`
-          : `Envío estándar CABA (gratis superando ${formatCurrencyArs(freeThresh)})`,
-      });
-    } else if (cp >= 1500 && cp <= 1999) {
-      setZipQuote({
-        zone: 'GBA (Gran Buenos Aires)',
-        costArs: settings.gbaShippingArs || 7500,
-        note: 'Envío por mensajería / Correo Argentino (24-48hs)',
-      });
-    } else {
-      setZipQuote({
-        zone: 'Interior del país',
-        costArs: settings.interiorShippingArs || 11500,
-        note: 'Envío asegurado por Correo Argentino / Andreani (2-5 días hábiles)',
-      });
-    }
+    const q = quoteShipping(digits, '', totalSelectionArs, settings);
+    setZipQuote({
+      zone: q.zoneLabel,
+      costArs: q.costArs,
+      note: q.note,
+    });
   };
 
   const handleAddToCart = () => {

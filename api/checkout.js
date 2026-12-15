@@ -10,6 +10,7 @@ import {
 } from './_lib/security.js';
 import { withTransaction } from './_lib/db.js';
 import { sendSaleNotificationEmail } from './_lib/mailer.js';
+import { calculateShippingFeeArs } from './_lib/shipping.js';
 
 const checkoutSchema = z.object({
   sessionId: z.string().min(4).max(120).optional(),
@@ -23,7 +24,7 @@ const checkoutSchema = z.object({
     .min(1)
     .max(40),
   deliveryMethod: z.enum(['shipping', 'pickup']),
-  shippingZone: z.enum(['caba', 'gba', 'interior']).optional(),
+  shippingZone: z.enum(['caba', 'gba', 'gba1', 'gba2', 'interior']).optional(),
   paymentMethod: z.enum(['mercadopago', 'transferencia', 'efectivo_retiro', 'cripto_usd']),
   couponCode: z.string().max(40).optional(),
   receiptBase64: z.string().optional(),
@@ -228,15 +229,16 @@ export default async function handler(req, res) {
 
     const { orderItems, subtotalUsd, subtotalArs, discountArs, freeShippingFromCoupon, stockMovements } = txResult;
 
-    // Costo de envío recalculado en backend (envío gratis SOLO en CABA superando el umbral)
-    const freeThresh = Number(settings.freeShippingThresholdArs ?? 200000);
-    let shippingFeeArs = 0;
-    const qualifiesFreeCaba = data.shippingZone === 'caba' && subtotalArs >= freeThresh;
-    if (data.deliveryMethod === 'shipping' && !freeShippingFromCoupon && !qualifiesFreeCaba) {
-      if (data.shippingZone === 'caba') shippingFeeArs = Number(settings.cabaShippingArs ?? 5500);
-      else if (data.shippingZone === 'gba') shippingFeeArs = Number(settings.gbaShippingArs ?? 7500);
-      else shippingFeeArs = Number(settings.interiorShippingArs ?? 11500);
-    }
+    // Costo de envío recalculado en backend (CABA, AMBA 1er Cordón, AMBA 2do/3er Cordón, Interior)
+    const shippingFeeArs = calculateShippingFeeArs({
+      shippingZone: data.shippingZone,
+      postalCode: data.customer.postalCode,
+      province: data.customer.province,
+      deliveryMethod: data.deliveryMethod,
+      subtotalArs,
+      freeShippingFromCoupon,
+      settings,
+    });
 
     const totalArs = Math.max(0, subtotalArs - discountArs + shippingFeeArs);
     const totalUsd = Number((totalArs / blueRate).toFixed(2));
@@ -317,7 +319,9 @@ export default async function handler(req, res) {
       newValue: { orderNumber, totalArs, totalUsd, paymentMethod: data.paymentMethod },
     });
 
-    if (settings.saleNotificationsEnabled !== false) {
+    // Para Mercado Pago el mail de venta confirmada se envía desde /api/mercadopago-webhook cuando aprueba el pago.
+    // Para transferencia / efectivo se envía al instante como pendiente de pago/verificación.
+    if (settings.saleNotificationsEnabled !== false && data.paymentMethod !== 'mercadopago') {
       await sendSaleNotificationEmail({
         toEmail: settings.saleNotificationEmail || settings.supportEmail,
         orderNumber,

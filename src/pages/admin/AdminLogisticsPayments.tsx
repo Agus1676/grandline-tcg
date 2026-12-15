@@ -11,7 +11,8 @@ export function AdminLogisticsPayments() {
   const [hoursDescription, setHoursDescription] = useState(settings.hoursDescription);
   const [cabaShippingArs, setCabaShippingArs] = useState(String(settings.cabaShippingArs ?? 5500));
   const [gbaShippingArs, setGbaShippingArs] = useState(String(settings.gbaShippingArs ?? 7500));
-  const [interiorShippingArs, setInteriorShippingArs] = useState(String(settings.interiorShippingArs ?? 9500));
+  const [gba2ShippingArs, setGba2ShippingArs] = useState(String(settings.gba2ShippingArs ?? 9500));
+  const [interiorShippingArs, setInteriorShippingArs] = useState(String(settings.interiorShippingArs ?? 11500));
   const [freeShippingThresholdArs, setFreeShippingThresholdArs] = useState(String(settings.freeShippingThresholdArs));
 
   const [mpEnabled, setMpEnabled] = useState(settings.mpEnabled ?? true);
@@ -29,6 +30,7 @@ export function AdminLogisticsPayments() {
       hoursDescription,
       cabaShippingArs: Number(cabaShippingArs) || 0,
       gbaShippingArs: Number(gbaShippingArs) || 0,
+      gba2ShippingArs: Number(gba2ShippingArs) || 0,
       interiorShippingArs: Number(interiorShippingArs) || 0,
       freeShippingThresholdArs: Number(freeShippingThresholdArs) || 0,
       mpEnabled,
@@ -81,20 +83,25 @@ export function AdminLogisticsPayments() {
               <input id="log-caba" type="number" value={cabaShippingArs} onChange={(e) => setCabaShippingArs(e.target.value)} className="adm-input adm-num" />
             </div>
             <div className="adm-field">
-              <label htmlFor="log-gba" className="adm-label">Envío GBA (ARS)</label>
+              <label htmlFor="log-gba" className="adm-label">AMBA 1er Cordón (ARS)</label>
               <input id="log-gba" type="number" value={gbaShippingArs} onChange={(e) => setGbaShippingArs(e.target.value)} className="adm-input adm-num" />
             </div>
           </div>
 
           <div className="adm-grid-2">
             <div className="adm-field">
+              <label htmlFor="log-gba2" className="adm-label">AMBA 2do / 3er Cordón (ARS)</label>
+              <input id="log-gba2" type="number" value={gba2ShippingArs} onChange={(e) => setGba2ShippingArs(e.target.value)} className="adm-input adm-num" />
+            </div>
+            <div className="adm-field">
               <label htmlFor="log-int" className="adm-label">Correo Nacional Interior (ARS)</label>
               <input id="log-int" type="number" value={interiorShippingArs} onChange={(e) => setInteriorShippingArs(e.target.value)} className="adm-input adm-num" />
             </div>
-            <div className="adm-field">
-              <label htmlFor="log-free" className="adm-label">Envío Gratis desde (ARS)</label>
-              <input id="log-free" type="number" value={freeShippingThresholdArs} onChange={(e) => setFreeShippingThresholdArs(e.target.value)} className="adm-input adm-num" />
-            </div>
+          </div>
+
+          <div className="adm-field">
+            <label htmlFor="log-free" className="adm-label">Envío Gratis en CABA desde (ARS)</label>
+            <input id="log-free" type="number" value={freeShippingThresholdArs} onChange={(e) => setFreeShippingThresholdArs(e.target.value)} className="adm-input adm-num" />
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { CreditCard, ShieldCheck, ArrowLeft, AlertCircle } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
+import { quoteShipping } from '../../lib/shipping';
 import { Order } from '../../types';
 
 export const CheckoutPage: React.FC = () => {
@@ -53,25 +54,10 @@ export const CheckoutPage: React.FC = () => {
   const qualifiesVolumeDiscount = totalItemsCount >= volMinItems && subtotalUsd >= volThresholdUsd;
   const volumeDiscountArs = qualifiesVolumeDiscount ? Math.round(subtotalArs * (volPct / 100)) : 0;
 
-  // Zona de envío según provincia / código postal (envío gratis SOLO en CABA superando el umbral)
-  const cpNum = parseInt(formData.postalCode.replace(/\D/g, ''), 10);
-  const provLower = formData.province.toLowerCase();
-  const detectedZone: 'caba' | 'gba' | 'interior' =
-    (cpNum >= 1000 && cpNum <= 1499) || provLower.includes('caba') || provLower.includes('capital')
-      ? 'caba'
-      : (cpNum >= 1500 && cpNum <= 1999) || provLower.includes('buenos aires')
-        ? 'gba'
-        : 'interior';
-  const freeThresh = settings.freeShippingThresholdArs || 200000;
-  const zoneShippingFee =
-    detectedZone === 'caba'
-      ? subtotalArs >= freeThresh
-        ? 0
-        : settings.cabaShippingArs || 5500
-      : detectedZone === 'gba'
-        ? settings.gbaShippingArs || 7500
-        : settings.interiorShippingArs || 11500;
-  const effectiveShippingFee = formData.deliveryMethod === 'pickup' ? 0 : zoneShippingFee;
+  // Zona de envío según código postal / provincia (CABA, AMBA 1er Cordón, AMBA 2do/3er Cordón, Interior)
+  const shippingQuote = quoteShipping(formData.postalCode, formData.province, subtotalArs, settings);
+  const detectedZone = shippingQuote.zone;
+  const effectiveShippingFee = formData.deliveryMethod === 'pickup' ? 0 : shippingQuote.costArs;
   const finalTotalArs = Math.max(0, subtotalArs + effectiveShippingFee - volumeDiscountArs);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -94,11 +80,58 @@ export const CheckoutPage: React.FC = () => {
     }
 
     setIsSubmitting(true);
-    const orderNumber = `GL-${Math.floor(100000 + Math.random() * 900000)}`;
+    let finalOrderNumber = `GL-${Math.floor(100000 + Math.random() * 900000)}`;
+    let serverTotalArs = finalTotalArs;
+    let serverShippingArs = effectiveShippingFee;
+    let serverDiscountArs = volumeDiscountArs;
+
+    try {
+      const checkoutRes = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+          })),
+          deliveryMethod: formData.deliveryMethod,
+          shippingZone: detectedZone,
+          paymentMethod: formData.paymentMethod,
+          customer: {
+            fullName: `${formData.firstName} ${formData.lastName}`.trim(),
+            email: formData.email.trim(),
+            phone: formData.phone.trim(),
+            dni: formData.dni.trim(),
+            street: formData.street.trim(),
+            number: formData.number.trim(),
+            apartment: formData.apartment.trim() || undefined,
+            city: formData.city.trim(),
+            province: formData.province.trim(),
+            postalCode: formData.postalCode.trim(),
+            deliveryNotes: formData.notes.trim() || undefined,
+          },
+        }),
+      });
+
+      if (checkoutRes.status !== 404) {
+        const checkoutData = await checkoutRes.json().catch(() => ({}));
+        if (!checkoutRes.ok) {
+          setErrorMsg(checkoutData.error || 'No se pudo procesar el pedido. Verificá los datos e intentá nuevamente.');
+          setIsSubmitting(false);
+          return;
+        }
+        if (checkoutData.orderNumber) finalOrderNumber = checkoutData.orderNumber;
+        if (typeof checkoutData.totalArs === 'number') serverTotalArs = checkoutData.totalArs;
+        if (typeof checkoutData.shippingFeeArs === 'number') serverShippingArs = checkoutData.shippingFeeArs;
+        if (typeof checkoutData.discountArs === 'number') serverDiscountArs = checkoutData.discountArs;
+      }
+    } catch (err) {
+      console.warn('Checkout API no disponible localmente, usando modo fallback:', err);
+    }
 
     const newOrder: Order = {
       id: `ord-${Date.now()}`,
-      orderNumber,
+      orderNumber: finalOrderNumber,
       createdAt: new Date().toISOString(),
       customerName: `${formData.firstName} ${formData.lastName}`.trim(),
       customerEmail: formData.email,
@@ -137,10 +170,10 @@ export const CheckoutPage: React.FC = () => {
       })),
       subtotalUsd,
       subtotalArs,
-      shippingFeeArs: effectiveShippingFee,
-      discountArs: volumeDiscountArs,
-      totalArs: finalTotalArs,
-      totalUsd: finalTotalArs / (exchangeSettings.blueRate || 1700),
+      shippingFeeArs: serverShippingArs,
+      discountArs: serverDiscountArs,
+      totalArs: serverTotalArs,
+      totalUsd: serverTotalArs / (exchangeSettings.blueRate || 1700),
       exchangeRateUsed: exchangeSettings.blueRate || 1700,
       paymentStatus: 'pending',
       fulfillmentStatus: 'unfulfilled',
@@ -169,7 +202,7 @@ export const CheckoutPage: React.FC = () => {
               phone: formData.phone,
               dni: formData.dni,
             },
-            orderNumber,
+            orderNumber: finalOrderNumber,
             deliveryMethod: formData.deliveryMethod,
             shippingZone: detectedZone,
           }),
@@ -189,7 +222,7 @@ export const CheckoutPage: React.FC = () => {
     }
 
     clearCart();
-    navigate(`/pago-resultado?status=pending&order=${orderNumber}&method=${formData.paymentMethod}`, {
+    navigate(`/pago-resultado?status=pending&order=${finalOrderNumber}&method=${formData.paymentMethod}`, {
       state: { order: newOrder },
     });
     setIsSubmitting(false);
@@ -270,12 +303,12 @@ export const CheckoutPage: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <input type="radio" name="deliveryMethod" value="shipping" checked={formData.deliveryMethod === 'shipping'} onChange={() => setFormData((p) => ({ ...p, deliveryMethod: 'shipping' }))} />
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Envío a Domicilio (Correo Argentino / Andreani)</div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Gratis solo en CABA en compras mayores a {formatCurrencyArs(freeThresh)}</div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Envío a Domicilio ({shippingQuote.zoneLabel})</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{shippingQuote.note}</div>
                     </div>
                   </div>
-                  <strong style={{ color: zoneShippingFee === 0 ? '#16A34A' : '#0F172A' }}>
-                    {zoneShippingFee === 0 ? 'GRATIS (CABA)' : formatCurrencyArs(zoneShippingFee)}
+                  <strong style={{ color: shippingQuote.costArs === 0 ? '#16A34A' : '#0F172A' }}>
+                    {shippingQuote.costArs === 0 ? 'GRATIS (CABA)' : formatCurrencyArs(shippingQuote.costArs)}
                   </strong>
                 </label>
 
@@ -415,7 +448,11 @@ export const CheckoutPage: React.FC = () => {
                 <strong>{formatCurrencyArs(subtotalArs)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                <span>Envío:</span>
+                <span>
+                  {formData.deliveryMethod === 'pickup'
+                    ? 'Retiro en punto:'
+                    : `Envío (${shippingQuote.zoneLabel}):`}
+                </span>
                 <strong style={{ color: effectiveShippingFee === 0 ? '#16A34A' : '#0F172A' }}>
                   {effectiveShippingFee === 0 ? 'GRATIS' : formatCurrencyArs(effectiveShippingFee)}
                 </strong>
