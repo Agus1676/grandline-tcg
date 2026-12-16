@@ -85,9 +85,17 @@ export const CheckoutPage: React.FC = () => {
 
     setIsSubmitting(true);
     let finalOrderNumber = `GL-${Math.floor(100000 + Math.random() * 900000)}`;
+    let serverSubtotalArs = subtotalArs;
+    let serverSubtotalUsd = subtotalUsd;
     let serverTotalArs = finalTotalArs;
+    let serverTotalUsd =
+      volumeDiscountArs === 0 && effectiveShippingFee === 0
+        ? subtotalUsd
+        : Number(Math.max(0, subtotalUsd + (effectiveShippingFee - volumeDiscountArs) / (exchangeSettings.blueRate || 1700)).toFixed(2));
     let serverShippingArs = effectiveShippingFee;
     let serverDiscountArs = volumeDiscountArs;
+    let serverBlueRate = exchangeSettings.blueRate || 1700;
+    let serverItems: Order['items'] | null = null;
 
     try {
       const checkoutRes = await fetch('/api/checkout', {
@@ -131,9 +139,14 @@ export const CheckoutPage: React.FC = () => {
           return;
         }
         if (checkoutData.orderNumber) finalOrderNumber = checkoutData.orderNumber;
+        if (typeof checkoutData.subtotalArs === 'number') serverSubtotalArs = checkoutData.subtotalArs;
+        if (typeof checkoutData.subtotalUsd === 'number') serverSubtotalUsd = checkoutData.subtotalUsd;
         if (typeof checkoutData.totalArs === 'number') serverTotalArs = checkoutData.totalArs;
+        if (typeof checkoutData.totalUsd === 'number') serverTotalUsd = checkoutData.totalUsd;
         if (typeof checkoutData.shippingFeeArs === 'number') serverShippingArs = checkoutData.shippingFeeArs;
         if (typeof checkoutData.discountArs === 'number') serverDiscountArs = checkoutData.discountArs;
+        if (typeof checkoutData.blueRateUsed === 'number') serverBlueRate = checkoutData.blueRateUsed;
+        if (Array.isArray(checkoutData.items) && checkoutData.items.length > 0) serverItems = checkoutData.items;
       }
     } catch (err) {
       console.warn('Checkout API no disponible localmente, usando modo fallback:', err);
@@ -165,7 +178,7 @@ export const CheckoutPage: React.FC = () => {
               deliveryNotes: formData.notes,
             }
           : undefined,
-      items: items.map((item) => ({
+      items: serverItems || items.map((item) => ({
         id: `item-${Date.now()}-${item.id}`,
         orderId: `ord-${Date.now()}`,
         productId: item.productId,
@@ -178,13 +191,13 @@ export const CheckoutPage: React.FC = () => {
         quantity: item.quantity,
         totalPriceArs: item.unitPriceArs * item.quantity,
       })),
-      subtotalUsd,
-      subtotalArs,
+      subtotalUsd: serverSubtotalUsd,
+      subtotalArs: serverSubtotalArs,
       shippingFeeArs: serverShippingArs,
       discountArs: serverDiscountArs,
       totalArs: serverTotalArs,
-      totalUsd: serverTotalArs / (exchangeSettings.blueRate || 1700),
-      exchangeRateUsed: exchangeSettings.blueRate || 1700,
+      totalUsd: serverTotalUsd,
+      exchangeRateUsed: serverBlueRate,
       paymentStatus: 'pending',
       fulfillmentStatus: 'unfulfilled',
       paymentMethod: formData.paymentMethod,

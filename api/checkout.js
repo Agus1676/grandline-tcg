@@ -249,7 +249,10 @@ export default async function handler(req, res) {
     });
 
     const totalArs = Math.max(0, subtotalArs - discountArs + shippingFeeArs);
-    const totalUsd = Number((totalArs / blueRate).toFixed(2));
+    const totalUsd =
+      discountArs === 0 && shippingFeeArs === 0
+        ? Number(subtotalUsd.toFixed(2))
+        : Number(Math.max(0, subtotalUsd + (shippingFeeArs - discountArs) / blueRate).toFixed(2));
     const gatewayFeeArs = data.paymentMethod === 'mercadopago' ? Math.round(totalArs * 0.062) : 0;
 
     // Guardar comprobante validado si se adjuntó
@@ -379,10 +382,14 @@ export default async function handler(req, res) {
       ok: true,
       orderId,
       orderNumber,
+      subtotalArs,
+      subtotalUsd: Number(subtotalUsd.toFixed(2)),
       totalArs,
       totalUsd,
       discountArs,
       shippingFeeArs,
+      blueRateUsed: blueRate,
+      items: finalizedItems,
       ownerEmailSent,
       buyerEmailSent,
       emailError,
