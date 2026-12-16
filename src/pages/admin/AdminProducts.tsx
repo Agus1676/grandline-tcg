@@ -21,32 +21,29 @@ import { useToast } from '../../components/admin/ToastContext';
 const GAME_OPTIONS: Array<{ value: GameType; label: string }> = [
   { value: 'pokemon', label: 'Pokémon' },
   { value: 'onepiece', label: 'One Piece' },
-  { value: 'yugioh', label: 'Yu-Gi-Oh!' },
-  { value: 'magic', label: 'Magic' },
-  { value: 'dragonball', label: 'Dragon Ball' },
   { value: 'accessories', label: 'Accesorios' },
-  { value: 'other', label: 'Otros' },
 ];
 
-const TCG_CATEGORIES: Array<{ value: TcgCategory; label: string }> = [
-  { value: 'singles', label: 'Cartas Sueltas' },
-  { value: 'booster_box', label: 'Booster Box' },
-  { value: 'etb', label: 'Elite Trainer Box' },
-  { value: 'packs', label: 'Sobres / Packs' },
-  { value: 'special_collection', label: 'Colección Especial' },
+const TCG_CATEGORIES: Array<{ value: string; label: string }> = [
+  { value: 'singles', label: 'Singles (Cartas Sueltas)' },
+  { value: 'graded', label: 'Graduadas (PSA)' },
+  { value: 'booster_box', label: 'Sellados (Boxes / ETB / Sobres)' },
   { value: 'accessories', label: 'Accesorios' },
-  { value: 'preorder', label: 'Preventa' },
+  { value: 'preorder', label: 'Preventas' },
 ];
 
-const CONDITIONS: Product['condition'][] = [
-  'Sellado Nuevo',
-  'Near Mint (NM)',
-  'Mint',
-  'Lightly Played (LP)',
-  'Moderately Played (MP)',
-  'Graded PSA 10',
-  'Graded PSA 9',
+const BASE_CONDITIONS: Array<{ value: string; label: string }> = [
+  { value: 'Sellado Nuevo', label: 'Sellado Nuevo' },
+  { value: 'Near Mint (NM)', label: 'Near Mint (NM)' },
+  { value: 'Mint', label: 'Mint' },
+  { value: 'Lightly Played (LP)', label: 'Lightly Played (LP)' },
+  { value: 'Moderately Played (MP)', label: 'Moderately Played (MP)' },
+  { value: 'Heavily Played (HP)', label: 'Heavily Played (HP)' },
+  { value: 'Damaged', label: 'Damaged' },
+  { value: 'Graded PSA', label: 'Graded PSA' },
 ];
+
+const PSA_GRADES = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
 const FINISHES: Array<NonNullable<Product['finish']>> = ['Normal', 'Reverse Holo', 'Holo', 'Full Art'];
 
@@ -341,7 +338,9 @@ export function AdminProducts() {
           game: (GAME_OPTIONS.some((g) => g.value === game) ? game : 'pokemon') as GameType,
           tcgCategory: (TCG_CATEGORIES.some((c) => c.value === tcgCategory) ? tcgCategory : 'singles') as TcgCategory,
           expansion: expansion || 'Importado CSV',
-          condition: (CONDITIONS.includes(condition as Product['condition']) ? condition : 'Near Mint (NM)') as Product['condition'],
+          condition: (BASE_CONDITIONS.some((c) => c.value === condition) || /^Graded PSA/i.test(condition)
+            ? condition
+            : 'Near Mint (NM)') as Product['condition'],
           language: (LANGUAGES.includes(language as Product['language']) ? language : 'Inglés') as Product['language'],
           priceUsd: Number(priceUsdStr) || 10,
           costUsd: Number(costUsdStr) || 6,
@@ -668,7 +667,35 @@ export function AdminProducts() {
                 </div>
                 <div className="adm-field">
                   <label htmlFor="p-cat" className="adm-label">Categoría</label>
-                  <select id="p-cat" value={form.tcgCategory} onChange={(e) => setForm({ ...form, tcgCategory: e.target.value as TcgCategory })} className="adm-select">
+                  <select
+                    id="p-cat"
+                    value={
+                      form.tcgCategory === 'singles' && /^Graded PSA/i.test(form.condition || '')
+                        ? 'graded'
+                        : form.tcgCategory === 'etb' || form.tcgCategory === 'packs' || form.tcgCategory === 'special_collection'
+                          ? 'booster_box'
+                          : form.tcgCategory
+                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'graded') {
+                        setForm({
+                          ...form,
+                          tcgCategory: 'singles',
+                          condition: /^Graded PSA/i.test(form.condition || '') ? form.condition : 'Graded PSA 10',
+                        });
+                      } else if (val === 'preorder') {
+                        setForm({ ...form, tcgCategory: 'preorder', isPreorder: true });
+                      } else {
+                        setForm({
+                          ...form,
+                          tcgCategory: val as TcgCategory,
+                          condition: val === 'singles' && /^Graded PSA/i.test(form.condition || '') ? 'Near Mint (NM)' : form.condition,
+                        });
+                      }
+                    }}
+                    className="adm-select"
+                  >
                     {TCG_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
@@ -692,16 +719,43 @@ export function AdminProducts() {
               <div className="adm-grid-3">
                 <div className="adm-field">
                   <label htmlFor="p-cond" className="adm-label">Condición / Grading</label>
-                  <select id="p-cond" value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value as Product['condition'] })} className="adm-select">
-                    {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  <select
+                    id="p-cond"
+                    value={/^Graded PSA/i.test(form.condition || '') ? 'Graded PSA' : form.condition}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setForm({
+                        ...form,
+                        condition: (v === 'Graded PSA' ? 'Graded PSA 10' : v) as Product['condition'],
+                      });
+                    }}
+                    className="adm-select"
+                  >
+                    {BASE_CONDITIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
-                <div className="adm-field">
-                  <label htmlFor="p-finish" className="adm-label">Acabado (Finish)</label>
-                  <select id="p-finish" value={form.finish || 'Normal'} onChange={(e) => setForm({ ...form, finish: e.target.value as Product['finish'] })} className="adm-select">
-                    {FINISHES.map((f) => <option key={f} value={f}>{f}</option>)}
-                  </select>
-                </div>
+                {/^Graded PSA/i.test(form.condition || '') ? (
+                  <div className="adm-field">
+                    <label htmlFor="p-psa-grade" className="adm-label">Grado PSA (1 a 10)</label>
+                    <select
+                      id="p-psa-grade"
+                      value={Number(String(form.condition || '').replace(/^Graded PSA\s*/i, '')) || 10}
+                      onChange={(e) => setForm({ ...form, condition: `Graded PSA ${e.target.value}` as Product['condition'] })}
+                      className="adm-select"
+                    >
+                      {PSA_GRADES.map((g) => (
+                        <option key={g} value={g}>PSA {g}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="adm-field">
+                    <label htmlFor="p-finish" className="adm-label">Acabado (Finish)</label>
+                    <select id="p-finish" value={form.finish || 'Normal'} onChange={(e) => setForm({ ...form, finish: e.target.value as Product['finish'] })} className="adm-select">
+                      {FINISHES.map((f) => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  </div>
+                )}
                 <div className="adm-field">
                   <label htmlFor="p-lang" className="adm-label">Idioma</label>
                   <select id="p-lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value as Product['language'] })} className="adm-select">
