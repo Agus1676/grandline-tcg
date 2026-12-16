@@ -50,6 +50,7 @@ export function AdminSettings() {
     updateSettings({
       supportPhoneRaw,
       instagramHandle,
+      instagram: `https://www.instagram.com/${instagramHandle.replace(/^@/, '').trim()}/`,
       supportEmail,
       saleNotificationsEnabled,
       saleNotificationEmail,

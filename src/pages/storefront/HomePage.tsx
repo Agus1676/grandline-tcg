@@ -32,8 +32,8 @@ export const HomePage: React.FC = () => {
       <section className="st-hero-zone">
         <Link to={mainSlide?.ctaLink || '/catalogo'} className="st-hero-compact" aria-label="Explorar catálogo de Grand Line TCG">
           <img
-            src="/hero-banner.jpg"
-            alt="Grand Line TCG - Los Mejores TCG Originales de Japón y China"
+            src={mainSlide?.imageUrl || '/hero-banner.jpg'}
+            alt={mainSlide?.title || 'Grand Line TCG - Los Mejores TCG Originales de Japón y China'}
             fetchPriority="high"
             decoding="async"
             className="st-hero-bg-img"
@@ -127,8 +127,8 @@ export const HomePage: React.FC = () => {
             <div className="st-orange-item">
               <Percent size={22} aria-hidden="true" />
               <div>
-                <strong>5% OFF</strong>
-                <span>+USD 300 y 2+ prod.</span>
+                <strong>{settings.volumeDiscountPercent || 5}% OFF</strong>
+                <span>+USD {settings.volumeDiscountThresholdUsd || 300} y {settings.volumeDiscountMinItems || 2}+ prod.</span>
               </div>
             </div>
             <div className="st-orange-item">

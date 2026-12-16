@@ -19,10 +19,17 @@ export function AdminLogisticsPayments() {
   const [mpEnabled, setMpEnabled] = useState(settings.mpEnabled ?? true);
   const [mpPublicKey, setMpPublicKey] = useState(settings.mpPublicKey || '');
   const [mpAccessToken, setMpAccessToken] = useState(settings.mpAccessToken || '');
+  const [bankName, setBankName] = useState(settings.bankName || 'Ualá Bank S.A.U.');
   const [bankAlias, setBankAlias] = useState(settings.bankAlias);
   const [bankCbu, setBankCbu] = useState(settings.bankCbu);
   const [bankHolder, setBankHolder] = useState(settings.bankHolder);
   const [cuit, setCuit] = useState(settings.cuit || '');
+  const [bankUsdName, setBankUsdName] = useState(settings.bankUsdName || 'Banco Galicia');
+  const [bankUsdHolder, setBankUsdHolder] = useState(settings.bankUsdHolder || 'Nicolas Fernandez Garavano');
+  const [bankUsdAlias, setBankUsdAlias] = useState(settings.bankUsdAlias || 'Grandline.usd');
+  const [bankUsdAccount, setBankUsdAccount] = useState(settings.bankUsdAccount || '4031840-1 011-4');
+  const [bankUsdCbu, setBankUsdCbu] = useState(settings.bankUsdCbu || '00700115-31004031840145');
+  const [bankUsdCuil, setBankUsdCuil] = useState(settings.bankUsdCuil || '20384650784');
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,10 +45,17 @@ export function AdminLogisticsPayments() {
       mpEnabled,
       mpPublicKey,
       mpAccessToken,
+      bankName,
       bankAlias,
       bankCbu,
       bankHolder,
       cuit,
+      bankUsdName,
+      bankUsdHolder,
+      bankUsdAlias,
+      bankUsdAccount,
+      bankUsdCbu,
+      bankUsdCuil,
     });
     showToast('Logística y medios de pago guardados', { type: 'success' });
   };
@@ -120,25 +134,64 @@ export function AdminLogisticsPayments() {
               <h2 style={{ fontSize: 15, fontWeight: 700 }}>Transferencia Bancaria</h2>
             </div>
 
+            <div className="adm-field">
+              <label htmlFor="pay-bankname" className="adm-label">Banco (Cuenta en Pesos ARS)</label>
+              <input id="pay-bankname" value={bankName} onChange={(e) => setBankName(e.target.value)} className="adm-input" />
+            </div>
+
             <div className="adm-grid-2">
               <div className="adm-field">
-                <label htmlFor="pay-alias" className="adm-label">Alias</label>
+                <label htmlFor="pay-alias" className="adm-label">Alias (ARS)</label>
                 <input id="pay-alias" value={bankAlias} onChange={(e) => setBankAlias(e.target.value)} className="adm-input" />
               </div>
               <div className="adm-field">
-                <label htmlFor="pay-cbu" className="adm-label">CBU / CVU</label>
+                <label htmlFor="pay-cbu" className="adm-label">CBU / CVU (ARS)</label>
                 <input id="pay-cbu" value={bankCbu} onChange={(e) => setBankCbu(e.target.value)} className="adm-input adm-num" />
               </div>
             </div>
 
             <div className="adm-grid-2">
               <div className="adm-field">
-                <label htmlFor="pay-holder" className="adm-label">Titular</label>
+                <label htmlFor="pay-holder" className="adm-label">Titular (ARS)</label>
                 <input id="pay-holder" value={bankHolder} onChange={(e) => setBankHolder(e.target.value)} className="adm-input" />
               </div>
               <div className="adm-field">
-                <label htmlFor="pay-cuit" className="adm-label">CUIT / CUIL</label>
+                <label htmlFor="pay-cuit" className="adm-label">CUIT / CUIL (ARS)</label>
                 <input id="pay-cuit" value={cuit} onChange={(e) => setCuit(e.target.value)} className="adm-input adm-num" />
+              </div>
+            </div>
+
+            <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 12, marginTop: 4 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#166534', marginBottom: 8 }}>Cuenta en Dólares (USD)</div>
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="pay-usd-bank" className="adm-label">Banco (USD)</label>
+                  <input id="pay-usd-bank" value={bankUsdName} onChange={(e) => setBankUsdName(e.target.value)} className="adm-input" />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="pay-usd-holder" className="adm-label">Titular (USD)</label>
+                  <input id="pay-usd-holder" value={bankUsdHolder} onChange={(e) => setBankUsdHolder(e.target.value)} className="adm-input" />
+                </div>
+              </div>
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="pay-usd-alias" className="adm-label">Alias (USD)</label>
+                  <input id="pay-usd-alias" value={bankUsdAlias} onChange={(e) => setBankUsdAlias(e.target.value)} className="adm-input" />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="pay-usd-cta" className="adm-label">N° Cuenta / CTA (USD)</label>
+                  <input id="pay-usd-cta" value={bankUsdAccount} onChange={(e) => setBankUsdAccount(e.target.value)} className="adm-input adm-num" />
+                </div>
+              </div>
+              <div className="adm-grid-2">
+                <div className="adm-field">
+                  <label htmlFor="pay-usd-cbu" className="adm-label">CBU (USD)</label>
+                  <input id="pay-usd-cbu" value={bankUsdCbu} onChange={(e) => setBankUsdCbu(e.target.value)} className="adm-input adm-num" />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="pay-usd-cuil" className="adm-label">CUIL (USD)</label>
+                  <input id="pay-usd-cuil" value={bankUsdCuil} onChange={(e) => setBankUsdCuil(e.target.value)} className="adm-input adm-num" />
+                </div>
               </div>
             </div>
           </div>
