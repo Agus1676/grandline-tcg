@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Printer, BarChart3, DollarSign, Boxes, History } from 'lucide-react';
+import { Download, Printer, BarChart3, DollarSign, Boxes, History, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
-import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
+import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
 import { useToast } from '../../components/admin/ToastContext';
 
 type ReportTab = 'ventas' | 'rentabilidad' | 'inventario' | 'movimientos' | 'auditoria';
 
 export function AdminReports() {
-  const { orders, products, stockMovements, auditLogs } = useStore();
+  const { orders, products, stockMovements, auditLogs, updateOrderStatus } = useStore();
   const { usdToArs, settings: exchangeSettings } = useExchangeRate();
   const { showToast } = useToast();
   const [tab, setTab] = useState<ReportTab>('ventas');
@@ -169,18 +169,19 @@ export function AdminReports() {
       </div>
 
       <div className="adm-card" style={{ overflow: 'hidden' }}>
-        <div className="adm-table-wrap">
+        <div className="adm-table-wrap" style={{ maxHeight: 460, overflow: 'auto' }}>
           {tab === 'ventas' && (
             <table className="adm-table">
-              <thead>
+              <thead style={{ position: 'sticky', top: 0, background: '#FFFFFF', zIndex: 2 }}>
                 <tr>
                   <th>Pedido</th>
                   <th>Fecha</th>
                   <th>Cliente</th>
-                  <th>Canal</th>
+                  <th>Entrega</th>
                   <th>Pago</th>
                   <th>Total USD</th>
                   <th>Total ARS</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,7 +190,7 @@ export function AdminReports() {
                     <td className="adm-num" style={{ fontWeight: 700 }}>#{o.orderNumber}</td>
                     <td className="adm-num" style={{ fontSize: 12 }}>{new Date(o.createdAt).toLocaleDateString('es-AR')}</td>
                     <td>{o.customerName}</td>
-                    <td>{o.source || 'web'}</td>
+                    <td>{o.deliveryMethod === 'pickup' ? 'Retiro' : 'Envío'}</td>
                     <td>
                       <span className={`adm-badge ${o.paymentStatus === 'approved' ? 'adm-badge-success' : 'adm-badge-warning'}`}>
                         {o.paymentStatus === 'approved' ? 'Aprobado' : 'Pendiente'}
@@ -197,6 +198,34 @@ export function AdminReports() {
                     </td>
                     <td className="adm-num">{formatCurrencyUsd(o.totalUsd)}</td>
                     <td className="adm-num" style={{ fontWeight: 700 }}>{formatCurrencyArs(o.totalArs)}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        {o.paymentStatus !== 'approved' && (
+                          <button
+                            type="button"
+                            className="adm-btn adm-btn-sm"
+                            style={{ background: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            onClick={() => {
+                              updateOrderStatus(o.id, 'approved', o.fulfillmentStatus === 'unfulfilled' ? 'preparing' : o.fulfillmentStatus);
+                              showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'success' });
+                            }}
+                          >
+                            <CheckCircle2 size={13} /> Aprobar Pago
+                          </button>
+                        )}
+                        {o.customerPhone && (
+                          <a
+                            href={getWhatsAppLink(o.customerPhone, `¡Hola ${o.customerName}! Te escribimos de Grand Line TCG por tu pedido #${o.orderNumber}.`)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="adm-btn adm-btn-sm"
+                            style={{ background: '#16A34A', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                          >
+                            <MessageCircle size={13} /> WhatsApp
+                          </a>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

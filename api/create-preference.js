@@ -98,12 +98,13 @@ export default async function handler(req, res) {
 
     if (existingOrders.length > 0 && Number(existingOrders[0].total_ars) > 0) {
       const ord = existingOrders[0];
+      const mpListTotal = Math.max(1, Math.round(Number(ord.total_ars) / 0.9));
       mpItems = [
         {
           id: ord.order_number,
           title: `Pedido Grand Line TCG #${ord.order_number}`,
           quantity: 1,
-          unit_price: Math.max(1, Math.round(Number(ord.total_ars))),
+          unit_price: mpListTotal,
           currency_id: 'ARS',
         },
       ];

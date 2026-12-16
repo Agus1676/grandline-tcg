@@ -2,7 +2,7 @@
 // Verifies Mercado Pago HMAC x-signature + confirms payment status against MP API before updating Neon SQL
 import crypto from 'node:crypto';
 import { getSql, getClientIp, logAudit } from './_lib/security.js';
-import { sendSaleNotificationEmail } from './_lib/mailer.js';
+import { sendSaleNotificationEmail, sendCustomerPaymentApprovedEmail } from './_lib/mailer.js';
 
 function verifyMpSignature(req, dataId) {
   const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
@@ -132,6 +132,14 @@ export default async function handler(req, res) {
                 items: Array.isArray(ord.items) ? ord.items : [],
               }).catch((err) => console.warn('Webhook sale email error:', err.message));
             }
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: ord.customer_email,
+              customerName: ord.customer_name,
+              orderNumber: ord.order_number,
+              totalArs: Number(ord.total_ars),
+              totalUsd: Number(ord.total_usd),
+              settings,
+            }).catch((err) => console.warn('Webhook customer email error:', err.message));
           }
 
           await logAudit(sql, {

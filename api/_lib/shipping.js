@@ -1,12 +1,22 @@
-// Server-side shipping fee calculation (CABA, AMBA Cordón 1, AMBA Cordón 2/3, Interior)
+// Server-side shipping fee calculation (CABA, GBA 1, GBA 2, GBA 3 / La Plata, Interior = $0 WhatsApp quote)
 
 const AMBA_CORDON_1_RANGES = [
-  [1602, 1657],
+  [1602, 1609],
+  [1636, 1657],
   [1672, 1699],
   [1702, 1716],
   [1752, 1766],
   [1822, 1846],
   [1870, 1881],
+];
+
+const AMBA_CORDON_2_RANGES = [
+  [1610, 1624],
+  [1658, 1671],
+  [1718, 1748],
+  [1768, 1816],
+  [1847, 1868],
+  [1882, 1899],
 ];
 
 export function detectZoneFromCp(postalCode, province = '') {
@@ -17,8 +27,9 @@ export function detectZoneFromCp(postalCode, province = '') {
   if (!Number.isNaN(cp)) {
     if (cp >= 1000 && cp <= 1499) return 'caba';
     if (cp >= 1500 && cp <= 1999) {
-      const isC1 = AMBA_CORDON_1_RANGES.some(([min, max]) => cp >= min && cp <= max);
-      return isC1 ? 'gba1' : 'gba2';
+      if (AMBA_CORDON_1_RANGES.some(([min, max]) => cp >= min && cp <= max)) return 'gba1';
+      if (AMBA_CORDON_2_RANGES.some(([min, max]) => cp >= min && cp <= max)) return 'gba2';
+      return 'gba3';
     }
     if (cp >= 2000) return 'interior';
   }
@@ -52,5 +63,9 @@ export function calculateShippingFeeArs({
   if (zone === 'gba2') {
     return Number(settings.gba2ShippingArs ?? 9500);
   }
-  return Number(settings.interiorShippingArs ?? 11500);
+  if (zone === 'gba3') {
+    return Number(settings.gba3ShippingArs ?? 11000);
+  }
+  // Resto del país (interior): se cotiza por WhatsApp, $0 en checkout
+  return 0;
 }

@@ -29,7 +29,7 @@ export const ProductDetailPage: React.FC = () => {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [zipInput, setZipInput] = useState('');
-  const [zipQuote, setZipQuote] = useState<{ zone: string; costArs: number; note: string } | null>(null);
+  const [zipQuote, setZipQuote] = useState<{ zone: string; costArs: number; isQuoteWhatsapp?: boolean; note: string } | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [showConditionGuide, setShowConditionGuide] = useState(false);
 
@@ -63,8 +63,8 @@ export const ProductDetailPage: React.FC = () => {
 
   const priceArs = usdToArs(activeVariant.priceUsd);
   const totalSelectionArs = priceArs * quantity;
-  const quota3Ars = Math.round((priceArs * 1.15) / 3);
-  const quota6Ars = Math.round((priceArs * 1.25) / 6);
+  const listPriceArs = Math.round(priceArs / 0.9);
+  const quota3Ars = Math.round(listPriceArs / 3);
 
   const handleQuoteShipping = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +78,7 @@ export const ProductDetailPage: React.FC = () => {
     setZipQuote({
       zone: q.zoneLabel,
       costArs: q.costArs,
+      isQuoteWhatsapp: q.isQuoteWhatsapp,
       note: q.note,
     });
   };
@@ -176,10 +177,13 @@ export const ProductDetailPage: React.FC = () => {
               <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.75rem', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1E3A8A', borderRadius: '8px', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                 <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <CreditCard size={15} color="#0284C7" />
-                  <span>Cuotas con Mercado Pago:</span>
+                  <span>3 cuotas sin interés con Mercado Pago:</span>
                 </div>
                 <div>
-                  <strong>3 cuotas</strong> de {formatCurrencyArs(quota3Ars)} · <strong>6 cuotas</strong> de {formatCurrencyArs(quota6Ars)} <span style={{ color: '#475569', fontSize: '0.75rem' }}>(1 pago igual por transferencia/efectivo)</span>
+                  <strong>3 cuotas sin interés</strong> de {formatCurrencyArs(quota3Ars)}{' '}
+                  <span style={{ color: '#475569', fontSize: '0.75rem' }}>
+                    (Precio de lista / MP: {formatCurrencyArs(listPriceArs)} ARS · Transferencia/Efectivo: {formatCurrencyArs(priceArs)} ARS)
+                  </span>
                 </div>
               </div>
 
@@ -343,6 +347,37 @@ export const ProductDetailPage: React.FC = () => {
                 <div style={{ marginTop: '0.55rem', fontSize: '0.8rem', color: zipQuote.costArs < 0 ? '#DC2626' : '#0F172A' }}>
                   {zipQuote.costArs < 0 ? (
                     <span>{zipQuote.note}</span>
+                  ) : zipQuote.isQuoteWhatsapp ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                      <div>
+                        <strong>{zipQuote.zone}:</strong>{' '}
+                        <strong style={{ color: '#16A34A' }}>Cotizar por WhatsApp ($0 en checkout)</strong>
+                      </div>
+                      <span style={{ fontSize: '0.74rem', color: '#475569' }}>{zipQuote.note}</span>
+                      <a
+                        href={getWhatsAppLink(
+                          settings.supportPhoneRaw,
+                          `¡Hola Grand Line TCG! Quería cotizar el envío al CP ${zipInput} para: ${product.name}.`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          width: 'fit-content',
+                          padding: '0.36rem 0.75rem',
+                          borderRadius: '7px',
+                          backgroundColor: '#16A34A',
+                          color: '#FFFFFF',
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                        }}
+                      >
+                        <MessageCircle size={13} />
+                        <span>Cotizar envío por WhatsApp</span>
+                      </a>
+                    </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                       <div>

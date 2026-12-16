@@ -273,6 +273,7 @@ export const CartDrawer: React.FC = () => {
           width: 100%;
         }
         .st-cart-header {
+          flex-shrink: 0;
           padding: 1.05rem 1.3rem;
           border-bottom: 1px solid #E2E8F0;
           display: flex;
@@ -297,6 +298,7 @@ export const CartDrawer: React.FC = () => {
           color: #111827;
         }
         .st-cart-shipping {
+          flex-shrink: 0;
           padding: 0.8rem 1.3rem;
           background: #F8FAFC;
           border-bottom: 1px solid #E2E8F0;
@@ -322,6 +324,7 @@ export const CartDrawer: React.FC = () => {
         }
         .st-cart-items {
           flex: 1;
+          min-height: 0;
           overflow-y: auto;
           padding: 1rem 1.3rem;
         }
@@ -374,6 +377,7 @@ export const CartDrawer: React.FC = () => {
           padding: 0 0.4rem;
         }
         .st-cart-footer {
+          flex-shrink: 0;
           padding: 1.1rem 1.3rem;
           background: #F8FAFC;
           border-top: 1px solid #E2E8F0;

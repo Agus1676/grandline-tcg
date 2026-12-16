@@ -2,6 +2,7 @@
 // Grand Line TCG — Neon Serverless Postgres Backend API with RBAC, Zod, CSRF & Audit Logs
 import crypto from 'node:crypto';
 import { z } from 'zod';
+import { sendCustomerPaymentApprovedEmail } from './_lib/mailer.js';
 import {
   getSql,
   getClientIp,
@@ -267,6 +268,60 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
+      if (req.query?.action === 'track_order') {
+        const rlTrack = await checkRateLimit(sql, `track:${ip}`, 25, 60 * 5);
+        if (!rlTrack.allowed) {
+          return res.status(429).json({ error: 'Demasiadas consultas. Esperá unos minutos.' });
+        }
+        const rawQ = String(req.query?.q || '').trim();
+        const digitsOnly = rawQ.replace(/\D/g, '');
+        if (!rawQ || rawQ.length < 4) {
+          return res.status(400).json({ error: 'Ingresá un número de orden o DNI válido.' });
+        }
+
+        const maskName = (name) => {
+          const parts = String(name || '').trim().split(/\s+/);
+          if (parts.length <= 1) return parts[0] || 'Cliente';
+          return `${parts[0]} ${parts[1][0]}.`;
+        };
+        const maskEmail = (email) => {
+          const [u, d] = String(email || '').split('@');
+          if (!u || !d) return '***';
+          return `${u[0]}***@${d}`;
+        };
+
+        const rows = /^GL-/i.test(rawQ)
+          ? await sql`SELECT * FROM gl_orders WHERE UPPER(order_number) = UPPER(${rawQ}) ORDER BY created_at DESC LIMIT 10`
+          : digitsOnly.length >= 6
+            ? await sql`SELECT * FROM gl_orders WHERE REGEXP_REPLACE(COALESCE(customer_dni, ''), '\\D', '', 'g') = ${digitsOnly} ORDER BY created_at DESC LIMIT 20`
+            : await sql`SELECT * FROM gl_orders WHERE UPPER(order_number) = UPPER(${rawQ}) ORDER BY created_at DESC LIMIT 10`;
+
+        return res.status(200).json({
+          orders: rows.map((r) => ({
+            id: r.id,
+            orderNumber: r.order_number,
+            createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
+            customerMaskedName: maskName(r.customer_name),
+            customerMaskedEmail: maskEmail(r.customer_email),
+            deliveryMethod: r.delivery_method,
+            paymentMethod: r.payment_method,
+            paymentStatus: r.payment_status,
+            fulfillmentStatus: r.fulfillment_status,
+            trackingNumber: r.tracking_number || null,
+            shippingCarrier: r.shipping_carrier || null,
+            totalArs: Number(r.total_ars),
+            totalUsd: Number(r.total_usd),
+            shippingFeeArs: Number(r.shipping_fee_ars || 0),
+            items: (Array.isArray(r.items) ? r.items : []).map((it) => ({
+              productName: it.productName,
+              variantTitle: it.variantTitle,
+              quantity: Number(it.quantity || 1),
+              totalPriceArs: Number(it.totalPriceArs || 0),
+            })),
+          })),
+        });
+      }
+
       const session = await getAdminSession(req, sql);
       const isSuperAdmin = session?.user?.role === 'admin_total';
       const isAdmin = Boolean(session);
@@ -465,6 +520,20 @@ export default async function handler(req, res) {
               VALUES (${m.id}, ${m.createdAt}, ${m.productId}, ${m.productName}, ${m.delta}, ${m.previousStock}, ${m.newStock}, ${m.reason}, ${m.note ?? null})
             `;
           }
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -482,6 +551,20 @@ export default async function handler(req, res) {
           if (!session) return;
           const prev = await sql`SELECT name, sku FROM gl_products WHERE id = ${payload.id} LIMIT 1`;
           await sql`DELETE FROM gl_products WHERE id = ${payload.id}`;
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -510,6 +593,20 @@ export default async function handler(req, res) {
               VALUES (${h.id}, ${h.createdAt}, ${h.description}, ${h.affectedCount}, ${JSON.stringify(h.previousPrices)}::jsonb, FALSE)
             `;
           }
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -532,6 +629,20 @@ export default async function handler(req, res) {
             `;
           }
           await sql`UPDATE gl_price_history SET rolled_back = TRUE WHERE id = ${payload.historyId}`;
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -573,6 +684,20 @@ export default async function handler(req, res) {
               VALUES (${m.id}, ${m.createdAt}, ${m.productId}, ${m.productName}, ${m.delta}, ${m.previousStock}, ${m.newStock}, ${m.reason}, ${m.note ?? null})
             `;
           }
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -587,7 +712,7 @@ export default async function handler(req, res) {
         case 'update_order_status': {
           const session = await requireAdminSession(req, res, sql, ['admin_total', 'deposito']);
           if (!session) return;
-          const prevRows = await sql`SELECT payment_status, fulfillment_status, items, order_number FROM gl_orders WHERE id = ${payload.orderId} LIMIT 1`;
+          const prevRows = await sql`SELECT payment_status, fulfillment_status, items, order_number, customer_email, customer_name, total_ars, total_usd FROM gl_orders WHERE id = ${payload.orderId} LIMIT 1`;
           const prev = prevRows[0];
 
           await sql`
@@ -617,6 +742,20 @@ export default async function handler(req, res) {
             }
           }
 
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -638,6 +777,20 @@ export default async function handler(req, res) {
             VALUES (${cp.id}, ${cp.code}, ${cp.type}, ${cp.value}, ${cp.minPurchaseUsd}, ${cp.maxUses}, ${cp.maxUsesPerUser ?? 1}, ${cp.usedCount}, ${cp.expiresAt}, ${cp.active}, ${cp.excludePreorder ?? true}, ${cp.categoryScope})
             ON CONFLICT (id) DO UPDATE SET active = EXCLUDED.active, used_count = EXCLUDED.used_count
           `;
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -653,6 +806,20 @@ export default async function handler(req, res) {
           const session = await requireAdminSession(req, res, sql, ['admin_total', 'editor_catalogo']);
           if (!session) return;
           await sql`DELETE FROM gl_coupons WHERE id = ${payload.id}`;
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -668,6 +835,20 @@ export default async function handler(req, res) {
           if (!session) return;
           const cu = payload.customer;
           await sql`UPDATE gl_customers SET tag = ${cu.tag}, notes = ${cu.notes ?? null} WHERE id = ${cu.id}`;
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -695,6 +876,20 @@ export default async function handler(req, res) {
             VALUES (${u.id}, ${u.name}, ${String(u.email).trim().toLowerCase()}, ${u.role}, ${Boolean(u.active)}, ${hashPassword(initialPass)})
             ON CONFLICT (id) DO UPDATE SET active = EXCLUDED.active, role = EXCLUDED.role
           `;
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -732,6 +927,20 @@ export default async function handler(req, res) {
             VALUES ('default', ${JSON.stringify(safeSettings)}::jsonb, NOW())
             ON CONFLICT (id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = NOW()
           `;
+          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
+            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
+            const settings = settRows[0]?.settings || {};
+            await sendCustomerPaymentApprovedEmail({
+              customerEmail: prev.customer_email,
+              customerName: prev.customer_name,
+              orderNumber: prev.order_number,
+              totalArs: Number(prev.total_ars),
+              totalUsd: Number(prev.total_usd),
+              settings,
+            }).catch((err) => console.warn('Admin approve email error:', err.message));
+          }
+
           await logAudit(sql, {
             user: session.user,
             ip,

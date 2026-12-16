@@ -298,6 +298,7 @@ export interface StoreSettings {
   cabaShippingArs?: number;
   gbaShippingArs?: number;
   gba2ShippingArs?: number;
+  gba3ShippingArs?: number;
   interiorShippingArs?: number;
   transferDiscountPercent: number;
   volumeDiscountThresholdUsd: number;

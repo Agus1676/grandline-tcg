@@ -15,6 +15,7 @@ const ProductDetailPage = named(() => import('../pages/storefront/ProductDetailP
 const CheckoutPage = named(() => import('../pages/storefront/CheckoutPage'), 'CheckoutPage');
 const PaymentResultPage = named(() => import('../pages/storefront/PaymentResultPage'), 'PaymentResultPage');
 const ConditionGuidePage = named(() => import('../pages/storefront/ConditionGuidePage'), 'ConditionGuidePage');
+const OrderTrackingPage = named(() => import('../pages/storefront/OrderTrackingPage'), 'OrderTrackingPage');
 
 // Admin code-split
 const AdminLayout = named(() => import('../components/layout/AdminLayout'), 'AdminLayout');
@@ -63,6 +64,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/pago-resultado" element={<PaymentResultPage />} />
           <Route path="/guia-estados" element={<ConditionGuidePage />} />
+          <Route path="/seguimiento" element={<OrderTrackingPage />} />
         </Route>
 
         {/* Admin Panel */}

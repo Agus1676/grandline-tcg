@@ -9,7 +9,7 @@ import {
   validateReceiptMagicBytes,
 } from './_lib/security.js';
 import { withTransaction } from './_lib/db.js';
-import { sendSaleNotificationEmail } from './_lib/mailer.js';
+import { sendSaleNotificationEmail, sendCustomerTransferPendingEmail } from './_lib/mailer.js';
 import { calculateShippingFeeArs } from './_lib/shipping.js';
 
 const checkoutSchema = z.object({
@@ -24,7 +24,7 @@ const checkoutSchema = z.object({
     .min(1)
     .max(40),
   deliveryMethod: z.enum(['shipping', 'pickup']),
-  shippingZone: z.enum(['caba', 'gba', 'gba1', 'gba2', 'interior']).optional(),
+  shippingZone: z.enum(['caba', 'gba', 'gba1', 'gba2', 'gba3', 'interior']).optional(),
   paymentMethod: z.enum(['mercadopago', 'transferencia', 'efectivo_retiro', 'cripto_usd']),
   couponCode: z.string().max(40).optional(),
   receiptBase64: z.string().optional(),
@@ -145,7 +145,10 @@ export default async function handler(req, res) {
         });
 
         const nextStock = Math.max(0, Number(p.stock) - reqItem.quantity);
-        stockUpdates.push({ productId: p.id, newStock: nextStock });
+        const nextVariants = Array.isArray(p.variants) && p.variants.length > 0
+          ? p.variants.map((v, idx) => (idx === 0 ? { ...v, stock: nextStock } : v))
+          : p.variants;
+        stockUpdates.push({ productId: p.id, newStock: nextStock, newVariants: nextVariants });
         stockMovements.push({
           id: `mov-${Date.now()}-${p.id}`,
           productId: p.id,
@@ -218,8 +221,9 @@ export default async function handler(req, res) {
       }
 
       for (const st of stockUpdates) {
-        await client.query(`UPDATE gl_products SET stock = $1, updated_at = NOW() WHERE id = $2`, [
+        await client.query(`UPDATE gl_products SET stock = $1, variants = $2::jsonb, updated_at = NOW() WHERE id = $3`, [
           st.newStock,
+          JSON.stringify(st.newVariants ?? []),
           st.productId,
         ]);
       }
@@ -334,6 +338,17 @@ export default async function handler(req, res) {
         totalUsd,
         items: finalizedItems,
       }).catch((err) => console.warn('Sale email error:', err.message));
+    }
+
+    if (data.paymentMethod === 'transferencia') {
+      await sendCustomerTransferPendingEmail({
+        customerEmail: data.customer.email,
+        customerName: data.customer.fullName,
+        orderNumber,
+        totalArs,
+        totalUsd,
+        settings,
+      }).catch((err) => console.warn('Customer transfer email error:', err.message));
     }
 
     return res.status(200).json({

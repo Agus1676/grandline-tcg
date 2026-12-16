@@ -74,6 +74,7 @@ export const Footer: React.FC = () => {
               <li><Link to="/catalogo">Ofertas</Link></li>
               <li><Link to="/categoria/preventas">Preventa</Link></li>
               <li><Link to="/guia-estados" onClick={scrollToTop}>Guía de Estados (NM / LP / MP)</Link></li>
+              <li><Link to="/seguimiento" onClick={scrollToTop}>Seguimiento de Pedidos</Link></li>
               <li>
                 <a href={`https://wa.me/${settings.supportPhoneRaw}`} target="_blank" rel="noopener noreferrer">
                   <MessageCircle size={13} />

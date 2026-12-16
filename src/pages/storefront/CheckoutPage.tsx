@@ -3,8 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
-import { CreditCard, ShieldCheck, ArrowLeft, AlertCircle } from 'lucide-react';
-import { formatCurrencyArs, formatCurrencyUsd } from '../../lib/utils';
+import { CreditCard, ShieldCheck, ArrowLeft, AlertCircle, MessageCircle } from 'lucide-react';
+import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
 import { quoteShipping } from '../../lib/shipping';
 import { Order } from '../../types';
 
@@ -27,6 +27,7 @@ export const CheckoutPage: React.FC = () => {
     city: '',
     province: 'CABA',
     postalCode: '',
+    deliveryPhone: '',
     notes: '',
     paymentMethod: 'mercadopago' as 'mercadopago' | 'transferencia' | 'efectivo_retiro',
   });
@@ -74,8 +75,8 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    if (formData.deliveryMethod === 'shipping' && (!formData.street || !formData.number || !formData.city || !formData.postalCode)) {
-      setErrorMsg('Por favor completá los datos de tu dirección de entrega.');
+    if (formData.deliveryMethod === 'shipping' && (!formData.street || !formData.number || !formData.city || !formData.postalCode || !formData.deliveryPhone.trim())) {
+      setErrorMsg('Por favor completá los datos de tu dirección de entrega y el celular de contacto.');
       return;
     }
 
@@ -108,7 +109,12 @@ export const CheckoutPage: React.FC = () => {
             city: formData.city.trim(),
             province: formData.province.trim(),
             postalCode: formData.postalCode.trim(),
-            deliveryNotes: formData.notes.trim() || undefined,
+            deliveryNotes: [
+              formData.deliveryPhone.trim() ? `Cel. entrega: ${formData.deliveryPhone.trim()}` : '',
+              formData.notes.trim(),
+            ]
+              .filter(Boolean)
+              .join(' | ') || undefined,
           },
         }),
       });
@@ -308,7 +314,11 @@ export const CheckoutPage: React.FC = () => {
                     </div>
                   </div>
                   <strong style={{ color: shippingQuote.costArs === 0 ? '#16A34A' : '#0F172A' }}>
-                    {shippingQuote.costArs === 0 ? 'GRATIS (CABA)' : formatCurrencyArs(shippingQuote.costArs)}
+                    {shippingQuote.isQuoteWhatsapp
+                      ? 'Cotizar WhatsApp ($0)'
+                      : shippingQuote.costArs === 0
+                        ? 'GRATIS (CABA)'
+                        : formatCurrencyArs(shippingQuote.costArs)}
                   </strong>
                 </label>
 
@@ -350,6 +360,27 @@ export const CheckoutPage: React.FC = () => {
                       <input id="checkout-postalCode" type="text" name="postalCode" autoComplete="postal-code" required value={formData.postalCode} onChange={handleInputChange} placeholder="1425" style={inputStyle} />
                     </div>
                   </div>
+                  <div>
+                    <label htmlFor="checkout-deliveryPhone" style={labelStyle}>Número de celular para la entrega *</label>
+                    <input id="checkout-deliveryPhone" type="tel" name="deliveryPhone" autoComplete="tel" required value={formData.deliveryPhone} onChange={handleInputChange} placeholder="11 3020-2194" style={inputStyle} />
+                  </div>
+                  {shippingQuote.isQuoteWhatsapp && (
+                    <div style={{ padding: '0.75rem 0.9rem', borderRadius: '8px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', fontSize: '0.8rem', color: '#166534' }}>
+                      <span><strong>Resto del País (Interior):</strong> se suma $0 ahora y coordinamos el envío por Correo Argentino / Andreani.</span>
+                      <a
+                        href={getWhatsAppLink(
+                          settings.supportPhoneRaw,
+                          `¡Hola Grand Line TCG! Quería cotizar el envío al CP ${formData.postalCode || '(interior)'} para mi compra.`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', borderRadius: '6px', backgroundColor: '#16A34A', color: '#FFFFFF', fontWeight: 700, fontSize: '0.76rem' }}
+                      >
+                        <MessageCircle size={13} />
+                        <span>Cotizar por WhatsApp</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -362,8 +393,10 @@ export const CheckoutPage: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <input type="radio" name="paymentMethod" value="mercadopago" checked={formData.paymentMethod === 'mercadopago'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'mercadopago' }))} />
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Mercado Pago (Checkout Oficial)</div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Tarjetas de crédito, débito y dinero en cuenta</div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Mercado Pago (Checkout Oficial · 3 cuotas sin interés)</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>
+                        3 cuotas sin interés de {formatCurrencyArs(Math.round(Math.round(finalTotalArs / 0.9) / 3))} (Precio de lista MP: {formatCurrencyArs(Math.round(finalTotalArs / 0.9))} ARS)
+                      </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }} title="Mercado Pago">
@@ -454,7 +487,13 @@ export const CheckoutPage: React.FC = () => {
                     : `Envío (${shippingQuote.zoneLabel}):`}
                 </span>
                 <strong style={{ color: effectiveShippingFee === 0 ? '#16A34A' : '#0F172A' }}>
-                  {effectiveShippingFee === 0 ? 'GRATIS' : formatCurrencyArs(effectiveShippingFee)}
+                  {formData.deliveryMethod === 'pickup'
+                    ? 'GRATIS'
+                    : shippingQuote.isQuoteWhatsapp
+                      ? 'Cotizar WhatsApp ($0)'
+                      : effectiveShippingFee === 0
+                        ? 'GRATIS'
+                        : formatCurrencyArs(effectiveShippingFee)}
                 </strong>
               </div>
               {volumeDiscountArs > 0 && (
