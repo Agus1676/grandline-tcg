@@ -80,6 +80,15 @@ export const OrderTrackingPage: React.FC = () => {
     const isDispatched = ['ready_for_pickup', 'ready_pickup', 'shipped', 'delivered'].includes(ord.fulfillmentStatus);
     const isDelivered = ord.fulfillmentStatus === 'delivered';
 
+    // Priorizar el estado logístico real del pedido para evitar contradicciones
+    // (ej: pedido marcado como "Despachado" no debe mostrar "Listo para Retirar").
+    const isPickupStep =
+      ord.fulfillmentStatus === 'shipped'
+        ? false
+        : ord.fulfillmentStatus === 'ready_for_pickup' || ord.fulfillmentStatus === 'ready_pickup'
+          ? true
+          : ord.deliveryMethod === 'pickup';
+
     return [
       {
         label: isPaid ? 'Pago Aprobado' : 'Pago Pendiente (Esperando transferencia)',
@@ -96,12 +105,14 @@ export const OrderTrackingPage: React.FC = () => {
         pending: false,
       },
       {
-        label: ord.deliveryMethod === 'pickup' ? 'Listo para Retirar' : 'Despachado / En Camino',
-        desc: ord.trackingNumber
-          ? `${ord.shippingCarrier || 'Correo'} · Guía: ${ord.trackingNumber}`
-          : ord.deliveryMethod === 'pickup'
-            ? 'Te avisamos para coordinar el retiro en Recoleta.'
-            : 'Se asignará código de seguimiento al despachar.',
+        label: isPickupStep ? 'Listo para Retirar' : 'Despachado / En Camino',
+        desc: isPickupStep
+          ? 'Te avisamos para coordinar el retiro en Recoleta.'
+          : ord.trackingNumber
+            ? `${ord.shippingCarrier || 'Correo'} · Guía: ${ord.trackingNumber}`
+            : ord.fulfillmentStatus === 'shipped'
+              ? 'Tu pedido ya fue despachado y está en camino.'
+              : 'Se asignará código de seguimiento al despachar.',
         done: isDispatched,
         pending: false,
       },
