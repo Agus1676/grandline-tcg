@@ -5,57 +5,118 @@ export type ShippingZoneId = 'caba' | 'gba1' | 'gba2' | 'gba3' | 'interior';
 export interface ShippingQuoteResult {
   zone: ShippingZoneId;
   zoneLabel: string;
+  partidosHint: string;
   costArs: number;
   isFree: boolean;
   isQuoteWhatsapp?: boolean;
   note: string;
 }
 
-const AMBA_CORDON_1_RANGES: Array<[number, number]> = [
-  [1602, 1609], // Vicente López, Florida, Munro, Olivos
-  [1636, 1657], // San Isidro, San Fernando, San Martín, Villa Ballester
-  [1672, 1699], // Tres de Febrero, Caseros, Ciudadela
-  [1702, 1716], // Ramos Mejía, Morón, Castelar, Ituzaingó, Hurlingham
-  [1752, 1766], // La Matanza Norte (San Justo, Lomas del Mirador, Tablada, Isidro Casanova)
-  [1822, 1846], // Lanús, Avellaneda, Lomas de Zamora, Banfield, Temperley, Adrogué
-  [1870, 1881], // Avellaneda, Dock Sud, Sarandí, Wilde, Bernal, Quilmes
-];
-
-const AMBA_CORDON_2_RANGES: Array<[number, number]> = [
-  [1610, 1624], // Tigre, Don Torcuato, Pacheco, Benavídez, Malvinas Argentinas
-  [1658, 1671], // San Miguel, José C. Paz, Tortuguitas, Bella Vista
-  [1718, 1748], // Merlo, Moreno, Paso del Rey, Libertad, Marcos Paz
-  [1768, 1816], // Laferrere, Virrey del Pino, Ezeiza, Tristán Suárez, Monte Grande
-  [1847, 1868], // Burzaco, Longchamps, Glew, Guernica, Alejandro Korn
-  [1882, 1899], // Berazategui, Ezpeleta, Florencio Varela, Ranelagh, City Bell
-];
-
-export function isCordon1PostalCode(cp: number): boolean {
-  return AMBA_CORDON_1_RANGES.some(([min, max]) => cp >= min && cp <= max);
-}
-
-export function isCordon2PostalCode(cp: number): boolean {
-  return AMBA_CORDON_2_RANGES.some(([min, max]) => cp >= min && cp <= max);
-}
-
 export function detectShippingZone(postalCode: string, province = ''): ShippingZoneId {
-  const digits = String(postalCode || '').replace(/\D/g, '');
-  const cp = parseInt(digits, 10);
+  const digitsMatch = String(postalCode || '').match(/\d{4}/);
+  const cp = digitsMatch ? Number(digitsMatch[0]) : NaN;
   const prov = String(province || '').toLowerCase();
 
-  if (!Number.isNaN(cp)) {
+  if (Number.isFinite(cp) && cp >= 1000 && cp <= 9999) {
+    // CABA: 1000 - 1499
     if (cp >= 1000 && cp <= 1499) return 'caba';
-    if (cp >= 1500 && cp <= 1999) {
-      if (isCordon1PostalCode(cp)) return 'gba1';
-      if (isCordon2PostalCode(cp)) return 'gba2';
+
+    // GBA 3 / La Plata (Escobar, Pilar, La Plata, Berisso, Ensenada, Campana, Zárate)
+    if ((cp >= 1625 && cp <= 1635) || (cp >= 1894 && cp <= 1925) || cp === 1629 || cp === 1631) {
       return 'gba3';
     }
-    if (cp >= 2000) return 'interior';
+
+    // GBA 1 (Primer Cordón: Vte. López, San Isidro, San Martín, Tres de Febrero, Morón, Lanús, Avellaneda, Lomas)
+    if (
+      (cp >= 1600 && cp <= 1646 && cp !== 1625 && cp !== 1629 && cp !== 1631 && cp !== 1635) ||
+      (cp >= 1650 && cp <= 1678) ||
+      (cp >= 1700 && cp <= 1712) ||
+      (cp >= 1751 && cp <= 1754) ||
+      (cp >= 1820 && cp <= 1875)
+    ) {
+      return 'gba1';
+    }
+
+    // GBA 2 (Segundo Cordón: Tigre, San Fernando, San Miguel, Malvinas, Moreno, Merlo, Ezeiza, Quilmes, Florencio Varela, Berazategui)
+    if ((cp >= 1648 && cp <= 1699) || (cp >= 1714 && cp <= 1816) || (cp >= 1876 && cp <= 1893)) {
+      return 'gba2';
+    }
+
+    return 'interior';
   }
 
   if (prov.includes('caba') || prov.includes('capital')) return 'caba';
   if (prov.includes('buenos aires')) return 'gba1';
   return 'interior';
+}
+
+export function quoteShippingByZone(
+  zone: ShippingZoneId,
+  subtotalArs: number,
+  settings: Partial<StoreSettings>
+): ShippingQuoteResult {
+  const freeThresh = settings.freeShippingThresholdArs || 200000;
+  const cabaFee = settings.cabaShippingArs ?? 5200;
+  const gba1Fee = settings.gbaShippingArs ?? 6700;
+  const gba2Fee = settings.gba2ShippingArs ?? 8700;
+  const gba3Fee = settings.gba3ShippingArs ?? 9700;
+
+  if (zone === 'caba') {
+    const isFree = subtotalArs >= freeThresh;
+    return {
+      zone: 'caba',
+      zoneLabel: 'CABA (Capital Federal)',
+      partidosHint: 'Entrega en el día / 24 hs',
+      costArs: isFree ? 0 : cabaFee,
+      isFree,
+      note: isFree
+        ? `¡Envío GRATIS en CABA por superar $${freeThresh.toLocaleString('es-AR')}!`
+        : `Entrega en el día / 24 hs (gratis superando $${freeThresh.toLocaleString('es-AR')})`,
+    };
+  }
+
+  if (zone === 'gba1') {
+    return {
+      zone: 'gba1',
+      zoneLabel: 'GBA 1 (Primer Cordón)',
+      partidosHint: 'Vte. López, San Isidro, San Martín, Morón, Lanús, Avellaneda...',
+      costArs: gba1Fee,
+      isFree: false,
+      note: 'Vte. López, San Isidro, San Martín, Morón, Lanús, Avellaneda (24 a 48 hs)',
+    };
+  }
+
+  if (zone === 'gba2') {
+    return {
+      zone: 'gba2',
+      zoneLabel: 'GBA 2 (Segundo Cordón)',
+      partidosHint: 'Tigre, Quilmes, San Miguel, Moreno, Merlo, Ezeiza, Berazategui...',
+      costArs: gba2Fee,
+      isFree: false,
+      note: 'Tigre, Quilmes, San Miguel, Moreno, Merlo, Ezeiza, Berazategui (24 a 48 hs)',
+    };
+  }
+
+  if (zone === 'gba3') {
+    return {
+      zone: 'gba3',
+      zoneLabel: 'GBA 3 / La Plata (Tercer Cordón)',
+      partidosHint: 'Pilar, Escobar, La Plata, Berisso, Ensenada...',
+      costArs: gba3Fee,
+      isFree: false,
+      note: 'Pilar, Escobar, La Plata, Berisso, Ensenada (48 a 72 hs)',
+    };
+  }
+
+  return {
+    zone: 'interior',
+    zoneLabel: 'Resto del País (Interior de Argentina)',
+    partidosHint: 'Cotizamos el envío oficial por Correo según tu localidad',
+    costArs: 0,
+    isFree: false,
+    isQuoteWhatsapp: true,
+    note: 'Cotizamos el envío oficial por Correo según tu localidad ($0 en checkout hasta coordinar).',
+  };
 }
 
 export function quoteShipping(
@@ -65,61 +126,5 @@ export function quoteShipping(
   settings: Partial<StoreSettings>
 ): ShippingQuoteResult {
   const zone = detectShippingZone(postalCode, province);
-  const freeThresh = settings.freeShippingThresholdArs || 200000;
-  const cabaFee = settings.cabaShippingArs ?? 5500;
-  const gba1Fee = settings.gbaShippingArs ?? 7500;
-  const gba2Fee = settings.gba2ShippingArs ?? 9500;
-  const gba3Fee = settings.gba3ShippingArs ?? 11000;
-
-  if (zone === 'caba') {
-    const isFree = subtotalArs >= freeThresh;
-    return {
-      zone: 'caba',
-      zoneLabel: 'CABA',
-      costArs: isFree ? 0 : cabaFee,
-      isFree,
-      note: isFree
-        ? `¡Envío GRATIS en CABA por superar $${freeThresh.toLocaleString('es-AR')}!`
-        : `Moto en el día / 24hs en CABA (gratis superando $${freeThresh.toLocaleString('es-AR')})`,
-    };
-  }
-
-  if (zone === 'gba1') {
-    return {
-      zone: 'gba1',
-      zoneLabel: 'AMBA · GBA 1er Cordón',
-      costArs: gba1Fee,
-      isFree: false,
-      note: 'Mensajería AMBA 1er Cordón (24hs a 48hs)',
-    };
-  }
-
-  if (zone === 'gba2') {
-    return {
-      zone: 'gba2',
-      zoneLabel: 'AMBA · GBA 2do Cordón',
-      costArs: gba2Fee,
-      isFree: false,
-      note: 'Mensajería AMBA 2do Cordón (24hs a 72hs)',
-    };
-  }
-
-  if (zone === 'gba3') {
-    return {
-      zone: 'gba3',
-      zoneLabel: 'AMBA · GBA 3er Cordón / La Plata',
-      costArs: gba3Fee,
-      isFree: false,
-      note: 'Mensajería / Correo GBA 3er Cordón y La Plata (48hs a 72hs)',
-    };
-  }
-
-  return {
-    zone: 'interior',
-    zoneLabel: 'Resto del País (Interior)',
-    costArs: 0,
-    isFree: false,
-    isQuoteWhatsapp: true,
-    note: 'Cotizar por WhatsApp — coordinamos envío por Correo Argentino / Andreani ($0 en checkout hasta coordinar).',
-  };
+  return quoteShippingByZone(zone, subtotalArs, settings);
 }

@@ -5,7 +5,7 @@ import { useStore } from '../../context/StoreContext';
 import { useExchangeRate } from '../../context/ExchangeRateContext';
 import { CreditCard, ShieldCheck, ArrowLeft, AlertCircle, MessageCircle } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
-import { quoteShipping } from '../../lib/shipping';
+import { quoteShippingByZone, detectShippingZone, ShippingZoneId } from '../../lib/shipping';
 import { Order } from '../../types';
 
 export const CheckoutPage: React.FC = () => {
@@ -32,6 +32,7 @@ export const CheckoutPage: React.FC = () => {
     paymentMethod: 'mercadopago' as 'mercadopago' | 'transferencia' | 'efectivo_retiro',
   });
 
+  const [manualZone, setManualZone] = useState<ShippingZoneId | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -55,14 +56,15 @@ export const CheckoutPage: React.FC = () => {
   const qualifiesVolumeDiscount = totalItemsCount >= volMinItems && subtotalUsd >= volThresholdUsd;
   const volumeDiscountArs = qualifiesVolumeDiscount ? Math.round(subtotalArs * (volPct / 100)) : 0;
 
-  // Zona de envío según código postal / provincia (CABA, AMBA 1er Cordón, AMBA 2do/3er Cordón, Interior)
-  const shippingQuote = quoteShipping(formData.postalCode, formData.province, subtotalArs, settings);
-  const detectedZone = shippingQuote.zone;
+  // Zona de envío según selector o código postal (CABA, GBA 1, GBA 2, GBA 3 / La Plata, Resto del País)
+  const detectedZone = manualZone || detectShippingZone(formData.postalCode, formData.province);
+  const shippingQuote = quoteShippingByZone(detectedZone, subtotalArs, settings);
   const effectiveShippingFee = formData.deliveryMethod === 'pickup' ? 0 : shippingQuote.costArs;
   const finalTotalArs = Math.max(0, subtotalArs + effectiveShippingFee - volumeDiscountArs);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
+    if (name === 'postalCode') setManualZone(null);
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -336,6 +338,31 @@ export const CheckoutPage: React.FC = () => {
 
               {formData.deliveryMethod === 'shipping' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', paddingTop: '0.9rem', borderTop: '1px solid #E2E8F0' }}>
+                  <div>
+                    <label htmlFor="checkout-zone" style={labelStyle}>Zona de Envío (o se detecta automático al poner tu Código Postal)</label>
+                    <select
+                      id="checkout-zone"
+                      value={detectedZone}
+                      onChange={(e) => setManualZone(e.target.value as ShippingZoneId)}
+                      style={inputStyle}
+                    >
+                      <option value="caba">
+                        CABA (Capital Federal) — {subtotalArs >= (settings.freeShippingThresholdArs || 200000) ? '¡GRATIS!' : formatCurrencyArs(settings.cabaShippingArs ?? 5200)}
+                      </option>
+                      <option value="gba1">
+                        GBA 1 (Primer Cordón: Vte. López, San Isidro, Morón, Lanús, Avellaneda) — {formatCurrencyArs(settings.gbaShippingArs ?? 6700)}
+                      </option>
+                      <option value="gba2">
+                        GBA 2 (Segundo Cordón: Tigre, Quilmes, San Miguel, Moreno, Merlo, Ezeiza) — {formatCurrencyArs(settings.gba2ShippingArs ?? 8700)}
+                      </option>
+                      <option value="gba3">
+                        GBA 3 / La Plata (Tercer Cordón: Escobar, Pilar, La Plata, Berisso, Ensenada) — {formatCurrencyArs(settings.gba3ShippingArs ?? 9700)}
+                      </option>
+                      <option value="interior">
+                        Resto del País (Interior de Argentina) — Cotizar por WhatsApp ($0 ahora)
+                      </option>
+                    </select>
+                  </div>
                   <div className="gl-grid-2-1">
                     <div>
                       <label htmlFor="checkout-street" style={labelStyle}>Calle *</label>

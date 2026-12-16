@@ -13,9 +13,10 @@ import {
   CreditCard,
   Flame,
   HelpCircle,
+  MapPin,
 } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
-import { quoteShipping } from '../../lib/shipping';
+import { quoteShipping, quoteShippingByZone } from '../../lib/shipping';
 import { ConditionGuideModal } from '../../components/storefront/ConditionGuideModal';
 
 export const ProductDetailPage: React.FC = () => {
@@ -319,11 +320,11 @@ export const ProductDetailPage: React.FC = () => {
               <span>Consultar por WhatsApp</span>
             </a>
 
-            {/* Cotizador de Envío por Código Postal */}
-            <form onSubmit={handleQuoteShipping} style={{ padding: '0.85rem 1rem', borderRadius: '10px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.5rem' }}>
-                <Truck size={16} color="#0284C7" />
-                <span>Calculá el costo de envío</span>
+            {/* Cotizador de Envío por Código Postal (idéntico a Suplementos Top) */}
+            <form onSubmit={handleQuoteShipping} style={{ padding: '1rem', borderRadius: '12px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.6rem' }}>
+                <Truck size={16} color="#DC2626" />
+                <span>Calculá el costo y tiempo de envío a tu código postal</span>
               </div>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <input
@@ -332,67 +333,114 @@ export const ProductDetailPage: React.FC = () => {
                   maxLength={8}
                   value={zipInput}
                   onChange={(e) => setZipInput(e.target.value)}
-                  placeholder="Tu Código Postal (ej: 1425)"
-                  style={{ flex: 1, padding: '0.5rem 0.7rem', borderRadius: '7px', border: '1px solid #CBD5E1', fontSize: '0.84rem', backgroundColor: '#FFFFFF', color: '#0F172A' }}
+                  placeholder="Tu Código Postal (ej: 1425, 1640, 1900)"
+                  style={{ flex: 1, padding: '0.55rem 0.75rem', borderRadius: '7px', border: '1px solid #CBD5E1', fontSize: '0.84rem', backgroundColor: '#FFFFFF', color: '#0F172A' }}
                 />
                 <button
                   type="submit"
                   className="btn btn-secondary"
-                  style={{ padding: '0.5rem 0.9rem', fontSize: '0.82rem', fontWeight: 700 }}
+                  style={{ padding: '0.55rem 0.95rem', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase' }}
                 >
                   Calcular
                 </button>
               </div>
+
               {zipQuote && (
-                <div style={{ marginTop: '0.55rem', fontSize: '0.8rem', color: zipQuote.costArs < 0 ? '#DC2626' : '#0F172A' }}>
+                <div style={{ marginTop: '0.65rem' }}>
                   {zipQuote.costArs < 0 ? (
-                    <span>{zipQuote.note}</span>
-                  ) : zipQuote.isQuoteWhatsapp ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                      <div>
-                        <strong>{zipQuote.zone}:</strong>{' '}
-                        <strong style={{ color: '#16A34A' }}>Cotizar por WhatsApp ($0 en checkout)</strong>
-                      </div>
-                      <span style={{ fontSize: '0.74rem', color: '#475569' }}>{zipQuote.note}</span>
-                      <a
-                        href={getWhatsAppLink(
-                          settings.supportPhoneRaw,
-                          `¡Hola Grand Line TCG! Quería cotizar el envío al CP ${zipInput} para: ${product.name}.`
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          width: 'fit-content',
-                          padding: '0.36rem 0.75rem',
-                          borderRadius: '7px',
-                          backgroundColor: '#16A34A',
-                          color: '#FFFFFF',
-                          fontWeight: 700,
-                          fontSize: '0.76rem',
-                        }}
-                      >
-                        <MessageCircle size={13} />
-                        <span>Cotizar envío por WhatsApp</span>
-                      </a>
-                    </div>
+                    <div style={{ fontSize: '0.8rem', color: '#DC2626', fontWeight: 600 }}>{zipQuote.note}</div>
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-                      <div>
-                        <strong>{zipQuote.zone}:</strong>{' '}
-                        <strong style={{ color: zipQuote.costArs === 0 ? '#16A34A' : '#0F172A' }}>
-                          {zipQuote.costArs === 0 ? 'GRATIS' : formatCurrencyArs(zipQuote.costArs)}
-                        </strong>
+                    <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <Truck size={16} color="#059669" />
+                        <div>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#065F46' }}>
+                            CP {zipInput.trim()} — {zipQuote.zone}
+                          </div>
+                          <div style={{ fontSize: '0.73rem', color: '#047857' }}>{zipQuote.note}</div>
+                        </div>
                       </div>
-                      <span style={{ fontSize: '0.74rem', color: '#475569' }}>{zipQuote.note}</span>
+                      {zipQuote.isQuoteWhatsapp ? (
+                        <a
+                          href={getWhatsAppLink(
+                            settings.supportPhoneRaw,
+                            `¡Hola Grand Line TCG! Quería cotizar el envío al CP ${zipInput} para: ${product.name}.`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ padding: '0.35rem 0.7rem', borderRadius: '6px', backgroundColor: '#16A34A', color: '#FFFFFF', fontWeight: 700, fontSize: '0.75rem' }}
+                        >
+                          Cotizar por WhatsApp
+                        </a>
+                      ) : (
+                        <strong style={{ fontSize: '0.88rem', color: zipQuote.costArs === 0 ? '#059669' : '#0F172A' }}>
+                          {zipQuote.costArs === 0 ? '¡GRATIS!' : formatCurrencyArs(zipQuote.costArs)}
+                        </strong>
+                      )}
                     </div>
                   )}
                 </div>
               )}
-              <div style={{ marginTop: '0.45rem', fontSize: '0.73rem', color: '#64748B' }}>
-                Retiro presencial en Recoleta, CABA: <strong style={{ color: '#16A34A' }}>GRATIS</strong>
+
+              {/* Lista completa de zonas y tarifas AMBA + Interior (siempre visible) */}
+              <div style={{ marginTop: '0.75rem', borderTop: '1px solid #E2E8F0', paddingTop: '0.65rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.78rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <MapPin size={14} color="#DC2626" style={{ flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#0F172A' }}>Retiro sin cargo en Recoleta</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748B' }}>{settings.pickupAddress}</div>
+                    </div>
+                  </div>
+                  <strong style={{ color: '#16A34A', whiteSpace: 'nowrap' }}>¡GRATIS!</strong>
+                </div>
+
+                {(['caba', 'gba1', 'gba2', 'gba3'] as const).map((zId) => {
+                  const z = quoteShippingByZone(zId, totalSelectionArs, settings);
+                  return (
+                    <div key={zId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.78rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <Truck size={14} color="#DC2626" style={{ flexShrink: 0 }} />
+                        <div>
+                          <div style={{ fontWeight: 700, color: '#0F172A' }}>{z.zoneLabel}</div>
+                          <div style={{ fontSize: '0.7rem', color: '#64748B' }}>{z.partidosHint}</div>
+                        </div>
+                      </div>
+                      <strong style={{ color: z.costArs === 0 ? '#16A34A' : '#0F172A', whiteSpace: 'nowrap' }}>
+                        {z.costArs === 0 ? '¡GRATIS!' : formatCurrencyArs(z.costArs)}
+                      </strong>
+                    </div>
+                  );
+                })}
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.78rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Truck size={14} color="#DC2626" style={{ flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#0F172A' }}>Resto del País (Interior de Argentina)</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Cotizamos el envío oficial por Correo según tu localidad</div>
+                    </div>
+                  </div>
+                  <a
+                    href={getWhatsAppLink(
+                      settings.supportPhoneRaw,
+                      `¡Hola Grand Line TCG! Quería cotizar envío al interior para: ${product.name}.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      padding: '0.3rem 0.65rem',
+                      borderRadius: '6px',
+                      backgroundColor: '#16A34A',
+                      color: '#FFFFFF',
+                      fontWeight: 700,
+                      fontSize: '0.72rem',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Cotizar por WhatsApp
+                  </a>
+                </div>
               </div>
             </form>
 
