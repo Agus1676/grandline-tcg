@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
-import { CheckCircle2, MessageCircle, ArrowLeft, Clock, Receipt, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, MessageCircle, ArrowLeft, Clock, Receipt, AlertTriangle, MapPin } from 'lucide-react';
 import { formatCurrencyArs, formatCurrencyUsd, getWhatsAppLink } from '../../lib/utils';
 import { Order } from '../../types';
 
@@ -202,6 +202,51 @@ export const PaymentResultPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Recuadrito destacado de Modalidad (igual a Suplementos Top) */}
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '10px',
+                  padding: '0.85rem 1rem',
+                  marginBottom: '0.95rem',
+                  display: 'flex',
+                  gap: '0.7rem',
+                  alignItems: 'flex-start',
+                }}
+              >
+                <MapPin size={18} color="#475569" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+                <div style={{ fontSize: '0.8rem', color: '#334155', lineHeight: 1.5 }}>
+                  <div style={{ fontWeight: 900, color: '#0F172A', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '0.2rem' }}>
+                    {order.deliveryMethod === 'pickup'
+                      ? 'MODALIDAD: RETIRO EN PUNTO DE ENTREGA RECOLETA'
+                      : 'MODALIDAD: ENVÍO A DOMICILIO'}
+                  </div>
+                  {order.deliveryMethod === 'pickup' ? (
+                    <>
+                      <div><strong>Punto de entrega:</strong> {settings.pickupAddress}</div>
+                      <div>
+                        <strong>Horarios:</strong> {settings.hoursDescription}. Podés acercarte presentando tu DNI ({order.customerDni}) o indicando tu número #{order.orderNumber}.
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {order.shippingAddress && (
+                        <div>
+                          <strong>Dirección:</strong> {order.shippingAddress.street} {order.shippingAddress.number}
+                          {order.shippingAddress.apartment ? ` (${order.shippingAddress.apartment})` : ''}, {order.shippingAddress.city},{' '}
+                          {order.shippingAddress.province} (CP {order.shippingAddress.postalCode})
+                        </div>
+                      )}
+                      <div><strong>Celular de entrega:</strong> {order.customerPhone}</div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.45rem' }}>
+                DETALLE DE PRODUCTOS COMPRADOS
+              </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.8rem' }}>
                 {order.items.map((item) => (
                   <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'baseline' }}>

@@ -339,7 +339,18 @@ export const CheckoutPage: React.FC = () => {
               </div>
 
               {formData.deliveryMethod === 'shipping' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', paddingTop: '0.9rem', borderTop: '1px solid #E2E8F0' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.95rem',
+                    padding: '1.25rem',
+                    marginTop: '0.25rem',
+                    borderRadius: '12px',
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#F8FAFC',
+                  }}
+                >
                   <div>
                     <label htmlFor="checkout-zone" style={labelStyle}>Zona de Envío (o se detecta automático al poner tu Código Postal)</label>
                     <select
@@ -368,7 +379,7 @@ export const CheckoutPage: React.FC = () => {
                       {shippingQuote.partidosHint}
                     </div>
                   </div>
-                  <h3 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A', margin: '0.2rem 0 0' }}>
+                  <h3 style={{ fontSize: '1.02rem', fontWeight: 800, color: '#0F172A', margin: '0.25rem 0 0', paddingTop: '0.65rem', borderTop: '1px solid #E2E8F0' }}>
                     Dirección de Entrega
                   </h3>
                   <div className="gl-grid-2-1">
