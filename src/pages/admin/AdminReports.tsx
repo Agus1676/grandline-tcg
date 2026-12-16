@@ -199,15 +199,22 @@ export function AdminReports() {
                     <td className="adm-num">{formatCurrencyUsd(o.totalUsd)}</td>
                     <td className="adm-num" style={{ fontWeight: 700 }}>{formatCurrencyArs(o.totalArs)}</td>
                     <td>
-                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}>
                         {o.paymentStatus !== 'approved' && (
                           <button
                             type="button"
                             className="adm-btn adm-btn-sm"
-                            style={{ background: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                            onClick={() => {
-                              updateOrderStatus(o.id, 'approved', o.fulfillmentStatus === 'unfulfilled' ? 'preparing' : o.fulfillmentStatus);
-                              showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'success' });
+                            style={{ background: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}
+                            onClick={async () => {
+                              if (!window.confirm(`¿Confirmás aprobar el pago del pedido #${o.orderNumber}?`)) return;
+                              const res = await updateOrderStatus(o.id, 'approved', o.fulfillmentStatus === 'unfulfilled' ? 'preparing' : o.fulfillmentStatus);
+                              if (res?.buyerEmailSent) {
+                                showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'success', description: `Email enviado a ${o.customerEmail}` });
+                              } else if (res?.emailError) {
+                                showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'warning', description: res.emailError });
+                              } else {
+                                showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'success' });
+                              }
                             }}
                           >
                             <CheckCircle2 size={13} /> Aprobar Pago
@@ -219,7 +226,7 @@ export function AdminReports() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="adm-btn adm-btn-sm"
-                            style={{ background: '#16A34A', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            style={{ background: '#16A34A', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}
                           >
                             <MessageCircle size={13} /> WhatsApp
                           </a>

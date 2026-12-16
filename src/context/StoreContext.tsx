@@ -69,7 +69,7 @@ interface StoreContextType {
     paymentStatus?: Order['paymentStatus'],
     fulfillmentStatus?: Order['fulfillmentStatus'],
     trackingInfo?: { trackingNumber?: string; shippingCarrier?: string }
-  ) => void;
+  ) => Promise<{ ok?: boolean; buyerEmailSent?: boolean; emailError?: string } | null>;
   addOrder: (order: Order) => void;
   addCoupon: (coupon: Omit<Coupon, 'id' | 'usedCount'>) => void;
   toggleCoupon: (id: string) => void;
@@ -103,20 +103,26 @@ function loadJson<T>(key: string, fallback: T): T {
   return fallback;
 }
 
-async function syncDb(action: string, payload: unknown, csrfToken?: string | null): Promise<void> {
+async function syncDb(
+  action: string,
+  payload: unknown,
+  csrfToken?: string | null
+): Promise<{ ok?: boolean; buyerEmailSent?: boolean; emailError?: string } | null> {
   try {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (csrfToken) {
       headers['x-csrf-token'] = csrfToken;
     }
-    await fetch('/api/store', {
+    const res = await fetch('/api/store', {
       method: 'POST',
       credentials: 'same-origin',
       headers,
       body: JSON.stringify({ action, payload }),
     });
+    return await res.json().catch(() => null);
   } catch (err) {
     console.warn(`[Neon SQL sync:${action}]`, err);
+    return null;
   }
 }
 
@@ -424,7 +430,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return true;
   };
 
-  const updateOrderStatus = (
+  const updateOrderStatus = async (
     orderId: string,
     paymentStatus?: Order['paymentStatus'],
     fulfillmentStatus?: Order['fulfillmentStatus'],
@@ -442,7 +448,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         };
       })
     );
-    void syncDb(
+    return await syncDb(
       'update_order_status',
       {
         orderId,

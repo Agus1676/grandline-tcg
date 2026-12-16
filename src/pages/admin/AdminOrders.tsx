@@ -76,9 +76,28 @@ export function AdminOrders() {
     setTrackingCarrierInput(o.shippingCarrier || 'Andreani');
   };
 
-  const handleApprovePayment = (o: Order) => {
-    updateOrderStatus(o.id, 'approved', o.fulfillmentStatus === 'unfulfilled' ? 'preparing' : o.fulfillmentStatus);
-    showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'success' });
+  const handleApprovePayment = async (o: Order) => {
+    if (!window.confirm(`¿Confirmás aprobar el pago del pedido #${o.orderNumber}?\nSe enviará el email de confirmación al cliente.`)) {
+      return;
+    }
+    const res = await updateOrderStatus(
+      o.id,
+      'approved',
+      o.fulfillmentStatus === 'unfulfilled' ? 'preparing' : o.fulfillmentStatus
+    );
+    if (res?.buyerEmailSent) {
+      showToast(`Pago aprobado para #${o.orderNumber}`, {
+        type: 'success',
+        description: `Email de confirmación enviado a ${o.customerEmail}`,
+      });
+    } else if (res?.emailError) {
+      showToast(`Pago aprobado para #${o.orderNumber}`, {
+        type: 'warning',
+        description: `No se pudo enviar el email al cliente: ${res.emailError}`,
+      });
+    } else {
+      showToast(`Pago aprobado para #${o.orderNumber}`, { type: 'success' });
+    }
   };
 
   const handleSaveTracking = (o: Order) => {
@@ -365,14 +384,15 @@ export function AdminOrders() {
                         </select>
                       </td>
                       <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                        <div style={{ display: 'inline-flex', gap: 6, whiteSpace: 'nowrap' }}>
                           {o.paymentStatus === 'pending' && (
                             <button
                               type="button"
                               onClick={() => handleApprovePayment(o)}
                               className="adm-btn adm-btn-primary adm-btn-sm"
+                              style={{ whiteSpace: 'nowrap' }}
                             >
-                              <CheckCircle2 size={12} /> Aprobar
+                              <CheckCircle2 size={12} /> Aprobar Pago
                             </button>
                           )}
                           <a
@@ -380,6 +400,7 @@ export function AdminOrders() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="adm-btn adm-btn-secondary adm-btn-sm"
+                            style={{ whiteSpace: 'nowrap' }}
                           >
                             <MessageCircle size={13} color="#059669" /> WA
                           </a>

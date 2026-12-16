@@ -323,10 +323,14 @@ export default async function handler(req, res) {
       newValue: { orderNumber, totalArs, totalUsd, paymentMethod: data.paymentMethod },
     });
 
+    let ownerEmailSent = false;
+    let buyerEmailSent = false;
+    let emailError = null;
+
     // Para Mercado Pago el mail de venta confirmada se envía desde /api/mercadopago-webhook cuando aprueba el pago.
     // Para transferencia / efectivo se envía al instante como pendiente de pago/verificación.
     if (settings.saleNotificationsEnabled !== false && data.paymentMethod !== 'mercadopago') {
-      await sendSaleNotificationEmail({
+      const ownerRes = await sendSaleNotificationEmail({
         toEmail: settings.saleNotificationEmail || settings.supportEmail,
         orderNumber,
         customerName: data.customer.fullName,
@@ -337,18 +341,28 @@ export default async function handler(req, res) {
         totalArs,
         totalUsd,
         items: finalizedItems,
-      }).catch((err) => console.warn('Sale email error:', err.message));
+      });
+      ownerEmailSent = Boolean(ownerRes?.sent);
+      if (!ownerRes?.sent && ownerRes?.reason) {
+        console.error('Owner sale email failed:', ownerRes.reason);
+        emailError = ownerRes.reason;
+      }
     }
 
     if (data.paymentMethod === 'transferencia') {
-      await sendCustomerTransferPendingEmail({
+      const buyerRes = await sendCustomerTransferPendingEmail({
         customerEmail: data.customer.email,
         customerName: data.customer.fullName,
         orderNumber,
         totalArs,
         totalUsd,
         settings,
-      }).catch((err) => console.warn('Customer transfer email error:', err.message));
+      });
+      buyerEmailSent = Boolean(buyerRes?.sent);
+      if (!buyerRes?.sent && buyerRes?.reason) {
+        console.error('Customer transfer email failed:', buyerRes.reason);
+        emailError = emailError || buyerRes.reason;
+      }
     }
 
     return res.status(200).json({
@@ -359,6 +373,9 @@ export default async function handler(req, res) {
       totalUsd,
       discountArs,
       shippingFeeArs,
+      ownerEmailSent,
+      buyerEmailSent,
+      emailError,
     });
   } catch (err) {
     console.error('Secure checkout error:', err);

@@ -167,10 +167,13 @@ export const CartDrawer: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.5rem' }}>
                       <div className="tabular-nums">
                         <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#DC2626' }}>
-                          USD {formatCurrencyUsd(item.priceUsd)}
+                          USD {formatCurrencyUsd(item.priceUsd * item.quantity)}
                         </div>
-                        <div style={{ fontSize: '0.74rem', fontWeight: 600, color: '#64748B' }}>
-                          {formatCurrencyArs(item.unitPriceArs)} ARS
+                        <div style={{ fontSize: '0.73rem', fontWeight: 700, color: '#0F172A' }}>
+                          {formatCurrencyArs(item.unitPriceArs * item.quantity)} Transf./Ef.
+                        </div>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#64748B' }}>
+                          Lista MP: {formatCurrencyArs(Math.round((item.unitPriceArs * item.quantity) / 0.9))}
                         </div>
                       </div>
 
@@ -208,8 +211,12 @@ export const CartDrawer: React.FC = () => {
               <strong>{formatCurrencyUsd(subtotalUsd)}</strong>
             </div>
             <div className="st-cart-line">
-              <span>Subtotal ARS (Dólar Blue)</span>
+              <span>Subtotal Transferencia / Efectivo</span>
               <strong>{formatCurrencyArs(subtotalArs)}</strong>
+            </div>
+            <div className="st-cart-line">
+              <span>Subtotal Lista / MP (3 cuotas s/i)</span>
+              <strong>{formatCurrencyArs(Math.round(subtotalArs / 0.9))}</strong>
             </div>
             <div className="st-cart-line">
               <span>Envío</span>

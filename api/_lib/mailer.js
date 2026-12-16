@@ -1,16 +1,154 @@
-// Email Notification Service for Grand Line TCG (Resend API — same provider as Suplementos Top)
+// Email Notification Service for Grand Line TCG
+// Supports Resend (verified domain) + automatic Nodemailer SMTP/Gmail fallback for external buyers
+import nodemailer from 'nodemailer';
 
 function formatArs(n) {
   return `$${Math.round(Number(n || 0)).toLocaleString('es-AR')}`;
 }
 
-function escapeHtml(val) {
+export function escapeHtml(val) {
   return String(val ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function getFromConfig() {
+  const rawFrom = (process.env.EMAIL_FROM || process.env.RESEND_FROM_EMAIL || '').trim();
+  const isResendSandbox = !rawFrom || rawFrom.toLowerCase().includes('onboarding@resend.dev');
+  return {
+    fromAddress: rawFrom || 'Grand Line TCG <onboarding@resend.dev>',
+    hasVerifiedResendDomain: Boolean(process.env.RESEND_API_KEY) && !isResendSandbox,
+  };
+}
+
+async function sendViaSmtp({ to, replyTo, subject, html }) {
+  const user = (process.env.SMTP_USER || '').trim();
+  const pass = (process.env.SMTP_PASS || '').trim();
+  if (!user || !pass) {
+    return { sent: false, reason: 'SMTP_USER / SMTP_PASS no configurados' };
+  }
+  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const port = Number(process.env.SMTP_PORT || 465);
+  const secure = port === 465;
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass },
+  });
+
+  const fromHeader = (process.env.EMAIL_FROM || '').trim() || `Grand Line TCG <${user}>`;
+  const info = await transporter.sendMail({
+    from: fromHeader,
+    to,
+    replyTo: replyTo || undefined,
+    subject,
+    html,
+  });
+
+  return { sent: true, provider: 'smtp', to, id: info?.messageId };
+}
+
+async function deliverEmail({ to, replyTo, subject, html, allowOwnerSandboxFallback = false }) {
+  const cleanTo = String(to || '').trim();
+  if (!cleanTo) {
+    return { sent: false, reason: 'Destinatario vacío' };
+  }
+
+  const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  const { fromAddress, hasVerifiedResendDomain } = getFromConfig();
+
+  // 1. Si hay dominio verificado en Resend, usar Resend directo (entrega a cualquier comprador externo)
+  if (resendKey && hasVerifiedResendDomain) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [cleanTo],
+          reply_to: replyTo || undefined,
+          subject,
+          html,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        return { sent: true, provider: 'resend', to: cleanTo, id: data?.id };
+      }
+      console.error('Resend API error:', data);
+    } catch (err) {
+      console.error('Resend fetch exception:', err);
+    }
+  }
+
+  // 2. Fallback automático vía SMTP/Gmail (Nodemailer) para entregar a compradores reales
+  if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+    try {
+      return await sendViaSmtp({ to: cleanTo, replyTo, subject, html });
+    } catch (err) {
+      console.error('SMTP sendMail error:', err);
+      return { sent: false, reason: err?.message || 'Error enviando por SMTP' };
+    }
+  }
+
+  // 3. Modo sandbox de Resend solo puede entregar al dueño de la cuenta Resend
+  if (resendKey && allowOwnerSandboxFallback) {
+    try {
+      let res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [cleanTo],
+          reply_to: replyTo || undefined,
+          subject,
+          html,
+        }),
+      });
+      let data = await res.json().catch(() => ({}));
+      let finalTo = cleanTo;
+      if (!res.ok && data?.statusCode === 403 && String(data?.message || '').includes('testing emails')) {
+        const match = String(data.message).match(/\(([^)]+)\)/);
+        finalTo = match ? match[1] : cleanTo;
+        res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: fromAddress,
+            to: [finalTo],
+            reply_to: replyTo || undefined,
+            subject,
+            html,
+          }),
+        });
+        data = await res.json().catch(() => ({}));
+      }
+      if (res.ok) {
+        return { sent: true, provider: 'resend-sandbox', to: finalTo, id: data?.id };
+      }
+      return { sent: false, reason: data?.message || 'Resend sandbox error' };
+    } catch (err) {
+      return { sent: false, reason: err?.message || 'Resend network error' };
+    }
+  }
+
+  const reason = 'Resend usa onboarding@resend.dev sin dominio verificado y falta configurar SMTP_USER / SMTP_PASS (o EMAIL_FROM verificado) en Vercel.';
+  console.error('Email delivery skipped:', { to: cleanTo, reason });
+  return { sent: false, reason };
 }
 
 export async function sendSaleNotificationEmail({
@@ -27,14 +165,6 @@ export async function sendSaleNotificationEmail({
   isTest = false,
 }) {
   const recipient = (toEmail || process.env.NOTIFY_EMAIL || 'grandlinetcg.ar@gmail.com').trim();
-  if (!recipient) return { sent: false, reason: 'No recipient configured' };
-
-  const resendKey = process.env.RESEND_API_KEY;
-  if (!resendKey) {
-    return { sent: false, reason: 'RESEND_API_KEY no configurada' };
-  }
-
-  const fromAddress = process.env.RESEND_FROM_EMAIL || 'Grand Line TCG <onboarding@resend.dev>';
   const safeOrderNumber = escapeHtml(orderNumber);
   const safeCustomerName = escapeHtml(customerName);
   const safeCustomerEmail = escapeHtml(customerEmail);
@@ -66,76 +196,13 @@ export async function sendSaleNotificationEmail({
     </div>
   `;
 
-  let ownerRes = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${resendKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromAddress,
-      to: [recipient],
-      reply_to: customerEmail || undefined,
-      subject,
-      html,
-    }),
+  return deliverEmail({
+    to: recipient,
+    replyTo: customerEmail,
+    subject,
+    html,
+    allowOwnerSandboxFallback: true,
   });
-
-  let ownerData = await ownerRes.json();
-  let finalTo = recipient;
-
-  // Fallback automático si Resend está en modo sandbox (sin dominio verificado todavía)
-  if (!ownerRes.ok && ownerData?.statusCode === 403 && String(ownerData?.message || '').includes('testing emails')) {
-    const match = String(ownerData.message).match(/\(([^)]+)\)/);
-    finalTo = match ? match[1] : 'agustinpollanceo@gmail.com';
-    ownerRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [finalTo],
-        reply_to: customerEmail || undefined,
-        subject,
-        html,
-      }),
-    });
-    ownerData = await ownerRes.json();
-  }
-
-  if (!ownerRes.ok) {
-    return { sent: false, reason: ownerData?.message || 'Resend API error' };
-  }
-
-  return { sent: true, provider: 'resend', to: finalTo, id: ownerData?.id };
-}
-
-async function sendResendEmail({ to, replyTo, subject, html }) {
-  const resendKey = process.env.RESEND_API_KEY;
-  if (!resendKey || !to) return { sent: false, reason: 'Missing RESEND_API_KEY or recipient' };
-  const fromAddress = process.env.RESEND_FROM_EMAIL || 'Grand Line TCG <onboarding@resend.dev>';
-
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${resendKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromAddress,
-      to: [to],
-      reply_to: replyTo || undefined,
-      subject,
-      html,
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    return { sent: false, reason: data?.message || 'Resend API error' };
-  }
-  return { sent: true, provider: 'resend', to, id: data?.id };
 }
 
 export async function sendCustomerTransferPendingEmail({
@@ -146,7 +213,7 @@ export async function sendCustomerTransferPendingEmail({
   totalUsd,
   settings = {},
 }) {
-  if (!customerEmail) return { sent: false, reason: 'No customerEmail' };
+  if (!customerEmail) return { sent: false, reason: 'Email del cliente vacío' };
   const safeOrder = escapeHtml(orderNumber);
   const safeName = escapeHtml(customerName || 'Coleccionista');
   const phoneRaw = String(settings.supportPhoneRaw || '5491130202194').replace(/\D/g, '');
@@ -195,7 +262,7 @@ export async function sendCustomerTransferPendingEmail({
     </div>
   `;
 
-  return sendResendEmail({
+  return deliverEmail({
     to: customerEmail,
     replyTo: settings.supportEmail || 'grandlinetcg.ar@gmail.com',
     subject: `Pedido #${safeOrder} registrado — Pendiente de pago | Grand Line TCG`,
@@ -211,7 +278,7 @@ export async function sendCustomerPaymentApprovedEmail({
   totalUsd,
   settings = {},
 }) {
-  if (!customerEmail) return { sent: false, reason: 'No customerEmail' };
+  if (!customerEmail) return { sent: false, reason: 'Email del cliente vacío' };
   const safeOrder = escapeHtml(orderNumber);
   const safeName = escapeHtml(customerName || 'Coleccionista');
 
@@ -230,7 +297,7 @@ export async function sendCustomerPaymentApprovedEmail({
     </div>
   `;
 
-  return sendResendEmail({
+  return deliverEmail({
     to: customerEmail,
     replyTo: settings.supportEmail || 'grandlinetcg.ar@gmail.com',
     subject: `¡Pago acreditado! Tu pedido #${safeOrder} fue confirmado | Grand Line TCG`,

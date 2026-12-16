@@ -684,20 +684,6 @@ export default async function handler(req, res) {
               VALUES (${m.id}, ${m.createdAt}, ${m.productId}, ${m.productName}, ${m.delta}, ${m.previousStock}, ${m.newStock}, ${m.reason}, ${m.note ?? null})
             `;
           }
-          // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
-          if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
-            const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
-            const settings = settRows[0]?.settings || {};
-            await sendCustomerPaymentApprovedEmail({
-              customerEmail: prev.customer_email,
-              customerName: prev.customer_name,
-              orderNumber: prev.order_number,
-              totalArs: Number(prev.total_ars),
-              totalUsd: Number(prev.total_usd),
-              settings,
-            }).catch((err) => console.warn('Admin approve email error:', err.message));
-          }
-
           await logAudit(sql, {
             user: session.user,
             ip,
@@ -743,17 +729,24 @@ export default async function handler(req, res) {
           }
 
           // Enviar Mail #2 al cliente cuando el admin aprueba un pago pendiente
+          let buyerEmailSent = false;
+          let emailError = null;
           if (payload.paymentStatus === 'approved' && prev && prev.payment_status !== 'approved' && prev.customer_email) {
             const settRows = await sql`SELECT settings FROM gl_store_settings WHERE id = 'default' LIMIT 1`;
             const settings = settRows[0]?.settings || {};
-            await sendCustomerPaymentApprovedEmail({
+            const emailRes = await sendCustomerPaymentApprovedEmail({
               customerEmail: prev.customer_email,
               customerName: prev.customer_name,
               orderNumber: prev.order_number,
               totalArs: Number(prev.total_ars),
               totalUsd: Number(prev.total_usd),
               settings,
-            }).catch((err) => console.warn('Admin approve email error:', err.message));
+            });
+            buyerEmailSent = Boolean(emailRes?.sent);
+            if (!emailRes?.sent && emailRes?.reason) {
+              console.error('Admin approve email failed:', emailRes.reason);
+              emailError = emailRes.reason;
+            }
           }
 
           await logAudit(sql, {
@@ -763,9 +756,9 @@ export default async function handler(req, res) {
             entityType: 'order',
             entityId: payload.orderId,
             oldValue: prev ? { paymentStatus: prev.payment_status, fulfillmentStatus: prev.fulfillment_status } : null,
-            newValue: { paymentStatus: payload.paymentStatus, fulfillmentStatus: payload.fulfillmentStatus, trackingNumber: payload.trackingNumber },
+            newValue: { paymentStatus: payload.paymentStatus, fulfillmentStatus: payload.fulfillmentStatus, trackingNumber: payload.trackingNumber, buyerEmailSent },
           });
-          return res.status(200).json({ ok: true });
+          return res.status(200).json({ ok: true, buyerEmailSent, emailError });
         }
 
         case 'upsert_coupon': {

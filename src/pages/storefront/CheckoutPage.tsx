@@ -461,10 +461,15 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A' }}>
-                      USD {formatCurrencyUsd(item.priceUsd * item.quantity)}
+                      {formData.paymentMethod === 'mercadopago'
+                        ? formatCurrencyArs(Math.round((item.unitPriceArs * item.quantity) / 0.9))
+                        : formatCurrencyArs(item.unitPriceArs * item.quantity)}{' '}
+                      ARS
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: '#0284C7', fontWeight: 700 }}>
-                      {formatCurrencyArs(item.unitPriceArs * item.quantity)} ARS
+                    <div style={{ fontSize: '0.71rem', color: '#64748B', fontWeight: 600 }}>
+                      {formData.paymentMethod === 'mercadopago'
+                        ? `Lista MP · Transf: ${formatCurrencyArs(item.unitPriceArs * item.quantity)}`
+                        : `Transf. · Lista MP: ${formatCurrencyArs(Math.round((item.unitPriceArs * item.quantity) / 0.9))}`}
                     </div>
                   </div>
                 </div>
@@ -477,8 +482,18 @@ export const CheckoutPage: React.FC = () => {
                 <strong>{formatCurrencyUsd(subtotalUsd)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                <span>Subtotal ARS (Dólar Blue):</span>
-                <strong>{formatCurrencyArs(subtotalArs)}</strong>
+                <span>
+                  {formData.paymentMethod === 'mercadopago'
+                    ? 'Subtotal Lista / MP (ARS):'
+                    : 'Subtotal Transferencia / Efectivo (ARS):'}
+                </span>
+                <strong>
+                  {formatCurrencyArs(
+                    formData.paymentMethod === 'mercadopago'
+                      ? items.reduce((acc, it) => acc + Math.round((it.unitPriceArs * it.quantity) / 0.9), 0)
+                      : subtotalArs
+                  )}
+                </strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                 <span>
@@ -498,18 +513,38 @@ export const CheckoutPage: React.FC = () => {
               </div>
               {volumeDiscountArs > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16A34A' }}>
-                  <span>Descuento 5% OFF (+USD 300 y 2+ prod.):</span>
-                  <strong>- {formatCurrencyArs(volumeDiscountArs)}</strong>
+                  <span>Descuento {volPct}% OFF (+USD {volThresholdUsd} y {volMinItems}+ prod.):</span>
+                  <strong>
+                    -{' '}
+                    {formatCurrencyArs(
+                      formData.paymentMethod === 'mercadopago'
+                        ? Math.round(
+                            items.reduce((acc, it) => acc + Math.round((it.unitPriceArs * it.quantity) / 0.9), 0) *
+                              (volPct / 100)
+                          )
+                        : volumeDiscountArs
+                    )}
+                  </strong>
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 900, paddingTop: '0.6rem', borderTop: '1px solid #E2E8F0' }}>
-                <span>Total:</span>
-                <div style={{ textAlign: 'right' }}>
-                  <div>USD {formatCurrencyUsd(finalTotalArs / (exchangeSettings.blueRate || 1700))}</div>
-                  <div style={{ fontSize: '0.84rem', color: '#0284C7', fontWeight: 800 }}>
-                    ≈ {formatCurrencyArs(finalTotalArs)} ARS (Blue {formatCurrencyArs(exchangeSettings.blueRate)})
-                  </div>
-                </div>
+                <span>Total a Pagar:</span>
+                {(() => {
+                  const listSub = items.reduce((acc, it) => acc + Math.round((it.unitPriceArs * it.quantity) / 0.9), 0);
+                  const listDisc = qualifiesVolumeDiscount ? Math.round(listSub * (volPct / 100)) : 0;
+                  const activeTotal =
+                    formData.paymentMethod === 'mercadopago'
+                      ? Math.max(0, listSub + effectiveShippingFee - listDisc)
+                      : finalTotalArs;
+                  return (
+                    <div style={{ textAlign: 'right' }}>
+                      <div>{formatCurrencyArs(activeTotal)} ARS</div>
+                      <div style={{ fontSize: '0.78rem', color: '#0284C7', fontWeight: 700 }}>
+                        ≈ USD {formatCurrencyUsd(activeTotal / (exchangeSettings.blueRate || 1700))} (Blue {formatCurrencyArs(exchangeSettings.blueRate)})
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
