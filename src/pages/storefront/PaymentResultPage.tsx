@@ -188,10 +188,16 @@ export const PaymentResultPage: React.FC = () => {
                   <div>
                     <strong>Medio de pago:</strong>{' '}
                     {order.paymentMethod === 'transferencia'
-                      ? 'Transferencia Bancaria'
+                      ? 'Transferencia Bancaria (ARS / USD)'
                       : order.paymentMethod === 'mercadopago'
                         ? 'Mercado Pago'
-                        : 'Efectivo al Retirar'}
+                        : order.paymentMethod === 'efectivo_usd'
+                          ? 'Efectivo (Dólares USD)'
+                          : order.paymentMethod === 'efectivo_ars'
+                            ? 'Efectivo (Pesos ARS)'
+                            : order.paymentMethod === 'paypal'
+                              ? 'PayPal (USD)'
+                              : 'Efectivo al Retirar'}
                   </div>
                 </div>
               </div>

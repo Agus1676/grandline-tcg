@@ -25,7 +25,7 @@ const checkoutSchema = z.object({
     .max(40),
   deliveryMethod: z.enum(['shipping', 'pickup']),
   shippingZone: z.enum(['caba', 'gba', 'gba1', 'gba2', 'gba3', 'interior']).optional(),
-  paymentMethod: z.enum(['mercadopago', 'transferencia', 'efectivo_retiro', 'cripto_usd']),
+  paymentMethod: z.enum(['mercadopago', 'transferencia', 'efectivo_retiro', 'efectivo_ars', 'efectivo_usd', 'paypal', 'cripto_usd']),
   couponCode: z.string().max(40).optional(),
   receiptBase64: z.string().optional(),
   receiptFileName: z.string().max(120).optional(),

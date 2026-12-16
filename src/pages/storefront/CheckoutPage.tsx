@@ -24,12 +24,13 @@ export const CheckoutPage: React.FC = () => {
     street: '',
     number: '',
     apartment: '',
+    neighborhood: '',
     city: '',
     province: 'CABA',
     postalCode: '',
     deliveryPhone: '',
     notes: '',
-    paymentMethod: 'mercadopago' as 'mercadopago' | 'transferencia' | 'efectivo_retiro',
+    paymentMethod: 'mercadopago' as 'mercadopago' | 'transferencia' | 'efectivo_ars' | 'efectivo_usd' | 'efectivo_retiro' | 'paypal',
   });
 
   const [manualZone, setManualZone] = useState<ShippingZoneId | null>(null);
@@ -112,6 +113,7 @@ export const CheckoutPage: React.FC = () => {
             province: formData.province.trim(),
             postalCode: formData.postalCode.trim(),
             deliveryNotes: [
+              formData.neighborhood.trim() ? `Barrio: ${formData.neighborhood.trim()}` : '',
               formData.deliveryPhone.trim() ? `Cel. entrega: ${formData.deliveryPhone.trim()}` : '',
               formData.notes.trim(),
             ]
@@ -366,30 +368,44 @@ export const CheckoutPage: React.FC = () => {
                   <div className="gl-grid-2-1">
                     <div>
                       <label htmlFor="checkout-street" style={labelStyle}>Calle *</label>
-                      <input id="checkout-street" type="text" name="street" autoComplete="address-line1" required value={formData.street} onChange={handleInputChange} placeholder="Av. Santa Fe" style={inputStyle} />
+                      <input id="checkout-street" type="text" name="street" autoComplete="address-line1" required value={formData.street} onChange={handleInputChange} placeholder="Ej: Av. Santa Fe" style={inputStyle} />
                     </div>
                     <div>
                       <label htmlFor="checkout-number" style={labelStyle}>Número *</label>
-                      <input id="checkout-number" type="text" name="number" required value={formData.number} onChange={handleInputChange} placeholder="1234" style={inputStyle} />
+                      <input id="checkout-number" type="text" name="number" required value={formData.number} onChange={handleInputChange} placeholder="Ej: 1420" style={inputStyle} />
+                    </div>
+                  </div>
+                  <div className="gl-grid-2">
+                    <div>
+                      <label htmlFor="checkout-apartment" style={labelStyle}>Piso / Depto (Opcional)</label>
+                      <input id="checkout-apartment" type="text" name="apartment" autoComplete="address-line2" value={formData.apartment} onChange={handleInputChange} placeholder="Ej: 4to B" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label htmlFor="checkout-neighborhood" style={labelStyle}>Barrio (Opcional)</label>
+                      <input id="checkout-neighborhood" type="text" name="neighborhood" value={formData.neighborhood} onChange={handleInputChange} placeholder="Ej: Recoleta / Palermo" style={inputStyle} />
                     </div>
                   </div>
                   <div className="gl-grid-3">
                     <div>
-                      <label htmlFor="checkout-apartment" style={labelStyle}>Piso / Depto</label>
-                      <input id="checkout-apartment" type="text" name="apartment" autoComplete="address-line2" value={formData.apartment} onChange={handleInputChange} placeholder="Opcional" style={inputStyle} />
+                      <label htmlFor="checkout-province" style={labelStyle}>Provincia *</label>
+                      <input id="checkout-province" type="text" name="province" autoComplete="address-level1" required value={formData.province} onChange={handleInputChange} placeholder="CABA" style={inputStyle} />
                     </div>
                     <div>
-                      <label htmlFor="checkout-city" style={labelStyle}>Ciudad *</label>
-                      <input id="checkout-city" type="text" name="city" autoComplete="address-level2" required value={formData.city} onChange={handleInputChange} placeholder="CABA" style={inputStyle} />
+                      <label htmlFor="checkout-city" style={labelStyle}>Localidad / Ciudad *</label>
+                      <input id="checkout-city" type="text" name="city" autoComplete="address-level2" required value={formData.city} onChange={handleInputChange} placeholder="Ciudad Autónoma de Bs. As." style={inputStyle} />
                     </div>
                     <div>
                       <label htmlFor="checkout-postalCode" style={labelStyle}>Código Postal *</label>
-                      <input id="checkout-postalCode" type="text" name="postalCode" autoComplete="postal-code" required value={formData.postalCode} onChange={handleInputChange} placeholder="1425" style={inputStyle} />
+                      <input id="checkout-postalCode" type="text" name="postalCode" autoComplete="postal-code" required value={formData.postalCode} onChange={handleInputChange} placeholder="Ej: 1425" style={inputStyle} />
                     </div>
                   </div>
                   <div>
                     <label htmlFor="checkout-deliveryPhone" style={labelStyle}>Número de celular para la entrega *</label>
-                    <input id="checkout-deliveryPhone" type="tel" name="deliveryPhone" autoComplete="tel" required value={formData.deliveryPhone} onChange={handleInputChange} placeholder="11 3020-2194" style={inputStyle} />
+                    <input id="checkout-deliveryPhone" type="tel" name="deliveryPhone" autoComplete="tel" required value={formData.deliveryPhone} onChange={handleInputChange} placeholder="Ej: 11 6565-2990 (para coordinar con el repartidor)" style={inputStyle} />
+                  </div>
+                  <div>
+                    <label htmlFor="checkout-notes" style={labelStyle}>Indicaciones para el transportista (Opcional)</label>
+                    <textarea id="checkout-notes" name="notes" rows={2} value={formData.notes} onChange={handleInputChange} placeholder="Ej: Tocar timbre en portería, dejar con encargado las 24hs..." style={{ ...inputStyle, resize: 'vertical' }} />
                   </div>
                   {shippingQuote.isQuoteWhatsapp && (
                     <div style={{ padding: '0.75rem 0.9rem', borderRadius: '8px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', fontSize: '0.8rem', color: '#166534' }}>
@@ -462,15 +478,41 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 </label>
 
-                {formData.deliveryMethod === 'pickup' && (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_retiro' ? '2px solid #0F172A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
-                    <input type="radio" name="paymentMethod" value="efectivo_retiro" checked={formData.paymentMethod === 'efectivo_retiro'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_retiro' }))} />
+                <div className="gl-grid-2">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.85rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_ars' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                    <input type="radio" name="paymentMethod" value="efectivo_ars" checked={formData.paymentMethod === 'efectivo_ars'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_ars' }))} />
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Efectivo / Dólares Cash al Retirar</div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Abonás en mano al retirar en Recoleta</div>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Efectivo (Pesos ARS)</div>
+                      <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Abonás en pesos al retirar o recibir</div>
                     </div>
                   </label>
-                )}
+
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.85rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_usd' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                    <input type="radio" name="paymentMethod" value="efectivo_usd" checked={formData.paymentMethod === 'efectivo_usd'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_usd' }))} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Efectivo (Dólares USD)</div>
+                      <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Abonás en USD billete al retirar o recibir</div>
+                    </div>
+                  </label>
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem', padding: '0.85rem 0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'paypal' ? '2px solid #003087' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <input type="radio" name="paymentMethod" value="paypal" checked={formData.paymentMethod === 'paypal'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'paypal' }))} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>PayPal (Dólares USD)</div>
+                      <div style={{ fontSize: '0.76rem', color: '#64748B' }}>Coordinamos el link de pago por WhatsApp / Email tras confirmar</div>
+                    </div>
+                  </div>
+                  <span style={{ fontWeight: 900, fontSize: '0.86rem', color: '#003087', background: '#EFF6FF', padding: '0.22rem 0.55rem', borderRadius: '6px', border: '1px solid #BFDBFE' }}>
+                    PayPal
+                  </span>
+                </label>
+
+                <div style={{ padding: '0.75rem 0.95rem', borderRadius: '8px', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', fontSize: '0.78rem', color: '#78350F', lineHeight: 1.45 }}>
+                  <div style={{ fontWeight: 800, color: '#92400E', marginBottom: '0.2rem' }}>MEDIOS DE PAGO ACEPTADOS</div>
+                  <div>Mercado Pago · Transferencia (ARS / USD) · Efectivo (ARS / USD) · PayPal</div>
+                </div>
               </div>
             </div>
           </div>

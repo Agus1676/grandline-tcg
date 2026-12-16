@@ -151,7 +151,7 @@ export interface Order {
   exchangeRateUsed: number;
   paymentStatus: PaymentStatus;
   fulfillmentStatus: FulfillmentStatus;
-  paymentMethod: 'mercadopago' | 'transferencia' | 'efectivo_retiro' | 'cripto_usd';
+  paymentMethod: 'mercadopago' | 'transferencia' | 'efectivo_retiro' | 'efectivo_ars' | 'efectivo_usd' | 'paypal' | 'cripto_usd';
   source?: 'web' | 'instagram' | 'whatsapp' | 'mostrador';
   mercadopagoPaymentId?: string;
   trackingNumber?: string;
