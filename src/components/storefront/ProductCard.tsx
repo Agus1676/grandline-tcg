@@ -21,13 +21,14 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
     stock: product.stock,
   };
 
-  const priceUsd = defaultVariant.priceUsd;
-  const compareUsd = defaultVariant.compareAtPriceUsd || product.compareAtPriceUsd || 0;
+  const isSingleVariant = product.variants.length <= 1;
+  const priceUsd = isSingleVariant ? product.priceUsd : defaultVariant.priceUsd;
+  const compareUsd = (isSingleVariant ? product.compareAtPriceUsd : defaultVariant.compareAtPriceUsd) || product.compareAtPriceUsd || 0;
   const discountPercent =
     compareUsd > priceUsd ? Math.round(((compareUsd - priceUsd) / compareUsd) * 100) : 0;
 
   const priceArs = usdToArs(priceUsd);
-  const currentStock = defaultVariant.stock ?? product.stock;
+  const currentStock = isSingleVariant ? product.stock : (defaultVariant.stock ?? product.stock);
   const isOutOfStock = currentStock <= 0;
   const isLastStock = currentStock === 1;
   const isPsaGraded = /^Graded PSA/i.test(product.condition || '');

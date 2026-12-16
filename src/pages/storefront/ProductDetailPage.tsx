@@ -53,7 +53,7 @@ export const ProductDetailPage: React.FC = () => {
     );
   }
 
-  const activeVariant = product.variants[selectedVariantIndex] || {
+  const rawVariant = product.variants[selectedVariantIndex] || {
     id: `var-${product.id}`,
     productId: product.id,
     sku: `GL-${product.id}`,
@@ -61,6 +61,10 @@ export const ProductDetailPage: React.FC = () => {
     priceUsd: product.priceUsd,
     stock: product.stock,
   };
+  const activeVariant =
+    product.variants.length <= 1
+      ? { ...rawVariant, priceUsd: product.priceUsd, stock: product.stock }
+      : rawVariant;
 
   const priceArs = usdToArs(activeVariant.priceUsd);
   const totalSelectionArs = priceArs * quantity;

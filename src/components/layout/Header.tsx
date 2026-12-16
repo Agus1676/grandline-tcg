@@ -45,9 +45,10 @@ export const Header: React.FC = () => {
       ? products
           .filter(
             (p) =>
-              p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              p.expansion.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              (p.cardNumber && p.cardNumber.toLowerCase().includes(searchQuery.toLowerCase()))
+              p.status === 'published' &&
+              (p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                p.expansion.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (p.cardNumber && p.cardNumber.toLowerCase().includes(searchQuery.toLowerCase())))
           )
           .slice(0, 5)
       : [];

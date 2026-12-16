@@ -22,9 +22,10 @@ export const HomePage: React.FC = () => {
 
   const mainSlide = settings.heroSlides?.[0];
 
-  // Mostrar todos los productos en grilla multi-fila debajo de categorías (4-8+ productos hacia abajo)
-  const featuredCatalog = products;
-  const singles = products.filter((p) => p.tcgCategory === 'singles');
+  // Mostrar solo productos publicados en la tienda pública
+  const publishedProducts = products.filter((p) => p.status === 'published');
+  const featuredCatalog = publishedProducts;
+  const singles = publishedProducts.filter((p) => p.tcgCategory === 'singles');
 
   return (
     <div className="st-home">

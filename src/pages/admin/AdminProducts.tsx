@@ -247,10 +247,40 @@ export function AdminProducts() {
       ? [{ id: form.images[0]?.id || 'img-1', url: imageUrlInput.trim(), altText: form.name, sortOrder: 1 }, ...form.images.slice(1)]
       : form.images;
 
+    const syncedVariants =
+      Array.isArray(form.variants) && form.variants.length > 0
+        ? form.variants.map((v, idx) =>
+            idx === 0
+              ? {
+                  ...v,
+                  priceUsd: form.priceUsd,
+                  compareAtPriceUsd: form.compareAtPriceUsd,
+                  stock: form.stock,
+                  condition: form.condition,
+                  language: form.language,
+                }
+              : v
+          )
+        : [
+            {
+              id: `var-${Date.now()}`,
+              productId: editingId || '',
+              sku: form.sku || '',
+              title: form.condition,
+              condition: form.condition,
+              language: form.language,
+              priceUsd: form.priceUsd,
+              compareAtPriceUsd: form.compareAtPriceUsd,
+              stock: form.stock,
+              isDefault: true,
+            },
+          ];
+
     const payload: ProductFormState = {
       ...form,
       slug: form.slug.trim() || slugify(form.name),
       images: firstImg,
+      variants: syncedVariants,
     };
 
     if (editingId) {

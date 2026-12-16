@@ -54,6 +54,7 @@ export const CatalogPage: React.FC = () => {
   const filteredProducts = useMemo(() => {
     return products
       .filter((prod) => {
+        if (prod.status !== 'published') return false;
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim();
           const matchesName = prod.name.toLowerCase().includes(q);
