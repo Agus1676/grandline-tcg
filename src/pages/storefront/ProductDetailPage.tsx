@@ -63,7 +63,7 @@ export const ProductDetailPage: React.FC = () => {
   };
   const activeVariant =
     product.variants.length <= 1
-      ? { ...rawVariant, priceUsd: product.priceUsd, stock: product.stock }
+      ? { ...rawVariant, priceUsd: product.priceUsd, compareAtPriceUsd: product.compareAtPriceUsd, stock: product.stock }
       : rawVariant;
 
   const priceArs = usdToArs(activeVariant.priceUsd);
@@ -159,14 +159,19 @@ export const ProductDetailPage: React.FC = () => {
 
             {/* Price Card: Principal USD + Abajo conversión ARS al Dólar Blue */}
             <div style={{ padding: '1.25rem', backgroundColor: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '2.15rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--font-display)' }}>
                   USD {formatCurrencyUsd(activeVariant.priceUsd)}
                 </span>
-                {activeVariant.compareAtPriceUsd && (
-                  <span style={{ fontSize: '1rem', color: '#94A3B8', textDecoration: 'line-through' }}>
-                    {formatCurrencyUsd(activeVariant.compareAtPriceUsd)}
-                  </span>
+                {activeVariant.compareAtPriceUsd && activeVariant.compareAtPriceUsd > activeVariant.priceUsd && (
+                  <>
+                    <span style={{ fontSize: '1rem', color: '#94A3B8', textDecoration: 'line-through' }}>
+                      USD {formatCurrencyUsd(activeVariant.compareAtPriceUsd)}
+                    </span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 800, backgroundColor: '#FEE2E2', color: '#DC2626', padding: '0.18rem 0.55rem', borderRadius: '9999px' }}>
+                      -{Math.round(((activeVariant.compareAtPriceUsd - activeVariant.priceUsd) / activeVariant.compareAtPriceUsd) * 100)}% OFF
+                    </span>
+                  </>
                 )}
               </div>
 

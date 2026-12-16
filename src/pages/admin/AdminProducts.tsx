@@ -540,7 +540,17 @@ export function AdminProducts() {
                             style={{ width: 76 }}
                           />
                         ) : (
-                          <span>{formatCurrencyUsd(p.priceUsd)}</span>
+                          <div>
+                            <span>{formatCurrencyUsd(p.priceUsd)}</span>
+                            {p.compareAtPriceUsd && p.compareAtPriceUsd > p.priceUsd && (
+                              <div style={{ fontSize: 11, color: '#DC2626', fontWeight: 700 }}>
+                                <span style={{ color: 'var(--adm-muted)', textDecoration: 'line-through', fontWeight: 500, marginRight: 4 }}>
+                                  {formatCurrencyUsd(p.compareAtPriceUsd)}
+                                </span>
+                                -{Math.round(((p.compareAtPriceUsd - p.priceUsd) / p.compareAtPriceUsd) * 100)}%
+                              </div>
+                            )}
+                          </div>
                         )}
                       </td>
                       <td className="adm-num" style={{ fontWeight: 600 }}>{formatCurrencyArs(usdToArs(p.priceUsd))}</td>
@@ -794,32 +804,82 @@ export function AdminProducts() {
                 </div>
               </div>
 
-              <div className="adm-grid-3">
-                <div className="adm-field">
-                  <label htmlFor="p-usd" className="adm-label">Precio Venta (USD) *</label>
-                  <input id="p-usd" type="number" step="0.5" required value={form.priceUsd} onChange={(e) => setForm({ ...form, priceUsd: Number(e.target.value) })} className="adm-input adm-num" />
-                </div>
-                <div className="adm-field">
-                  <label htmlFor="p-cost" className="adm-label">Costo Privado (USD)</label>
-                  <input id="p-cost" type="number" step="0.5" value={form.costUsd ?? 0} onChange={(e) => setForm({ ...form, costUsd: Number(e.target.value) })} className="adm-input adm-num" />
-                </div>
-                <div className="adm-field">
-                  <label htmlFor="p-comp" className="adm-label">Precio Tachado (USD)</label>
-                  <input
-                    id="p-comp"
-                    type="number"
-                    step="0.5"
-                    value={form.compareAtPriceUsd ?? ''}
-                    onChange={(e) => setForm({ ...form, compareAtPriceUsd: e.target.value ? Number(e.target.value) : undefined })}
-                    className="adm-input adm-num"
-                  />
-                </div>
-              </div>
+              {(() => {
+                const activeDiscountPct =
+                  form.compareAtPriceUsd && form.compareAtPriceUsd > form.priceUsd
+                    ? Math.round(((form.compareAtPriceUsd - form.priceUsd) / form.compareAtPriceUsd) * 100)
+                    : 0;
+                const handleDiscountPctChange = (raw: string) => {
+                  const pct = Math.max(0, Math.min(95, Number(raw) || 0));
+                  const basePrice =
+                    form.compareAtPriceUsd && form.compareAtPriceUsd > form.priceUsd
+                      ? form.compareAtPriceUsd
+                      : form.priceUsd;
+                  if (pct <= 0) {
+                    setForm({ ...form, priceUsd: basePrice, compareAtPriceUsd: undefined });
+                    return;
+                  }
+                  if (basePrice > 0) {
+                    setForm({
+                      ...form,
+                      compareAtPriceUsd: basePrice,
+                      priceUsd: Number((basePrice * (1 - pct / 100)).toFixed(2)),
+                    });
+                  }
+                };
+                return (
+                  <>
+                    <div className="adm-grid-2">
+                      <div className="adm-field">
+                        <label htmlFor="p-usd" className="adm-label">Precio Venta (USD) *</label>
+                        <input id="p-usd" type="number" step="0.5" required value={form.priceUsd} onChange={(e) => setForm({ ...form, priceUsd: Number(e.target.value) })} className="adm-input adm-num" />
+                      </div>
+                      <div className="adm-field">
+                        <label htmlFor="p-disc" className="adm-label">Descuento Individual (%)</label>
+                        <input
+                          id="p-disc"
+                          type="number"
+                          min="0"
+                          max="95"
+                          step="1"
+                          placeholder="Ej: 15"
+                          value={activeDiscountPct || ''}
+                          onChange={(e) => handleDiscountPctChange(e.target.value)}
+                          className="adm-input adm-num"
+                        />
+                      </div>
+                    </div>
+                    <div className="adm-grid-2">
+                      <div className="adm-field">
+                        <label htmlFor="p-comp" className="adm-label">Precio Tachado / Antes (USD)</label>
+                        <input
+                          id="p-comp"
+                          type="number"
+                          step="0.5"
+                          placeholder="Opcional (ej: 120)"
+                          value={form.compareAtPriceUsd ?? ''}
+                          onChange={(e) => setForm({ ...form, compareAtPriceUsd: e.target.value ? Number(e.target.value) : undefined })}
+                          className="adm-input adm-num"
+                        />
+                      </div>
+                      <div className="adm-field">
+                        <label htmlFor="p-cost" className="adm-label">Costo Privado (USD)</label>
+                        <input id="p-cost" type="number" step="0.5" value={form.costUsd ?? 0} onChange={(e) => setForm({ ...form, costUsd: Number(e.target.value) })} className="adm-input adm-num" />
+                      </div>
+                    </div>
 
-              <div style={{ padding: '8px 12px', borderRadius: 8, background: 'var(--adm-surface-2)', display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                <span>Precio ARS calculado: <strong className="adm-num">{formatCurrencyArs(usdToArs(form.priceUsd || 0))}</strong></span>
-                <span>Margen bruto: <strong className="adm-num">{marginPct}%</strong></span>
-              </div>
+                    <div style={{ padding: '8px 12px', borderRadius: 8, background: 'var(--adm-surface-2)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: 12 }}>
+                      <span>Precio ARS calculado: <strong className="adm-num">{formatCurrencyArs(usdToArs(form.priceUsd || 0))}</strong></span>
+                      {activeDiscountPct > 0 && (
+                        <span style={{ color: '#DC2626', fontWeight: 700 }}>
+                          Oferta activa: -{activeDiscountPct}% OFF (antes {formatCurrencyUsd(form.compareAtPriceUsd || 0)})
+                        </span>
+                      )}
+                      <span>Margen bruto: <strong className="adm-num">{marginPct}%</strong></span>
+                    </div>
+                  </>
+                );
+              })()}
 
               <div className="adm-grid-2">
                 <div className="adm-field">
