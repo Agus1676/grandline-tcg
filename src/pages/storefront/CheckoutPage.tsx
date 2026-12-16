@@ -346,24 +346,27 @@ export const CheckoutPage: React.FC = () => {
                       id="checkout-zone"
                       value={detectedZone}
                       onChange={(e) => setManualZone(e.target.value as ShippingZoneId)}
-                      style={inputStyle}
+                      style={{ ...inputStyle, paddingRight: '2rem', textOverflow: 'ellipsis' }}
                     >
                       <option value="caba">
                         CABA (Capital Federal) — {subtotalArs >= (settings.freeShippingThresholdArs || 200000) ? '¡GRATIS!' : formatCurrencyArs(settings.cabaShippingArs ?? 5200)}
                       </option>
                       <option value="gba1">
-                        GBA 1 (Primer Cordón: Vte. López, San Isidro, Morón, Lanús, Avellaneda) — {formatCurrencyArs(settings.gbaShippingArs ?? 6700)}
+                        GBA 1 (Primer Cordón) — {formatCurrencyArs(settings.gbaShippingArs ?? 6700)}
                       </option>
                       <option value="gba2">
-                        GBA 2 (Segundo Cordón: Tigre, Quilmes, San Miguel, Moreno, Merlo, Ezeiza) — {formatCurrencyArs(settings.gba2ShippingArs ?? 8700)}
+                        GBA 2 (Segundo Cordón) — {formatCurrencyArs(settings.gba2ShippingArs ?? 8700)}
                       </option>
                       <option value="gba3">
-                        GBA 3 / La Plata (Tercer Cordón: Escobar, Pilar, La Plata, Berisso, Ensenada) — {formatCurrencyArs(settings.gba3ShippingArs ?? 9700)}
+                        GBA 3 / La Plata (Tercer Cordón) — {formatCurrencyArs(settings.gba3ShippingArs ?? 9700)}
                       </option>
                       <option value="interior">
-                        Resto del País (Interior de Argentina) — Cotizar por WhatsApp ($0 ahora)
+                        Resto del País (Interior) — Cotizar WhatsApp ($0)
                       </option>
                     </select>
+                    <div style={{ fontSize: '0.73rem', color: '#64748B', marginTop: '0.3rem' }}>
+                      {shippingQuote.partidosHint}
+                    </div>
                   </div>
                   <div className="gl-grid-2-1">
                     <div>
