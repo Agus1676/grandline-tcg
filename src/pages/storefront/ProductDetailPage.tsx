@@ -64,7 +64,7 @@ export const ProductDetailPage: React.FC = () => {
 
   const priceArs = usdToArs(activeVariant.priceUsd);
   const totalSelectionArs = priceArs * quantity;
-  const listPriceArs = Math.round(priceArs / 0.9);
+  const listPriceArs = Math.round(priceArs * 1.235);
   const quota3Ars = Math.round(listPriceArs / 3);
 
   const handleQuoteShipping = (e: React.FormEvent) => {

@@ -173,7 +173,7 @@ export const CartDrawer: React.FC = () => {
                           {formatCurrencyArs(item.unitPriceArs * item.quantity)} Transf./Ef.
                         </div>
                         <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#64748B' }}>
-                          Lista MP: {formatCurrencyArs(Math.round((item.unitPriceArs * item.quantity) / 0.9))}
+                          Lista MP (+23.5%): {formatCurrencyArs(Math.round(item.unitPriceArs * item.quantity * 1.235))}
                         </div>
                       </div>
 
@@ -216,7 +216,7 @@ export const CartDrawer: React.FC = () => {
             </div>
             <div className="st-cart-line">
               <span>Subtotal Lista / MP (3 cuotas s/i)</span>
-              <strong>{formatCurrencyArs(Math.round(subtotalArs / 0.9))}</strong>
+              <strong>{formatCurrencyArs(Math.round(subtotalArs * 1.235))}</strong>
             </div>
             <div className="st-cart-line">
               <span>Envío</span>

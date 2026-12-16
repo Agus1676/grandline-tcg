@@ -444,7 +444,7 @@ export const CheckoutPage: React.FC = () => {
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Mercado Pago (Checkout Oficial · 3 cuotas sin interés)</div>
                       <div style={{ fontSize: '0.78rem', color: '#64748B' }}>
-                        3 cuotas sin interés de {formatCurrencyArs(Math.round(Math.round(finalTotalArs / 0.9) / 3))} (Precio de lista MP: {formatCurrencyArs(Math.round(finalTotalArs / 0.9))} ARS)
+                        3 cuotas sin interés de {formatCurrencyArs(Math.round(Math.round(finalTotalArs * 1.235) / 3))} (Total con tarjeta +23,5%: {formatCurrencyArs(Math.round(finalTotalArs * 1.235))} ARS)
                       </div>
                     </div>
                   </div>
@@ -537,14 +537,14 @@ export const CheckoutPage: React.FC = () => {
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A' }}>
                       {formData.paymentMethod === 'mercadopago'
-                        ? formatCurrencyArs(Math.round((item.unitPriceArs * item.quantity) / 0.9))
+                        ? formatCurrencyArs(Math.round(item.unitPriceArs * item.quantity * 1.235))
                         : formatCurrencyArs(item.unitPriceArs * item.quantity)}{' '}
                       ARS
                     </div>
                     <div style={{ fontSize: '0.71rem', color: '#64748B', fontWeight: 600 }}>
                       {formData.paymentMethod === 'mercadopago'
-                        ? `Lista MP · Transf: ${formatCurrencyArs(item.unitPriceArs * item.quantity)}`
-                        : `Transf. · Lista MP: ${formatCurrencyArs(Math.round((item.unitPriceArs * item.quantity) / 0.9))}`}
+                        ? `Lista MP (+23,5%) · Transf: ${formatCurrencyArs(item.unitPriceArs * item.quantity)}`
+                        : `Transf. · Lista MP: ${formatCurrencyArs(Math.round(item.unitPriceArs * item.quantity * 1.235))}`}
                     </div>
                   </div>
                 </div>
@@ -565,7 +565,7 @@ export const CheckoutPage: React.FC = () => {
                 <strong>
                   {formatCurrencyArs(
                     formData.paymentMethod === 'mercadopago'
-                      ? items.reduce((acc, it) => acc + Math.round((it.unitPriceArs * it.quantity) / 0.9), 0)
+                      ? items.reduce((acc, it) => acc + Math.round(it.unitPriceArs * it.quantity * 1.235), 0)
                       : subtotalArs
                   )}
                 </strong>
@@ -594,7 +594,7 @@ export const CheckoutPage: React.FC = () => {
                     {formatCurrencyArs(
                       formData.paymentMethod === 'mercadopago'
                         ? Math.round(
-                            items.reduce((acc, it) => acc + Math.round((it.unitPriceArs * it.quantity) / 0.9), 0) *
+                            items.reduce((acc, it) => acc + Math.round(it.unitPriceArs * it.quantity * 1.235), 0) *
                               (volPct / 100)
                           )
                         : volumeDiscountArs
@@ -605,7 +605,7 @@ export const CheckoutPage: React.FC = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 900, paddingTop: '0.6rem', borderTop: '1px solid #E2E8F0' }}>
                 <span>Total a Pagar:</span>
                 {(() => {
-                  const listSub = items.reduce((acc, it) => acc + Math.round((it.unitPriceArs * it.quantity) / 0.9), 0);
+                  const listSub = items.reduce((acc, it) => acc + Math.round(it.unitPriceArs * it.quantity * 1.235), 0);
                   const listDisc = qualifiesVolumeDiscount ? Math.round(listSub * (volPct / 100)) : 0;
                   const activeTotal =
                     formData.paymentMethod === 'mercadopago'

@@ -98,7 +98,7 @@ export default async function handler(req, res) {
 
     if (existingOrders.length > 0 && Number(existingOrders[0].total_ars) > 0) {
       const ord = existingOrders[0];
-      const mpListTotal = Math.max(1, Math.round(Number(ord.total_ars) / 0.9));
+      const mpListTotal = Math.max(1, Math.round(Number(ord.total_ars) * 1.235));
       mpItems = [
         {
           id: ord.order_number,
@@ -138,7 +138,7 @@ export default async function handler(req, res) {
           id: prodRows[0].id,
           title: sanitizeText(prodRows[0].name, 120),
           quantity,
-          unit_price: unitPriceArs,
+          unit_price: Math.max(1, Math.round(unitPriceArs * 1.235)),
           currency_id: 'ARS',
         });
       }
