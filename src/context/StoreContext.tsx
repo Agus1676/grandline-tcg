@@ -316,33 +316,39 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     updates: Partial<Product>,
     reason: StockMovement['reason'] = 'ajuste_admin'
   ) => {
-    let updatedProd: Product | undefined;
+    const current = products.find((p) => p.id === id);
+    if (!current) return;
+
+    const syncedVariants =
+      typeof updates.stock === 'number' && !updates.variants && Array.isArray(current.variants) && current.variants.length > 0
+        ? current.variants.map((v, idx) => (idx === 0 ? { ...v, stock: updates.stock! } : v))
+        : updates.variants ?? current.variants;
+
+    const updatedProd: Product = {
+      ...current,
+      ...updates,
+      variants: syncedVariants,
+    };
+
     let mov: StockMovement | undefined;
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p;
-        if (typeof updates.stock === 'number' && updates.stock !== p.stock) {
-          const delta = updates.stock - p.stock;
-          mov = {
-            id: `mov-${Date.now()}-${id}`,
-            createdAt: new Date().toISOString(),
-            productId: id,
-            productName: updates.name || p.name,
-            delta,
-            previousStock: p.stock,
-            newStock: updates.stock,
-            reason: delta > 0 ? 'reposicion' : reason,
-            note: delta > 0 ? 'Reposición desde Admin' : 'Ajuste manual',
-          };
-          setStockMovements((m) => [mov!, ...m]);
-        }
-        updatedProd = { ...p, ...updates };
-        return updatedProd;
-      })
-    );
-    if (updatedProd) {
-      void syncDb('upsert_product', { product: updatedProd, stockMovement: mov }, csrf);
+    if (typeof updates.stock === 'number' && updates.stock !== current.stock) {
+      const delta = updates.stock - current.stock;
+      mov = {
+        id: `mov-${Date.now()}-${id}`,
+        createdAt: new Date().toISOString(),
+        productId: id,
+        productName: updatedProd.name,
+        delta,
+        previousStock: current.stock,
+        newStock: updates.stock,
+        reason: delta > 0 ? 'reposicion' : reason,
+        note: delta > 0 ? 'Reposición desde Admin' : 'Ajuste manual',
+      };
+      setStockMovements((m) => [mov!, ...m]);
     }
+
+    setProducts((prev) => prev.map((p) => (p.id === id ? updatedProd : p)));
+    void syncDb('upsert_product', { product: updatedProd, stockMovement: mov }, csrf);
   };
 
   const deleteProduct = (id: string) => {
