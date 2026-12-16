@@ -40,7 +40,9 @@ export const OrderTrackingPage: React.FC = () => {
     setError('');
     setSearched(true);
     try {
-      const res = await fetch(`/api/store?action=track_order&q=${encodeURIComponent(clean)}`);
+      const res = await fetch(`/api/store?action=track_order&q=${encodeURIComponent(clean)}&_t=${Date.now()}`, {
+        cache: 'no-store',
+      });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'No se pudo consultar el seguimiento.');
@@ -60,11 +62,23 @@ export const OrderTrackingPage: React.FC = () => {
 
   const activeOrder = results.find((r) => r.id === selectedId) || results[0];
 
+  const getFulfillmentLabel = (status: string) => {
+    switch (status) {
+      case 'preparing': return 'En preparación';
+      case 'ready_for_pickup':
+      case 'ready_pickup': return 'Listo para retirar';
+      case 'shipped': return 'Despachado';
+      case 'delivered': return 'Entregado';
+      case 'cancelled': return 'Cancelado';
+      default: return 'Sin procesar';
+    }
+  };
+
   const getTimelineSteps = (ord: TrackedOrder) => {
     const isPaid = ord.paymentStatus === 'approved';
-    const isPreparing = isPaid && ['preparing', 'ready_pickup', 'shipped', 'delivered'].includes(ord.fulfillmentStatus);
-    const isDispatched = isPaid && ['ready_pickup', 'shipped', 'delivered'].includes(ord.fulfillmentStatus);
-    const isDelivered = isPaid && ord.fulfillmentStatus === 'delivered';
+    const isPreparing = ['preparing', 'ready_for_pickup', 'ready_pickup', 'shipped', 'delivered'].includes(ord.fulfillmentStatus);
+    const isDispatched = ['ready_for_pickup', 'ready_pickup', 'shipped', 'delivered'].includes(ord.fulfillmentStatus);
+    const isDelivered = ord.fulfillmentStatus === 'delivered';
 
     return [
       {
@@ -203,6 +217,21 @@ export const OrderTrackingPage: React.FC = () => {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
+                  <span
+                    style={{
+                      padding: '0.22rem 0.6rem',
+                      borderRadius: '9999px',
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      backgroundColor: activeOrder.fulfillmentStatus === 'delivered' ? '#DCFCE7' : '#EFF6FF',
+                      color: activeOrder.fulfillmentStatus === 'delivered' ? '#15803D' : '#1D4ED8',
+                      border: '1px solid #BFDBFE',
+                    }}
+                  >
+                    {getFulfillmentLabel(activeOrder.fulfillmentStatus)}
+                  </span>
+                </div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#0F172A' }}>{formatCurrencyArs(activeOrder.totalArs)} ARS</div>
                 <div style={{ fontSize: '0.76rem', color: '#64748B' }}>USD {formatCurrencyUsd(activeOrder.totalUsd)}</div>
               </div>

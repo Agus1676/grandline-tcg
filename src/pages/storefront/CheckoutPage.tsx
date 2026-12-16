@@ -84,6 +84,7 @@ export const CheckoutPage: React.FC = () => {
     }
 
     setIsSubmitting(true);
+    let finalOrderId = `ord-${Date.now()}`;
     let finalOrderNumber = `GL-${Math.floor(100000 + Math.random() * 900000)}`;
     let serverSubtotalArs = subtotalArs;
     let serverSubtotalUsd = subtotalUsd;
@@ -138,6 +139,7 @@ export const CheckoutPage: React.FC = () => {
           setIsSubmitting(false);
           return;
         }
+        if (checkoutData.orderId) finalOrderId = checkoutData.orderId;
         if (checkoutData.orderNumber) finalOrderNumber = checkoutData.orderNumber;
         if (typeof checkoutData.subtotalArs === 'number') serverSubtotalArs = checkoutData.subtotalArs;
         if (typeof checkoutData.subtotalUsd === 'number') serverSubtotalUsd = checkoutData.subtotalUsd;
@@ -153,7 +155,7 @@ export const CheckoutPage: React.FC = () => {
     }
 
     const newOrder: Order = {
-      id: `ord-${Date.now()}`,
+      id: finalOrderId,
       orderNumber: finalOrderNumber,
       createdAt: new Date().toISOString(),
       customerName: `${formData.firstName} ${formData.lastName}`.trim(),

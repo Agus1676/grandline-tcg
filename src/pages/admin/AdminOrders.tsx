@@ -19,10 +19,9 @@ import { FulfillmentStatus, Order, PaymentStatus } from '../../types';
 import { useToast } from '../../components/admin/ToastContext';
 
 const FULFILLMENT_COLS: Array<{ status: FulfillmentStatus; label: string }> = [
-  { status: 'unfulfilled', label: 'Pendiente' },
-  { status: 'reviewing_receipt', label: 'Comprobante a Revisar' },
-  { status: 'preparing', label: 'En Preparación' },
-  { status: 'ready_for_pickup', label: 'Listo para Retirar' },
+  { status: 'unfulfilled', label: 'Sin procesar' },
+  { status: 'preparing', label: 'En preparación' },
+  { status: 'ready_for_pickup', label: 'Listo para retirar' },
   { status: 'shipped', label: 'Despachado' },
   { status: 'delivered', label: 'Entregado' },
 ];
@@ -370,9 +369,14 @@ export function AdminOrders() {
                         <select
                           aria-label={`Cambiar estado de ${o.orderNumber}`}
                           value={o.fulfillmentStatus}
-                          onChange={(e) => {
-                            updateOrderStatus(o.id, o.paymentStatus, e.target.value as FulfillmentStatus);
-                            showToast(`Pedido #${o.orderNumber} actualizado`, { type: 'info' });
+                          onChange={async (e) => {
+                            const nextStatus = e.target.value as FulfillmentStatus;
+                            const res = await updateOrderStatus(o.id, o.paymentStatus, nextStatus);
+                            if (res && res.ok === false) {
+                              showToast(`No se pudo guardar el estado de #${o.orderNumber}`, { type: 'warning' });
+                            } else {
+                              showToast(`Pedido #${o.orderNumber} actualizado`, { type: 'info' });
+                            }
                           }}
                           className="adm-select adm-input-sm"
                           style={{ width: 165 }}

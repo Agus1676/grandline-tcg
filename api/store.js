@@ -269,6 +269,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       if (req.query?.action === 'track_order') {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         const rlTrack = await checkRateLimit(sql, `track:${ip}`, 25, 60 * 5);
         if (!rlTrack.allowed) {
           return res.status(429).json({ error: 'Demasiadas consultas. Esperá unos minutos.' });
@@ -701,15 +702,19 @@ export default async function handler(req, res) {
           const prevRows = await sql`SELECT payment_status, fulfillment_status, items, order_number, customer_email, customer_name, total_ars, total_usd FROM gl_orders WHERE id = ${payload.orderId} LIMIT 1`;
           const prev = prevRows[0];
 
-          await sql`
+          const updated = await sql`
             UPDATE gl_orders
             SET
               payment_status = COALESCE(${payload.paymentStatus ?? null}, payment_status),
               fulfillment_status = COALESCE(${payload.fulfillmentStatus ?? null}, fulfillment_status),
               tracking_number = COALESCE(${payload.trackingNumber ?? null}, tracking_number),
               shipping_carrier = COALESCE(${payload.shippingCarrier ?? null}, shipping_carrier)
-            WHERE id = ${payload.orderId}
+            WHERE id = ${payload.orderId} OR order_number = ${payload.orderId}
+            RETURNING id
           `;
+          if (updated.length === 0) {
+            return res.status(404).json({ ok: false, error: 'Orden no encontrada en base de datos' });
+          }
 
           // Reposición automática de stock al cancelar si no estaba cancelado antes
           if (prev && prev.fulfillment_status !== 'cancelled' && payload.fulfillmentStatus === 'cancelled') {
