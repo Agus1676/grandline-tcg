@@ -463,11 +463,24 @@ export function AdminOrders() {
               <div className="adm-card adm-card-pad" style={{ background: 'var(--adm-bg)' }}>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{activeOrder.customerName}</div>
                 <div style={{ fontSize: 12, color: 'var(--adm-muted)' }}>
-                  {activeOrder.customerEmail} • {activeOrder.customerPhone}
+                  {activeOrder.customerEmail} • {activeOrder.customerPhone} {activeOrder.customerDni ? `• DNI: ${activeOrder.customerDni}` : ''}
                 </div>
                 <div style={{ fontSize: 12, marginTop: 6 }}>
-                  <strong>Entrega:</strong> {activeOrder.deliveryMethod === 'pickup' ? 'Retiro en Local' : 'Envío a domicilio'}
-                  {activeOrder.shippingAddress ? ` — ${activeOrder.shippingAddress.street} ${activeOrder.shippingAddress.number}, ${activeOrder.shippingAddress.city}` : ''}
+                  <strong>Entrega:</strong> {activeOrder.deliveryMethod === 'pickup' ? 'Retiro en Local Recoleta' : 'Envío a domicilio'}
+                  {activeOrder.shippingAddress && (
+                    <div style={{ marginTop: 4, lineHeight: 1.45 }}>
+                      <div>
+                        <strong>Dirección:</strong> {activeOrder.shippingAddress.street} {activeOrder.shippingAddress.number}
+                        {activeOrder.shippingAddress.apartment ? ` (${activeOrder.shippingAddress.apartment})` : ''}, {activeOrder.shippingAddress.city},{' '}
+                        {activeOrder.shippingAddress.province} (CP {activeOrder.shippingAddress.postalCode})
+                      </div>
+                      {activeOrder.shippingAddress.deliveryNotes && (
+                        <div style={{ color: 'var(--adm-muted)', marginTop: 2 }}>
+                          <strong>Notas / Celular entrega:</strong> {activeOrder.shippingAddress.deliveryNotes}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -311,7 +311,19 @@ export const CheckoutPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
                 <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem', borderRadius: '8px', border: formData.deliveryMethod === 'shipping' ? '2px solid #0F172A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <input type="radio" name="deliveryMethod" value="shipping" checked={formData.deliveryMethod === 'shipping'} onChange={() => setFormData((p) => ({ ...p, deliveryMethod: 'shipping' }))} />
+                    <input
+                      type="radio"
+                      name="deliveryMethod"
+                      value="shipping"
+                      checked={formData.deliveryMethod === 'shipping'}
+                      onChange={() =>
+                        setFormData((p) => ({
+                          ...p,
+                          deliveryMethod: 'shipping',
+                          paymentMethod: p.paymentMethod.startsWith('efectivo') ? 'mercadopago' : p.paymentMethod,
+                        }))
+                      }
+                    />
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Envío a Domicilio ({shippingQuote.zoneLabel})</div>
                       <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{shippingQuote.note}</div>
@@ -495,23 +507,25 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 </label>
 
-                <div className="gl-grid-2">
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.85rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_ars' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
-                    <input type="radio" name="paymentMethod" value="efectivo_ars" checked={formData.paymentMethod === 'efectivo_ars'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_ars' }))} />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Efectivo (Pesos ARS)</div>
-                      <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Abonás en pesos al retirar o recibir</div>
-                    </div>
-                  </label>
+                {formData.deliveryMethod === 'pickup' && (
+                  <div className="gl-grid-2">
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.85rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_ars' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                      <input type="radio" name="paymentMethod" value="efectivo_ars" checked={formData.paymentMethod === 'efectivo_ars'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_ars' }))} />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Efectivo (Pesos ARS)</div>
+                        <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Abonás en pesos al retirar en local</div>
+                      </div>
+                    </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.85rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_usd' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
-                    <input type="radio" name="paymentMethod" value="efectivo_usd" checked={formData.paymentMethod === 'efectivo_usd'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_usd' }))} />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Efectivo (Dólares USD)</div>
-                      <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Abonás en USD billete al retirar o recibir</div>
-                    </div>
-                  </label>
-                </div>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.85rem', borderRadius: '8px', border: formData.paymentMethod === 'efectivo_usd' ? '2px solid #16A34A' : '1px solid #E2E8F0', cursor: 'pointer' }}>
+                      <input type="radio" name="paymentMethod" value="efectivo_usd" checked={formData.paymentMethod === 'efectivo_usd'} onChange={() => setFormData((p) => ({ ...p, paymentMethod: 'efectivo_usd' }))} />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Efectivo (Dólares USD)</div>
+                        <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Abonás en USD billete al retirar en local</div>
+                      </div>
+                    </label>
+                  </div>
+                )}
 
                 <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem', padding: '0.85rem 0.9rem', borderRadius: '8px', border: formData.paymentMethod === 'paypal' ? '2px solid #003087' : '1px solid #E2E8F0', cursor: 'pointer' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -528,7 +542,7 @@ export const CheckoutPage: React.FC = () => {
 
                 <div style={{ padding: '0.75rem 0.95rem', borderRadius: '8px', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', fontSize: '0.78rem', color: '#78350F', lineHeight: 1.45 }}>
                   <div style={{ fontWeight: 800, color: '#92400E', marginBottom: '0.2rem' }}>MEDIOS DE PAGO ACEPTADOS</div>
-                  <div>Mercado Pago · Transferencia (ARS / USD) · Efectivo (ARS / USD) · PayPal</div>
+                  <div>Mercado Pago · Transferencia (ARS / USD) · Efectivo al Retirar (ARS / USD) · PayPal</div>
                 </div>
               </div>
             </div>

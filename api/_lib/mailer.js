@@ -151,17 +151,35 @@ async function deliverEmail({ to, replyTo, subject, html, allowOwnerSandboxFallb
   return { sent: false, reason };
 }
 
+function formatPaymentMethodLabel(method) {
+  switch (method) {
+    case 'mercadopago': return 'Mercado Pago';
+    case 'transferencia': return 'Transferencia Bancaria (ARS / USD)';
+    case 'efectivo_ars': return 'Efectivo (Pesos ARS) — Retiro en local';
+    case 'efectivo_usd': return 'Efectivo (Dólares USD) — Retiro en local';
+    case 'efectivo_retiro': return 'Efectivo al Retirar';
+    case 'paypal': return 'PayPal (USD)';
+    default: return String(method || 'Web');
+  }
+}
+
 export async function sendSaleNotificationEmail({
   toEmail,
   orderNumber,
   customerName,
   customerEmail,
   customerPhone,
+  customerDni,
+  deliveryMethod,
+  shippingZone,
+  shippingFeeArs = 0,
+  shippingAddress,
   paymentMethod,
   paymentStatus,
   totalArs,
   totalUsd,
   items = [],
+  settings = {},
   isTest = false,
 }) {
   const recipient = (toEmail || process.env.NOTIFY_EMAIL || 'grandlinetcg.ar@gmail.com').trim();
@@ -169,29 +187,74 @@ export async function sendSaleNotificationEmail({
   const safeCustomerName = escapeHtml(customerName);
   const safeCustomerEmail = escapeHtml(customerEmail);
   const safeCustomerPhone = escapeHtml(customerPhone || 'No informado');
-  const safePaymentMethod = escapeHtml(paymentMethod);
-  const safePaymentStatus = escapeHtml(paymentStatus);
+  const safeCustomerDni = escapeHtml(customerDni || 'No informado');
+  const waDigits = String(customerPhone || '').replace(/\D/g, '');
+  const safePaymentMethod = escapeHtml(formatPaymentMethodLabel(paymentMethod));
+  const safePaymentStatus = paymentStatus === 'approved' ? 'APROBADO' : 'PENDIENTE DE ACREDITACIÓN';
 
   const subject = isTest
     ? `[Prueba] Avisos de Venta Activos — Grand Line TCG`
-    : `NUEVA VENTA #${safeOrderNumber} — ${safeCustomerName} (${formatArs(totalArs)})`;
+    : `Nuevo Pedido #${safeOrderNumber} — ${safeCustomerName} (${formatArs(totalArs)})`;
+
+  const isShipping = deliveryMethod === 'shipping';
+  const addrHtml = isShipping && shippingAddress
+    ? `
+      <div style="font-weight: 800; color: #0F172A; margin-bottom: 4px;">ENVÍO A DOMICILIO (${escapeHtml((shippingZone || 'AMBA/Interior').toUpperCase())})</div>
+      <div><strong>Dirección:</strong> ${escapeHtml(shippingAddress.street || '')} ${escapeHtml(shippingAddress.number || '')}${shippingAddress.apartment ? ` (${escapeHtml(shippingAddress.apartment)})` : ''}</div>
+      <div><strong>Ciudad / Provincia:</strong> ${escapeHtml(shippingAddress.city || '')}, ${escapeHtml(shippingAddress.province || '')} — <strong>CP:</strong> ${escapeHtml(shippingAddress.postalCode || '')}</div>
+      ${shippingAddress.deliveryNotes ? `<div><strong>Notas / Celular entrega:</strong> ${escapeHtml(shippingAddress.deliveryNotes)}</div>` : ''}
+      <div><strong>Costo de envío:</strong> ${Number(shippingFeeArs) === 0 ? 'GRATIS / A coordinar' : formatArs(shippingFeeArs)}</div>
+    `
+    : `
+      <div style="font-weight: 800; color: #0284C7; margin-bottom: 4px;">RETIRO EN LOCAL RECOLETA</div>
+      <div>${escapeHtml(settings?.pickupAddress || 'Punto de entrega en Recoleta, CABA')}</div>
+      <div style="color: #475569; font-size: 12px; margin-top: 2px;">El cliente retira presentando DNI (${safeCustomerDni}) o el pedido #${safeOrderNumber}.</div>
+    `;
 
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden;">
-      <div style="background: #0B1E3A; color: #F6E7C8; padding: 18px 22px; border-bottom: 3px solid #F5B02E;">
-        <h2 style="margin: 0; font-size: 18px;">${isTest ? 'Prueba de Aviso de Ventas' : `¡Nueva Venta #${safeOrderNumber}!`}</h2>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #F5B02E;">Grand Line TCG • Control Center</p>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; background: #FFFFFF;">
+      <div style="background: #0F172A; color: #FFFFFF; padding: 18px 22px;">
+        <div style="font-size: 11px; letter-spacing: 0.08em; color: #94A3B8; text-transform: uppercase;">GRAND LINE TCG • ALERTA DE VENTA</div>
+        <h2 style="margin: 4px 0 0; font-size: 20px;">${isTest ? 'Prueba de Aviso de Ventas' : `Nuevo Pedido #${safeOrderNumber}`}</h2>
       </div>
-      <div style="padding: 20px 22px; color: #0F172A; font-size: 13.5px; line-height: 1.55;">
-        <p><strong>Cliente:</strong> ${safeCustomerName} (${safeCustomerEmail})</p>
-        <p><strong>WhatsApp:</strong> ${safeCustomerPhone}</p>
-        <p><strong>Medio de Pago:</strong> ${safePaymentMethod} (${safePaymentStatus})</p>
-        <p style="font-size: 16px; color: #B41E27;"><strong>Total: ${formatArs(totalArs)} ARS (USD $${Number(totalUsd || 0).toFixed(2)})</strong></p>
-        <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 14px 0;" />
-        <p style="margin-bottom: 6px;"><strong>Detalle de productos:</strong></p>
-        <ul style="padding-left: 18px; margin: 0;">
-          ${items.map((it) => `<li>${Number(it.quantity || 1)}x ${escapeHtml(it.productName)} — ${formatArs(it.totalPriceArs || it.unitPriceArs * it.quantity)}</li>`).join('')}
-        </ul>
+      <div style="padding: 18px 22px; color: #0F172A; font-size: 13.5px; line-height: 1.55;">
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;">
+          <div style="font-size: 12.5px; color: #166534; font-weight: 700;">Medio de pago: ${safePaymentMethod} (${safePaymentStatus})</div>
+          <div style="font-size: 18px; font-weight: 900; color: #15803D; margin-top: 2px;">Total: ${formatArs(totalArs)} ARS (USD $${Number(totalUsd || 0).toFixed(2)})</div>
+        </div>
+
+        <div style="font-size: 11.5px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">1. DATOS DEL COMPRADOR</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px;">
+          <tr><td style="padding: 4px 0; color: #64748B; width: 130px;">Nombre:</td><td style="padding: 4px 0; font-weight: 700;">${safeCustomerName}</td></tr>
+          <tr><td style="padding: 4px 0; color: #64748B;">DNI / CUIL:</td><td style="padding: 4px 0; font-weight: 700;">${safeCustomerDni}</td></tr>
+          <tr><td style="padding: 4px 0; color: #64748B;">Teléfono:</td><td style="padding: 4px 0; font-weight: 700;">${safeCustomerPhone}${waDigits ? ` <a href="https://wa.me/${waDigits}" style="color: #16A34A; text-decoration: none;">(Abrir WhatsApp)</a>` : ''}</td></tr>
+          <tr><td style="padding: 4px 0; color: #64748B;">Email:</td><td style="padding: 4px 0;"><a href="mailto:${safeCustomerEmail}">${safeCustomerEmail}</a></td></tr>
+        </table>
+
+        <div style="font-size: 11.5px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">2. MODALIDAD DE ENTREGA</div>
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px;">
+          ${addrHtml}
+        </div>
+
+        <div style="font-size: 11.5px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">3. PRODUCTOS A PREPARAR</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="border-bottom: 2px solid #E2E8F0; text-align: left; color: #64748B; font-size: 11px;">
+              <th style="padding: 6px 4px;">PRODUCTO</th>
+              <th style="padding: 6px 4px; text-align: center;">CANT.</th>
+              <th style="padding: 6px 4px; text-align: right;">SUBTOTAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map((it) => `
+              <tr style="border-bottom: 1px solid #F1F5F9;">
+                <td style="padding: 8px 4px; font-weight: 600;">${escapeHtml(it.productName)}</td>
+                <td style="padding: 8px 4px; text-align: center;">${Number(it.quantity || 1)}</td>
+                <td style="padding: 8px 4px; text-align: right; font-weight: 700;">${formatArs(it.totalPriceArs || it.unitPriceArs * it.quantity)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
       </div>
     </div>
   `;

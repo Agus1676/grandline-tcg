@@ -69,6 +69,10 @@ export default async function handler(req, res) {
 
     const data = parsed.data;
 
+    if (data.deliveryMethod === 'shipping' && data.paymentMethod.startsWith('efectivo')) {
+      return res.status(400).json({ error: 'El pago en efectivo solo está disponible para retiro en local.' });
+    }
+
     // Validar comprobante ANTES de abrir la transacción de stock
     let receiptCheck = null;
     if (data.receiptBase64) {
@@ -336,11 +340,17 @@ export default async function handler(req, res) {
         customerName: data.customer.fullName,
         customerEmail: data.customer.email,
         customerPhone: data.customer.phone,
+        customerDni: data.customer.dni,
+        deliveryMethod: data.deliveryMethod,
+        shippingZone: data.shippingZone,
+        shippingFeeArs,
+        shippingAddress: data.deliveryMethod === 'shipping' ? data.customer : null,
         paymentMethod: data.paymentMethod,
         paymentStatus,
         totalArs,
         totalUsd,
         items: finalizedItems,
+        settings,
       });
       ownerEmailSent = Boolean(ownerRes?.sent);
       if (!ownerRes?.sent && ownerRes?.reason) {
