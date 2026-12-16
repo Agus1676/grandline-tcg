@@ -368,6 +368,9 @@ export const CheckoutPage: React.FC = () => {
                       {shippingQuote.partidosHint}
                     </div>
                   </div>
+                  <h3 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A', margin: '0.2rem 0 0' }}>
+                    Dirección de Entrega
+                  </h3>
                   <div className="gl-grid-2-1">
                     <div>
                       <label htmlFor="checkout-street" style={labelStyle}>Calle *</label>
