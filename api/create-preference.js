@@ -20,15 +20,22 @@ function isValidEmail(email) {
 function resolveSafeBaseUrl(req) {
   const host = req.headers.host || '';
   if (host.startsWith('localhost:')) return `http://${host}`;
-  if (host === 'grandline-tcg-olive.vercel.app' || host === 'grandline-tcg.vercel.app') {
+  if (
+    host === 'grandlinetcg.com.ar' ||
+    host === 'www.grandlinetcg.com.ar' ||
+    host === 'grandline-tcg-olive.vercel.app' ||
+    host === 'grandline-tcg.vercel.app'
+  ) {
     return `https://${host}`;
   }
-  return process.env.VITE_SITE_URL || 'https://grandline-tcg-olive.vercel.app';
+  return process.env.VITE_SITE_URL || 'https://grandlinetcg.com.ar';
 }
 
 export default async function handler(req, res) {
   const origin = req.headers.origin || '';
   const allowedOrigins = [
+    'https://grandlinetcg.com.ar',
+    'https://www.grandlinetcg.com.ar',
     'https://grandline-tcg-olive.vercel.app',
     'https://grandline-tcg.vercel.app',
     'http://localhost:3000',

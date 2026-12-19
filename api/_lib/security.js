@@ -142,6 +142,8 @@ export function verifyOrigin(req) {
   const host = req.headers.host || '';
   const allowedHosts = new Set([
     host,
+    'grandlinetcg.com.ar',
+    'www.grandlinetcg.com.ar',
     'grandline-tcg-olive.vercel.app',
     'grandline-tcg.vercel.app',
     'localhost:3000',
